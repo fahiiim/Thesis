@@ -1,5 +1,7 @@
 # CG-HAF Journal Publication Upgrade Tracker (Revision v2)
 
+**Historical tracker.** See [SENIOR_REVIEW.md](SENIOR_REVIEW.md) for the current submission assessment. The earlier “VERIFIED” labels refer to generated artifacts in the legacy checkout. The senior review documents independent test provenance and claim verification.
+
 **Target Venues:** *IEEE Transactions on Medical Imaging (TMI)* / *IEEE Journal of Biomedical and Health Informatics (JBHI)* / *Medical Image Analysis (MedIA)*  
 **Lead Hardware Engine:** Local NVIDIA GeForce RTX 5070 (12.82 GB VRAM, Blackwell `sm_120`, CUDA 13.0, Tensor-Core AMP)  
 **Last Updated:** November 25, 2026
