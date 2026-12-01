@@ -96,3 +96,59 @@ class EvidenceGatedFusion:
 
 def log_domain_stats(neural: np.ndarray, gate: np.ndarray, floor: float = 0.01) -> tuple[float, float]:
     return float(np.log(neural + floor).std()), float(np.log(gate).std())
+
+
+def _patch_blocks(attribution: np.ndarray, patch: int) -> np.ndarray:
+    height, width = attribution.shape
+    if patch < 1 or height % patch or width % patch:
+        raise ValueError("Patch width must divide both map dimensions.")
+    return attribution.reshape(height // patch, patch, width // patch, patch).transpose(0, 2, 1, 3)
+
+
+def patch_order(attribution: np.ndarray, patch: int) -> np.ndarray:
+    scores = _patch_blocks(attribution, patch).mean(axis=(2, 3), dtype=np.float64).ravel()
+    return np.argsort(-scores, kind="stable")
+
+
+def anchor_cuts(patches: int, fractions: tuple[float, ...]) -> tuple[int, ...]:
+    """Cuts in descending patch order that protect both tails at each fraction."""
+    if any(not 0 < fraction <= 0.5 for fraction in fractions):
+        raise ValueError("Protected fractions must lie in (0, 0.5].")
+    counts = [round(fraction * patches) for fraction in fractions]
+    return tuple(sorted((set(counts) | {patches - count for count in counts}) - {0, patches}))
+
+
+def rank_anchored_fusion(neural: np.ndarray, gated: np.ndarray, patch: int = 16,
+                         fractions: tuple[float, ...] = (0.10, 0.25, 0.50)) -> np.ndarray:
+    """Let the gated map reorder patches only inside bands of the neural ranking.
+
+    The gated patch means are reassigned in descending order to the constrained
+    permutation. Rescaling a patch keeps its gated pixel pattern within that patch.
+    A flat neural map is returned unchanged, since it provides no ordering signal.
+    """
+    if neural.shape != gated.shape or neural.ndim != 2:
+        raise ValueError("Neural and gated maps must have the same two-dimensional shape.")
+    if not np.isfinite(neural).all() or not np.isfinite(gated).all():
+        raise ValueError("Attributions must be finite.")
+    blocks = _patch_blocks(gated, patch).astype(np.float64)
+    prior_means = blocks.mean(axis=(2, 3)).ravel()
+    neural_order = patch_order(neural, patch)
+    cuts = anchor_cuts(len(neural_order), fractions)
+    if np.ptp(neural) <= 1e-7:
+        return neural.copy()
+
+    order = np.concatenate([band[np.argsort(-prior_means[band], kind="stable")]
+                            for band in np.split(neural_order, cuts)])
+    if np.array_equal(order, patch_order(gated, patch)):
+        return gated.copy()
+
+    # Keep exact ties in the gated scores from breaking the constrained order.
+    ordered_means = np.sort(prior_means)[::-1] + 1e-7 * np.arange(len(order), 0, -1)
+    target = np.empty_like(prior_means)
+    target[order] = ordered_means
+    flat = blocks.reshape(-1, patch, patch)
+    positive = prior_means > 0
+    flat[positive] *= (target[positive] / prior_means[positive])[:, None, None]
+    flat[~positive] = target[~positive, None, None]
+    raster = flat.reshape(blocks.shape).transpose(0, 2, 1, 3).reshape(neural.shape)
+    return raster / raster.max()
