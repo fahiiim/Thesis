@@ -1,5 +1,7 @@
 # Comprehensive Point-by-Point Response to Reviewer Comments (Revision v2)
 
+**Historical draft.** Use the revised manuscript and [SENIOR_REVIEW.md](SENIOR_REVIEW.md) when preparing the next response. The claims below describe the earlier analysis and require the revisions documented there.
+
 **Manuscript Title:** Evidence-Gated Hybrid Attention Fusion for Explainable Skin Lesion Diagnosis: Resolving LayerNorm Jacobian Collapse and Centering Confounders on Swin Transformer V2  
 **Authors:** Md. Fahim Sarker Mridul, Nabila Islam, Rufaida Jaman Rayta, Mohammad Shorif Uddin  
 **Target Venues:** *IEEE Transactions on Medical Imaging* / *IEEE Journal of Biomedical and Health Informatics* / *Medical Image Analysis*  
