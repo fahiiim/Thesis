@@ -1,6 +1,5 @@
 """
-P2: Cumulative Multi-Center Zero-Shot & TTA Ablation (Steps A -> I) — Memory-safe Streaming Edition.
-Evaluates BCN_20000 (ISIC >= 50000) and Pre-2018 ISIC Archive (ISIC < 24306) cleanly:
+Exploratory frozen inference and cohort-level adaptation on ISIC 2019 image ID subsets.
   A: Legacy Raw RGB (squash 224)
   B: Legacy Raw Shades-of-Gray
   C: Parity Preprocessing (FOV crop + aspect-preserving resize)
@@ -9,7 +8,7 @@ Evaluates BCN_20000 (ISIC >= 50000) and Pre-2018 ISIC Archive (ISIC < 24306) cle
   F: + AdaBN on Classifier Head
   G: + EM Label Shift (Saerens et al.)
   H: + Prior-Aware LayerNorm Entropy TTA
-  I: + Dihedral 8-fold TTA
+  I: AdaBN + dihedral 8-view averaging + EM (independent of H)
 """
 
 import argparse
@@ -105,10 +104,12 @@ def eval_metrics(probs, labels, tag, mel_thr=None):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--cohort", choices=["bcn", "archive", "bcn_bal"], default="bcn")
+    parser.add_argument("--run-dir", type=Path, help="Run frozen inference with a local training checkpoint")
     args = parser.parse_args()
 
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
-    model = EnhancedSwinTransformer(7, True, checkpoint_path="weights/swin_vit_xai_model.pth").to(device).eval()
+    path = args.run_dir / "best.pth" if args.run_dir else Path("weights/swin_vit_xai_model.pth")
+    model = EnhancedSwinTransformer(checkpoint_path=str(path)).to(device).eval()
 
     gt = pd.read_csv("data/external_isic2019/ISIC_2019_Training_GroundTruth.csv")
     gt["num"] = gt["image"].apply(lambda s: int(s.replace("ISIC_", "").split("_")[0]))
@@ -132,6 +133,27 @@ def main():
 
     t0 = time.time()
     print(f"Evaluating {cohort_title}: N={len(df_sub)} images (streaming mode)...", flush=True)
+
+    if args.run_dir:
+        source = pd.read_csv(args.run_dir / "split_manifest.csv", usecols=["image_id"])
+        if df_sub.image.isin(source.image_id).any():
+            raise ValueError("ISIC image IDs overlap with the source training manifest.")
+        torch.set_num_threads(1)
+        loader = DataLoader(RawExtDS(df_sub, img_dir), batch_size=64, pin_memory=device.type == "cuda")
+        logits, labels = stream_forward(model, loader, device, legacy_norm)
+        prob = torch.from_numpy(logits).softmax(1).numpy()
+        summary = eval_metrics(prob, labels, "Frozen checkpoint / legacy RGB")
+        out = args.run_dir / "isic2019"
+        out.mkdir(exist_ok=True)
+        results = df_sub.loc[:, ["image", "label"]].copy()
+        for index, name in enumerate(CLASSES):
+            results[f"logit_{name}"] = logits[:, index]
+        results.to_csv(out / f"{args.cohort}_predictions.csv", index=False)
+        pd.DataFrame([{**summary, "Images": len(labels), "Cohort": args.cohort}]).to_csv(
+            out / f"{args.cohort}_metrics.csv", index=False,
+        )
+        print(summary, flush=True)
+        return
 
     bcts_parity = BiasCorrectedTemperature(7)
     mel_thr = None
