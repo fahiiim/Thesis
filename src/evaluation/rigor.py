@@ -13,6 +13,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from scipy import stats
+from scipy.integrate import trapezoid
 from sklearn.metrics import average_precision_score
 
 
@@ -119,7 +120,10 @@ Baseline = Literal["blur", "mean", "noise"]
 
 def _baseline(x: torch.Tensor, kind: Baseline, seed: int = 0) -> torch.Tensor:
     if kind == "blur":
-        return F.avg_pool2d(F.pad(x, (10, 10, 10, 10), mode="reflect"), 21, stride=1)
+        # The legacy benchmark used a uniform 21×21 box blur.
+        # Separable averaging is equivalent and avoids a 441-value reduction per pixel.
+        x = F.avg_pool2d(F.pad(x, (10, 10, 0, 0), mode="reflect"), (1, 21), stride=1)
+        return F.avg_pool2d(F.pad(x, (0, 0, 10, 10), mode="reflect"), (21, 1), stride=1)
     if kind == "mean":
         return x.mean(dim=(2, 3), keepdim=True).expand_as(x)
     g = torch.Generator(device=x.device).manual_seed(seed)
@@ -159,7 +163,7 @@ def patch_flipping(
     out: dict[str, dict[str, float]] = {}
     xs = np.linspace(0, 1, steps + 1)
     for (name, direction), curve in zip(order, score):
-        out.setdefault(name, {})[f"{direction}_auc"] = float(np.trapezoid(curve - curve[0], xs))
+        out.setdefault(name, {})[f"{direction}_auc"] = float(trapezoid(curve - curve[0], xs))
     for name in out:
         out[name]["srg"] = out[name]["lerf_auc"] - out[name]["morf_auc"]
     return out
