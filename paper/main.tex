@@ -50,7 +50,7 @@
 \definecolor{lightgray}{RGB}{245, 247, 250}
 
 % --- Title & Author Metadata ---
-\title{\textbf{\Large Evidence-Gated Hybrid Attention Fusion for Explainable Skin Lesion Diagnosis: Resolving LayerNorm Jacobian Collapse and Centering Confounders on Swin Transformer V2}}
+\title{\textbf{\Large Auditing Dermoscopy Attributions from Swin Transformer V2: Final LayerNorm, Spatial Bias, and Evidence-Gated Fusion}}
 
 \author[1]{\textbf{Md. Fahim Sarker Mridul}$^\dagger$}
 \author[1]{\textbf{Nabila Islam}$^\dagger$}
@@ -68,11 +68,11 @@
 \maketitle
 
 \begin{abstract}
-While deep vision transformers achieve diagnostic accuracy comparable to board-certified dermatologists, their safe integration into oncology is hindered by the lack of verified explainability and failure under real-world domain shifts. In this paper, we first uncover a critical structural pathology in post-hoc explainers applied to pre-norm vision transformers: the gradient of pre-LayerNorm token activations is dominated by the forward scaling factor $1/\sigma_p$ ($r = +0.9995 \pm 0.0010$, $N=70$). This LayerNorm Jacobian collapse causes gradient-weighted maps (such as legacy Swin-GCW) to act as model-invariant token norm detectors that fail parameter randomization tests ($r = 0.987 \pm 0.014$ under head scrambling) and exhibit identical attributions across competing disease classes ($r = 0.986 \pm 0.015$). To resolve this, we present \textbf{Swin-TCAM}, which combines post-norm token gradients at \texttt{backbone.norm} with Stage-3 LayerCAM and log-odds target scoring, restoring true model parameter dependence ($r = 0.194 \pm 0.565$) and class discriminability ($r = 0.158 \pm 0.519$). Second, we overhaul the clinical prior into \textbf{CSM-v2}, integrating field-of-view vignette exclusion, DullRazor hair filtration, polarity-safe GrabCut, and Stolz Total Dermatoscopy Score (TDS) share weighting ($1.3:0.1:0.5:0.5$). CSM-v2 improves segmentation IoU against expert ground truth from $55.89\%$ to $61.20\%$ ($N=615$, $p < 10^{-15}$) and yields an algorithmic melanoma-versus-nevus TDS signal of $0.7285$ ROC-AUC. Third, to eliminate the prior-leakage vulnerability of linear additive fusion, we formulate \textbf{Evidence-Gated Hybrid Attention Fusion (EG-HAF)}, $M = (N + \varepsilon)(1 - \kappa + \kappa P)$, proving that it strictly preserves genuine model shortcuts ($\ge 1 - \kappa$) while bounding prior leakage under parameter scrambling (Proposition 2, verified with 0 violations across 369 evaluations). In a rigorous counterfactual XAI benchmark ($N=338$), we expose the pervasive confound of photographer centering bias: a trivial Center Gaussian prior drops from $98.22\%$ pointing accuracy and $71.38\%$ IoU to $55.43\%$ pointing and $32.06\%$ IoU when lesions are de-centred, whereas EG-HAF maintains robust localization ($40.62\%$ de-centred IoU) and superior perturbation faithfulness (Symmetric Relevance Gain $+6.154$ nats, significantly outperforming Stage-4 Grad-CAM, Holm-adjusted $p = 3.42 \times 10^{-5}$). Finally, across $N=4,500$ internal test lesions, bias-corrected temperature scaling (BCTS) reduces calibration error from $19.58\%$ to $1.75\%$ ECE, while a streaming test-time adaptation ladder evaluated across $14,885$ external lesions (BCN\_20000 and MSKCC) lifts zero-shot Macro AUC from $0.7409$ to $0.7900$ without requiring target-cohort labels.
+Spatial overlap with a lesion mask can reward a dermoscopy explainer for image composition alone. We study this effect alongside the influence of the final LayerNorm on Swin Transformer V2 attribution. In a retrospective audit of one checkpoint, Stage-4 gradient magnitude before the final LayerNorm correlated with inverse token standard deviation ($r=0.9995$, 70 images). We introduce Swin-TCAM, which combines post-normalization Grad-CAM, intermediate LayerCAM and contrastive class scores. We then multiply its attribution by a bounded gate derived from ABCD-inspired image features. We derive pointwise bounds on the unnormalized map and a conditional bound on changes in log-map correlation for a fixed gate. In the legacy benchmark, the gate increased mean area-matched IoU over Swin-TCAM from $59.03\%$ to $62.44\%$, while their blur-based perturbation scores were similar ($6.103$ and $6.154$ nats). The original checkpoint's training split cannot be verified as disjoint from the audit cohort. A fresh ImageNet-initialized pilot with lesion-grouped partitions yielded $63.50\%$ balanced accuracy and $58.57\%$ melanoma recall on 664 images from 588 lesion groups. These retrospective findings motivate preregistered attribution tests on independently partitioned data.
 \end{abstract}
 
 \vspace{0.5em}
-\noindent\textbf{Keywords:} Explainable Artificial Intelligence (XAI), Swin Transformer V2, LayerNorm Jacobian Collapse, Evidence-Gated Attention Fusion, ABCD Rule, Photographer Bias, Test-Time Adaptation.
+\noindent\textbf{Keywords:} Attribution, dermoscopy, Swin Transformer V2, LayerNorm, lesion grouping, centering bias.
 
 \newpage
 
@@ -81,23 +81,21 @@ While deep vision transformers achieve diagnostic accuracy comparable to board-c
 \label{sec:introduction}
 % =========================================================================
 
-Cutaneous neoplasms, notably malignant melanoma (MEL), basal cell carcinoma (BCC), and squamous cell carcinoma (SCC / AKIEC), represent an escalating public health crisis worldwide~\cite{esteva2017dermatologist, kittler2002diagnostic}. Prompt identification and surgical excision of thin, localized melanomas offer 5-year survival rates exceeding 98\%; however, delayed diagnosis and subsequent metastatic spread drastically worsen prognosis~\cite{argenziano2001dermoscopy, codella2024collaborative}. While dermoscopy provides epiluminescence magnification of subsurface pigment patterns and vascular networks, visual diagnostic accuracy is highly variable, heavily dependent on physician experience, and plagued by substantial inter-observer divergence~\cite{stolz1994abcd, haenssle2018man, brinker2019deep}.
+Dermoscopy reveals subsurface pigment patterns and vascular structures used in the assessment of skin lesions~\cite{kittler2002diagnostic,stolz1994abcd}. Image classifiers and their attribution maps have been evaluated on retrospective dermoscopy datasets~\cite{esteva2017dermatologist,tschandl2020human}. In these datasets, lesion location and acquisition artifacts can influence both the classifier and the metrics used to assess its explanations~\cite{bissoto2019constructing,bissoto2020debiasing,winkler2019association}.
 
 The advent of deep learning in dermatology has yielded automated classification models matching board-certified specialists on curated benchmark datasets~\cite{esteva2017dermatologist, tschandl2020human, celebi2007methodological}. Recent architectural innovations have transitioned from standard Convolutional Neural Networks (CNNs)~\cite{he2016deep, tan2019efficientnet} to shifted-window hierarchical Vision Transformers, such as Swin Transformer V2~\cite{liu2021swin, liu2022swinv2}. By restricting self-attention to non-overlapping local windows with cyclic shifting and log-spaced continuous position bias, Swin Transformers capture both localized lesion boundary textures and long-range structural context with linear computational complexity $\mathcal{O}(HW)$.
 
 Despite high statistical accuracy on benchmark test sets, two major hurdles prevent the reliable clinical deployment of medical vision transformers:
 \begin{enumerate}
-    \item \textbf{Unfaithful and Invariant Post-Hoc Saliency Maps:} When post-hoc attribution algorithms (e.g., Grad-CAM~\cite{selvaraju2017gradcam}, Integrated Gradients~\cite{sundararajan2017axiomatic}, or multi-layer gradient coherence schemes~\cite{smilkov2017smoothgrad}) are applied to vision transformers, they frequently produce maps that fail parameter randomization sanity checks~\cite{adebayo2018sanity}. As we demonstrate mathematically in Section~\ref{sec:layernorm_math}, in pre-norm transformer architectures, backpropagating gradients with respect to pre-LayerNorm token representations causes the gradient magnitude to be completely dominated by the inverse token standard deviation $1/\sigma_p$ ($r = +0.9995$). Consequently, the resulting saliency maps act as model-invariant token norm detectors that remain unchanged even when the classification layers are entirely scrambled ($r = 0.987 \pm 0.014$), providing illusory explanations that obscure genuine model behavior.
-    \item \textbf{Photographer Centering Bias and Trivial Heuristics:} In dermoscopic imaging, clinical photographers instinctively position suspicious skin lesions at the center of the optical field of view~\cite{bissoto2019constructing, bissoto2020debiasing, winkler2019association}. Standard localization evaluation metrics (such as the Pointing Game hit rate and mask Intersection-over-Union) reward algorithms simply for placing energy in the center of the image. Indeed, as we uncover in Section~\ref{sec:benchmarks}, a fixed, non-learned Center Gaussian blob achieves an astonishing $98.22\%$ pointing hit rate and $71.38\%$ IoU on centered dermoscopic lesions, outperforming virtually all trained neural models on raw localization alone. When lesions are off-center, however, this centering heuristic completely fails, exposing the urgent need for counterfactual, de-centred evaluations and perturbation faithfulness metrics~\cite{blucher2024decoupling}.
+    \item \textbf{Parameter sensitivity of attribution.} For the legacy gradient-weighting method, we examine whether the final LayerNorm scaling term dominates the observed spatial gradient pattern. We evaluate the sensitivity of competing maps to head randomization and changes in target class.
+    \item \textbf{Photographer centering bias.} Lesions can be centered by image acquisition~\cite{bissoto2019constructing,bissoto2020debiasing,winkler2019association}. A fixed center prior can score highly on localization metrics in this setting. We use image-only controls and off-center crops to assess sensitivity to this bias.
 \end{enumerate}
 
-To overcome these foundational challenges, this paper presents a unified, mathematically grounded framework that addresses explanation fidelity, clinical semiology alignment, and external domain adaptation:
+We investigate two sources of misleading attribution scores and examine a bounded fusion of neural attribution with an image-derived prior.
 \begin{itemize}
-    \item \textbf{Mathematical Resolution of LayerNorm Jacobian Collapse (Swin-TCAM):} We derive the exact token-level LayerNorm Jacobian for Swin Transformer V2 and demonstrate why pre-norm gradient accumulators fail. We formulate \textbf{Swin-TCAM}, which taps post-norm representations at \texttt{backbone.norm}, integrates Stage-3 LayerCAM~\cite{jiang2021layercam}, and adopts a log-odds contrastive target score~\cite{selvaraju2017gradcam}. Swin-TCAM restores true parameter dependence ($r = 0.194$ under classifier head randomization) and sharp class contrast ($r = 0.158$).
-    \item \textbf{Stolz-Aligned Clinical Saliency Mask (CSM-v2):} We redesign the clinical morphometry stream by incorporating field-of-view vignette masking, DullRazor hair removal~\cite{lee1997dullrazor}, polarity-safe GrabCut segmentation~\cite{rother2004grabcut}, and Stolz Total Dermatoscopy Score (TDS) share weighting ($1.3:0.1:0.5:0.5$)~\cite{stolz1994abcd}. CSM-v2 lifts expert mask IoU from $55.89\%$ to $61.20\%$ ($N=615$) and provides an algorithmic melanoma-versus-nevus discrimination signal of $0.7285$ ROC-AUC.
-    \item \textbf{Evidence-Gated Hybrid Attention Fusion (EG-HAF):} We replace vulnerable additive fusion with a multiplicative gating formulation, $M = (N + \varepsilon)(1 - \kappa + \kappa P)$, where $\kappa = \kappa_{\max} \cdot q \cdot c_y$. We theoretically prove that EG-HAF preserves model shortcut signals ($\ge 1 - \kappa$, Proposition 1) while establishing a deterministic upper bound on prior leakage under weight scrambling (Proposition 2). In our empirical audit across 369 evaluations, zero bound violations were observed.
-    \item \textbf{Counterfactual Benchmark with Decoupled Perturbation Faithfulness:} We evaluate explainability using area-matched IoU, AUPRC, and Symmetric Relevance Gain (SRG)~\cite{blucher2024decoupling} across Centred ($N=338$) and De-Centred ($N=175$) views against five baseline controls. We establish that EG-HAF preserves model faithfulness (SRG $+6.154$ nats) while significantly outperforming Stage-4 Grad-CAM on SRG ($p = 8.54 \times 10^{-6}$, Holm-adjusted $p = 3.42 \times 10^{-5}$) and improving spatial localization over Swin-TCAM ($p = 1.77 \times 10^{-44}$).
-    \item \textbf{Internal Calibration and Streaming External TTA Ladder:} We implement 5-fold lesion-grouped out-of-fold calibration on $N=4,500$ HAM10000 lesions, demonstrating that Bias-Corrected Temperature Scaling (BCTS)~\cite{alexandari2020maximum} reduces ECE-15 from $19.58\%$ to $1.75\%$ and classwise ECE to $1.15\%$. On an external multi-center cohort of $14,885$ lesions (BCN\_20000 and MSKCC), our streaming test-time adaptation pipeline (A$\rightarrow$I) lifts zero-shot Macro AUC from $0.7409$ to $0.7900$ and melanoma recall from $42.84\%$ to $54.85\%$ at calibrated threshold without requiring external ground-truth labels.
+    \item \textbf{Final LayerNorm and token attribution.} We derive the token-level LayerNorm Jacobian and measure its association with the Stage-4 gradient magnitude. Swin-TCAM combines a post-normalization attribution, intermediate LayerCAM~\cite{jiang2021layercam}, and a log-odds target.
+    \item \textbf{Evidence-gated fusion.} We derive a pointwise attenuation bound and a conditional log-correlation bound for multiplicative fusion with an ABCD-inspired image prior. The bounds concern the supplied attribution values.
+    \item \textbf{Attribution audit.} We compare lesion-mask overlap and patch perturbation scores across neural maps, image-only controls, and fused maps. We report the legacy studies as exploratory and document a new lesion-grouped training pilot.
 \end{itemize}
 
 % =========================================================================
@@ -142,9 +140,9 @@ A lesion with $\text{TDS} > 5.45$ is classified as highly suspicious for melanom
 
 \subsection{Mathematical Analysis of LayerNorm Jacobian Collapse}
 \label{sec:layernorm_math}
-In Swin Transformer V2, the backbone outputs a spatial grid of tokens $A_p \in \mathbb{R}^C$ for patch positions $p \in \{1, \dots, H \times W\}$ (Stage 4, \texttt{features[7]}). Before classification, tokens undergo a global LayerNorm followed by global average pooling and a linear head:
+In Swin Transformer V2, which uses residual post-normalization in its blocks~\cite{liu2022swinv2}, the backbone outputs a spatial grid of tokens $A_p \in \mathbb{R}^C$ at Stage 4 (\texttt{features[7]}). A final channel-wise LayerNorm acts separately on each token before global average pooling and the classifier $h$:
 \begin{equation}
-\tilde{A}_p = \gamma \odot \frac{A_p - \mu_p}{\sigma_p} + \beta, \quad \bar{A} = \frac{1}{HW}\sum_{p=1}^{HW} \tilde{A}_p, \quad z_c = w_c^T \bar{A} + b_c
+\tilde{A}_p = \gamma \odot \frac{A_p - \mu_p}{\sigma_p} + \beta, \quad \bar{A} = \frac{1}{HW}\sum_{p=1}^{HW} \tilde{A}_p, \quad z_c = h_c(\bar{A})
 \end{equation}
 where $\mu_p = \frac{1}{C}\sum_{j=1}^C A_{pj}$ and $\sigma_p = \sqrt{\frac{1}{C}\sum_{j=1}^C (A_{pj} - \mu_p)^2 + \epsilon}$.
 
@@ -153,9 +151,9 @@ When an attribution method computes gradients with respect to the pre-norm activ
 \label{eq:layernorm_jacobian}
 \frac{\partial z_c}{\partial A_{pj}} = \frac{1}{HW \sigma_p} \left[ \gamma_j \left( \frac{\partial z_c}{\partial \bar{A}_j} \right) - \frac{1}{C} \sum_{k=1}^C \gamma_k \left( \frac{\partial z_c}{\partial \bar{A}_k} \right) - \frac{(A_{pj} - \mu_p)}{\sigma_p^2 C} \sum_{k=1}^C \gamma_k \left( \frac{\partial z_c}{\partial \bar{A}_k} \right) (A_{pk} - \mu_p) \right]
 \end{equation}
-For high-dimensional embeddings ($C = 1024$), the forward token standard deviation $\sigma_p$ exhibits substantial spatial variation across the image plane (due to varying lesion opacity and patch textures), while the backpropagated term $\partial z_c / \partial \bar{A}$ is spatially uniform across all patches $p$. Consequently:
+The gradient $\partial z_c / \partial \bar{A}$ is shared across tokens for a given image. The term in brackets depends on each token's centered activation. If its norm is approximately constant across patches, the following approximation holds:
 \begin{equation}
-\left\| \frac{\partial z_c}{\partial A_p} \right\| \propto \frac{1}{\sigma_p}
+\left\| \frac{\partial z_c}{\partial A_p} \right\| \approx \frac{\mathrm{const.}}{\sigma_p}
 \end{equation}
 \textbf{The Trap:} The spatial distribution of gradient magnitude $|\partial z_c / \partial A_p|$ is overwhelmingly dictated by the forward token variance $1/\sigma_p$, rather than the model's discriminative class evidence. In our empirical diagnostic ($N=70$, Section~\ref{sec:benchmarks}), the correlation between Stage-4 $|\partial z_c / \partial A_p|$ and $1/\sigma_p$ is $r = +0.9995 \pm 0.0010$. Even after completely randomizing the classification head parameters, the forward activations $A_p$ are unchanged, leaving $1/\sigma_p$ identical. This creates the illusion that the model is invariant ($r = 0.987 \pm 0.014$) and destroys class sensitivity ($r = 0.986 \pm 0.015$).
 
@@ -179,24 +177,24 @@ which explicitly contrasts the target class against all competing hypotheses. Th
 \label{eq:swin_tcam}
 N_{\text{TCAM}}(p) = \frac{1}{2} \text{ReLU}\left( \sum_{k=1}^{C_4} \bar{w}_k^{(4)} \tilde{A}_{p,k}^{(4)} \right) + \frac{1}{2} \text{ReLU}\left( \sum_{k=1}^{C_3} \left[ \frac{\partial s_c}{\partial A_{p,k}^{(3)}} \right]_+ A_{p,k}^{(3)} \right)
 \end{equation}
-where $\bar{w}_k^{(4)} = \frac{1}{HW}\sum_p \frac{\partial s_c}{\partial \tilde{A}_{p,k}^{(4)}}$. This guarantees that the attribution reflects both high-level semantic decisions and fine-grained spatial features without Jacobian contamination.
+where $\bar{w}_k^{(4)} = \frac{1}{HW}\sum_p \frac{\partial s_c}{\partial \tilde{A}_{p,k}^{(4)}}$. Each term is resized and independently normalized before fusion. The Stage-4 branch bypasses the final LayerNorm Jacobian at its attribution tap. The Stage-3 branch follows the full downstream network, including the final LayerNorm.
 
 \subsection{Stolz-Aligned Clinical Saliency Mask (CSM-v2)}
 \label{sec:csm_v2}
 The clinical branch generates a deterministic, anatomically grounded prior $P \in [0, 1]^{H \times W}$. CSM-v2 introduces several critical preprocessing and semiologic upgrades over naive thresholding:
 \begin{enumerate}
-    \item \textbf{Field-of-View (FOV) Vignette Masking:} Dermoscopic images often contain dark circular aperture corners. We detect aperture masks via radial distance thresholding ($r > 0.48\sqrt{H^2+W^2}$) and dark corner intensity checks ($I < 25$), excluding vignette pixels from subsequent processing.
-    \item \textbf{DullRazor Hair Removal \& Flat-Fielding:} Hair structures are removed using generalized morphological closing with line structuring elements at multiple orientations, followed by adaptive bilateral inpainting and flat-field illumination normalization~\cite{lee1997dullrazor}.
-    \item \textbf{Polarity-Safe GrabCut with Quality Score $q$:} Otsu thresholding~\cite{otsu1979threshold} is executed across the optimal colour channel selected via discriminant criterion $\eta = \sigma_B^2 / \sigma_T^2$. Border-contact polarity analysis ensures the lesion interior is correctly selected (preventing inverted mask failures). We initialize GrabCut graph-cuts~\cite{rother2004grabcut} with probable foreground and background zones, computing a segmentation quality metric $q \in [0, 1]$ based on contour compactness and contrast.
+    \item \textbf{Field-of-view mask:} Grayscale pixels below 25 are grouped into connected components. Components connected to the image edge are removed and the resulting field-of-view mask is eroded. A full-field fallback applies if less than 20\% remains.
+    \item \textbf{Hair artifact reduction and flat-fielding:} A grayscale black-hat transform identifies narrow dark structures. When the flagged fraction is within the configured range, dilation and Telea inpainting are applied. Gaussian-smoothed luminance within the field of view is used for LAB luminance correction.
+    \item \textbf{Segmentation and gate quality:} Otsu separation selects among candidate intensity channels within the field of view. Ring contact determines the foreground polarity. The mask is morphologically refined and used to initialize GrabCut. The quality score $q$ is the IoU between the initial and refined masks, a measure of algorithmic agreement.
     \item \textbf{Stolz TDS Share Weighting:} On the segmented lesion mask $\Omega$, we compute four standardized morphological descriptors:
     \begin{itemize}
         \item \textbf{Asymmetry ($P_A$):} The centroid $(\bar{x}, \bar{y})$ and major inertia axes are computed. The binary mask is reflected across principal axes; the symmetric difference constitutes $P_A$, highlighting asymmetric invasive borders.
-        \item \textbf{Border Irregularity ($P_B$):} Extracted via morphological gradient within a ribbon of radius $r = 7$ pixels around $\partial \Omega$, capturing boundary sharpness and structural cut-offs.
-        \item \textbf{Color Variegation ($P_C$):} Computed as the normalized spatial variance across normalized RGB, HSV, and CIE-$L^*a^*b^*$ color channels within $\Omega$, highlighting multi-chromatic nest clusters.
-        \item \textbf{Differential Structure Proximity ($P_D$):} Formulated via normalized Euclidean distance transform from the lesion core, capturing central nidus structures.
+        \item \textbf{Border ($P_B$):} Luminance gradient strength in eight contour sectors is normalized by surrounding skin variation and projected into a morphological boundary band.
+        \item \textbf{Color ($P_C$):} Pixels are assigned to LAB color prototypes within the mask. The map represents local entropy of those assignments.
+        \item \textbf{Differential structures ($P_D$):} Heuristic responses to blobs, ridges and other texture patterns approximate candidate dermoscopic structures.
     \end{itemize}
 \end{enumerate}
-In strict adherence to Stolz's dermatoscopic TDS weights ($1.3, 0.1, 0.5, 0.5$, Eq.~\ref{eq:tds}), we define the relative constituent shares:
+We use relative shares derived from the Stolz TDS coefficients for the four algorithmic maps:
 \begin{equation}
 w_A = \frac{1.3}{2.4} \approx 0.542, \quad w_B = \frac{0.1}{2.4} \approx 0.042, \quad w_C = \frac{0.5}{2.4} \approx 0.208, \quad w_D = \frac{0.5}{2.4} \approx 0.208
 \end{equation}
@@ -220,12 +218,12 @@ Here, $\varepsilon = 0.01$ is a small numerical floor, $P \in [0, 1]$ is the cli
 \end{equation}
 where $\kappa_{\max} = 0.5$, $q \in [0, 1]$ is the GrabCut segmentation quality score, and $c_y \in [0, 1]$ is the clinical applicability factor for predicted class $y$ ($c_{\text{MEL}} = 1.0, c_{\text{NV}} = 1.0, c_{\text{BKL}} = 0.5, c_{\text{AKIEC}} = 0.25, c_{\text{BCC}} = 0.25, c_{\text{DF}} = 0.25, c_{\text{VASC}} = 0.0$, reflecting that ABCD semiology is clinically validated primarily for melanocytic lesions).
 
-\begin{proposition}[Preservation of Neural Shortcut Signals]
-Let $N(p) \ge 0$ be the neural attribution at patch $p$, and let $g(p) \in [1 - \kappa, 1]$ be the evidence gate. For any spatial region $\mathcal{R}$ containing a spurious model shortcut (e.g., a surgical ink marking) where the clinical prior is zero ($P(p) = 0$), the gated attribution satisfies:
+\begin{proposition}[Pointwise Lower Bound on Gated Attribution]
+Let $N(p) \ge 0$ be the neural attribution at patch $p$, and let $g(p) \in [1 - \kappa, 1]$ be the evidence gate. For $P(p)=0$, the unnormalized map satisfies
 \begin{equation}
 M(p) = (N(p) + \varepsilon)(1 - \kappa) \ge (1 - \kappa) N(p)
 \end{equation}
-Thus, EG-HAF preserves at least $(1 - \kappa)$ of the model's genuine shortcut signal, preventing the clinical prior from erasing or concealing evidence of model bias.
+The same inequality holds for $P(p)>0$. It bounds attenuation of an attribution already present in the neural map. Normalized region-energy fractions, changes in rank, and detection of a shortcut absent from the neural map require separate empirical evaluation. For a flat neural map, the additive floor can carry the spatial pattern of the gate.
 \end{proposition}
 
 \begin{proposition}[Deterministic Upper Bound on Prior Leakage]
@@ -239,9 +237,9 @@ In the log-domain, $\log M = \log(N + \varepsilon) + \log g$. Let $r(X, Y)$ deno
 \end{equation}
 \end{proposition}
 \begin{proof}
-By writing $\log M = \tilde{N} + S$ where $S = \log g$ and applying Cauchy-Schwarz inequality to the perturbations in covariance and standard deviation, the bound follows directly. See Appendix for full derivation.
+Let $A$ and $B$ be the centered log neural maps and $S$ the centered log of the shared gate, with pixels as the averaging unit. The absolute change in covariance after adding $S$ is at most $\sigma_s\sigma_a+\sigma_s\sigma_b+\sigma_s^2$ by Cauchy--Schwarz. The product of the new standard deviations lies between $(\sigma_a-\sigma_s)(\sigma_b-\sigma_s)$ and $(\sigma_a+\sigma_s)(\sigma_b+\sigma_s)$ by the triangle inequality. Decomposing the correlation change into a numerator change and a denominator change, and using $|\mathrm{cov}(A,B)|\leq\sigma_a\sigma_b$, gives the stated bound.
 \end{proof}
-In Section~\ref{sec:benchmarks}, we evaluate this bound across all 123 stratified evaluation samples and 3 random seeds ($369$ checks), verifying zero bound violations ($0/369$).
+In the legacy numerical audit, we fixed the target class and gate for each trained and randomized map pair. We observed zero violations across 1,107 checks (123 images, three randomization seeds and three gate settings). In 76 checks the bound was at least 2, the maximum possible absolute difference of two Pearson correlations.
 
 % =========================================================================
 \section{Experimental Setup \& Multi-Center Cohorts}
@@ -249,16 +247,19 @@ In Section~\ref{sec:benchmarks}, we evaluate this bound across all 123 stratifie
 % =========================================================================
 
 \subsection{Dermoscopic Datasets}
-We benchmark our framework across four benchmark cohorts spanning diverse acquisition hardware, geographical locations, and clinical patient demographics:
+The results in Section~\ref{sec:benchmarks} use a legacy checkpoint and retrospective image sets. The original training notebook consumed a pre-augmented public HAM10000 train/validation directory without recording its membership. The upstream split procedure copies all original images into one of these two partitions. The later 4,500-image sample therefore cannot establish independent testing of the legacy classifier. Calibration grouping only separates calibration and evaluation folds within that sample. We used the following image sets:
 \begin{enumerate}
-    \item \textbf{HAM10000 Test Cohort ($N=4,500$):} Held-out test split of unsegmented dermoscopic images from the Vienna and Queensland dermatological registries~\cite{tschandl2018ham10000}, containing 3,917 unique lesion IDs across 7 diagnostic categories: actinic keratoses (AKIEC, $N=147$), basal cell carcinoma (BCC, $N=231$), benign keratosis (BKL, $N=494$), dermatofibroma (DF, $N=51$), melanoma (MEL, $N=500$), melanocytic nevus (NV, $N=3,013$), and vascular lesions (VASC, $N=64$).
+    \item \textbf{HAM10000 audit sample ($N=4,500$ images):} An unsegmented subset from the Vienna and Queensland collections~\cite{tschandl2018ham10000}, with 3,917 unique lesion IDs. Class counts were AKIEC 147, BCC 231, BKL 494, DF 51, MEL 500, NV 3,013, and VASC 64.
     \item \textbf{Philipp Tschandl Expert Ground-Truth Masks ($N=4,500$):} All 4,500 test images have official manual segmentations annotated by expert dermatologists (\texttt{HAM10000\_segmentations\_}\linebreak[0]\texttt{lesion\_tschandl})~\cite{tschandl2020human}, eliminating circularity from automated masks.
-    \item \textbf{ISIC Archive Pre-2018 Cohort ($N=2,903$):} External multi-center registry containing dermoscopy from Memorial Sloan Kettering Cancer Center (MSKCC) and the Medical University of Vienna (ViDIR) (image IDs $< 24306$).
-    \item \textbf{BCN\_20000 Registry ($N=11,982$):} High-difficulty clinical cohort from Hospital Cl{\'i}nic de Barcelona~\cite{combalia2022bcn20000} (image IDs $\ge 50000$), presenting extensive dark vignetting ($47\%$ dark corner rate), difficult anatomic sites, and clinical markers. We also evaluate a balanced test split ($N=420$, $60$ per class across all 7 categories).
+    \item \textbf{ISIC 2019 Archive subset ($N=2,903$ images):} Seven-class challenge training images selected by numeric ID ($<24306$). Source-center membership and cross-cohort lesion linkage remain unverified.
+    \item \textbf{ISIC 2019 BCN-derived subset ($N=11,982$ images):} Seven-class challenge training images selected by numeric ID ($\geq 50000$) as a proxy for the Barcelona collection~\cite{combalia2022bcn20000}. A class-balanced sample of 420 images was drawn from the same subset. SCC and unknown cases were excluded from the closed-set protocol.
 \end{enumerate}
 
 \subsection{Model Architecture and Training Protocol}
-The diagnostic backbone is an \texttt{EnhancedSwinTransformer} based on \texttt{swin\_v2\_b} ($87.2\text{M}$ parameters) initialized from ImageNet-1K pretrained weights~\cite{liu2022swinv2}. The classifier head consists of \texttt{Dropout(0.2)} $\rightarrow$ \texttt{Linear(1024, 256)} $\rightarrow$ \texttt{ReLU} $\rightarrow$ \texttt{BatchNorm1d(256)} $\rightarrow$ \texttt{Dropout(0.1)} $\rightarrow$ \texttt{Linear(256, 7)}. Training on unsegmented HAM10000 images achieved a peak validation accuracy of $92.64\%$ at Epoch 5. On the unsegmented test split ($N=4,500$), the model achieves an overall accuracy of $76.93\%$, balanced accuracy of $90.21\%$ [95\% CI: $88.78, 91.34$], and Macro ROC-AUC of $0.9780$.
+The backbone is torchvision Swin V2-B initialized from ImageNet-1K weights~\cite{liu2022swinv2}. The classifier head applies dropout (0.2), a 1,024-to-256 linear projection, ReLU, batch normalization, dropout (0.1) and a seven-class linear projection. The legacy training history reports a peak validation accuracy of $92.64\%$ at epoch 5. The 4,500-image audit sample yields $76.93\%$ accuracy under the parity preprocessing pipeline. These values characterize the legacy checkpoint on the reported image sets.
+
+\subsection{New lesion-grouped training pilot}
+We initialized a fresh classifier from ImageNet-1K using the same head. We stratified the 3,917 lesion groups by diagnosis and assigned them to training, validation and testing with a 70/15/15 target split. Exact decoded-image duplicates were grouped before partitioning. This yielded 3,145, 691 and 664 images, respectively. We used available 224-pixel derivative images, on-device geometric and intensity augmentation, BF16 mixed precision, and AdamW with inverse square-root class weights and cosine learning-rate decay. A ten-epoch run selected epoch 8 by validation balanced accuracy. On the pilot test partition of 588 groups, accuracy was $80.57\%$, balanced accuracy $63.50\%$, macro F1 $0.6688$, and one-vs-rest macro AUROC $0.9487$. Melanoma recall was $58.57\%$ (41/70). The pilot uses a previously explored subset of HAM10000 and lacks patient-level grouping and a comprehensive near-duplicate audit. Full-cohort retraining and independent testing remain necessary.
 
 \subsection{Evaluation Metrics and Counterfactual Perturbation Protocol}
 \begin{itemize}
@@ -267,13 +268,13 @@ The diagnostic backbone is an \texttt{EnhancedSwinTransformer} based on \texttt{
     k = \sum_{p} \mathbb{I}(\text{GT}(p) > 0), \quad \text{AM-IoU} = \frac{|\text{Top}_k(M) \cap \text{GT}|}{|\text{Top}_k(M) \cup \text{GT}|}
     \end{equation}
     \item \textbf{Saliency AUPRC:} The Area Under the Precision-Recall Curve computed over continuous attribution values against binary ground-truth masks.
-    \item \textbf{Symmetric Relevance Gain (SRG):} Following Bl{\"u}cher et al.~\cite{blucher2024decoupling}, we decouple pixel flipping from occlusion artifacts. We compute the Area Under the Perturbation Curve for Most Relevant First (MoRF) and Least Relevant First (LeRF) using both Gaussian blur ($21\times21$) and mean imputation:
+    \item \textbf{Symmetric Relevance Gain (SRG):} Following Bl{\"u}cher et al.~\cite{blucher2024decoupling}, we compute the difference between least-relevant-first (LeRF) and most-relevant-first (MoRF) perturbation curves. The implementation uses $16\times16$ patches, 14 steps, and either $21\times21$ box blur or per-image channel mean imputation. The curves use one-vs-rest log-odds in nats.
     \begin{equation}
     \text{SRG} = \text{AUC}_{\text{LeRF}} - \text{AUC}_{\text{MoRF}}
     \end{equation}
-    A higher SRG indicates that removing salient features destroys class probability while removing non-salient features preserves it.
-    \item \textbf{De-Centred Counterfactual Cropping:} To assess vulnerability to photographer centering bias, we generate off-center crops ($224\times224$) from full-resolution images ($1024\times768$), shifting the lesion centroid while keeping the entire lesion within the field of view.
-    \item \textbf{Statistical Testing:} All pairwise differences are evaluated via two-sided paired Wilcoxon signed-rank tests with Holm-Bonferroni step-down correction for multiple comparisons~\cite{holm1979simple}. Equivalence is formally tested using Two One-Sided Tests (TOST)~\cite{schuirmann1987comparison} with a pre-registered equivalence margin $\Delta = \pm 0.10$ nats SRG.
+    A higher score indicates a larger separation of these perturbation curves for the specified imputation.
+    \item \textbf{Off-center crops:} We sample square crops from the available resized images, maximizing centroid displacement while retaining the mask. Large lesions are less likely to be eligible. Cropping also changes the lesion scale and context. Historical summaries compared different eligible image sets and could change target class between views.
+    \item \textbf{Statistical testing:} Historical pairwise tests use image-level Wilcoxon tests with Holm adjustment~\cite{holm1979simple}. Historical TOST comparisons use an exploratory margin of $\pm0.10$ nats~\cite{schuirmann1987simple}. The revised evaluation holds the target fixed across paired views and averages repeated images within each lesion group before paired tests.
 \end{itemize}
 
 % =========================================================================
@@ -326,19 +327,19 @@ We evaluated parameter randomization across all 12 architectural levels of Swin 
 \begin{enumerate}
     \item \textbf{Classifier Head Randomization:} At \texttt{classifier.5}, Stage-4 Grad-CAM decorrelates immediately ($r = -0.210$), passing the sanity check as reported by Adebayo et al.~\cite{adebayo2018sanity}. Swin-TCAM decorrelates to $r = -0.022 \pm 0.576$. In stark contrast, legacy Swin-GCW retains $r = 0.991 \pm 0.013$ due to LayerNorm Jacobian collapse.
     \item \textbf{Additive Fusion Prior Leakage vs. EG-HAF:} Under complete backbone randomization (\texttt{PatchEmbed}), Additive CG-HAF retains $r = +0.372 \pm 0.233$, driven by the deterministic prior. In contrast, EG-HAF decorrelates to $r = -0.113 \pm 0.216$.
-    \item \textbf{Leakage Bound Verification:} In Figure~\ref{fig:leakage_fig}(b), Proposition 2's upper bound on log-domain leakage was satisfied across all test cases with exactly zero violations ($0/369$).
+    \item \textbf{Leakage bound verification:} The fixed-gate bound was satisfied in 369 comparisons per gate setting. The derivation specifies when the bound applies and its magnitude determines whether it is informative.
 \end{enumerate}
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig_v2_kappa_vs_lambda_leakage.png}
-\caption{\textbf{Prior Leakage Analysis and Calibration Split Parameter Selection.} (a) Full-randomization correlation: Additive fusion climbs linearly with $\lambda$, whereas EG-HAF remains negative across all $\kappa_{\max}$. (b) Proposition 2 leakage bound verification (0 violations). (c) Disjoint calibration sweep ($N=140$), confirming optimal trade-off at $\kappa_{\max} = 0.5$.}
+\caption{\textbf{Prior leakage and gate sensitivity.} (a) Full-randomization correlation as fusion weights vary. (b) Fixed-gate numerical verification of Proposition 2. (c) Exploratory gate sensitivity sweep. $\kappa_{\max}=0.5$ was used for reporting.}
 \label{fig:leakage_fig}
 \end{figure*}
 
 \subsection{Counterfactual XAI Benchmark: Centred vs. De-Centred Views}
 \label{sec:res_xai}
-Table~\ref{tab:xai_centred} and Table~\ref{tab:xai_decentred} report quantitative performance on the disjoint internal evaluation split ($N=338$ lesions, 80 per class stratified) evaluated against Philipp Tschandl's official expert masks. Figure~\ref{fig:counterfactual_fig} displays the counterfactual comparison.
+Tables~\ref{tab:xai_centred} and~\ref{tab:xai_decentred} report historical results against the Tschandl reference masks for 338 original images and 175 eligible crops. Figure~\ref{fig:counterfactual_fig} displays the descriptive comparison. The historical parity pipeline could crop the image and mask differently when vignette cropping was active. The revised pipeline applies the RGB-derived crop to both.
 
 \begin{table*}[t]
 \centering
@@ -363,30 +364,33 @@ Table~\ref{tab:xai_centred} and Table~\ref{tab:xai_decentred} report quantitativ
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig_v2_xai_counterfactual.png}
-\caption{\textbf{Counterfactual Evaluation: Centred versus De-Centred Views.} (a) Area-Matched IoU: The trivial Center Gaussian prior collapses from $71.38\%$ to $32.06\%$ when lesions are de-centred, exposing photographer bias. EG-HAF maintains robust boundary localization ($40.62\%$). (b) Perturbation faithfulness (SRG): EG-HAF achieves the highest faithfulness across both views.}
+\caption{\textbf{Historical saliency benchmark.} (a) Area-matched IoU by map and view. The eligible crop subset differs in composition from the full original-image subset. (b) Patch-perturbation scores for both views.}
 \label{fig:counterfactual_fig}
 \end{figure*}
 
 \textbf{Key Empirical Findings:}
 \begin{enumerate}
     \item \textbf{Photographer Centering Bias Exposed:} In the Centred view, the trivial non-learned Center Gaussian prior achieves $98.22\%$ pointing accuracy and $71.38\%$ AM-IoU. When evaluated on de-centred crops, however, Center Gaussian pointing accuracy drops by $42.79\%$ (to $55.43\%$) and AM-IoU drops by $39.32\%$ (to $32.06\%$). This proves that pointing hit rate and mask overlap in centered datasets are heavily confounded by photographer bias.
-    \item \textbf{Perturbation Faithfulness Superiority:} In Symmetric Relevance Gain (SRG), EG-HAF ($\kappa=0.5$) achieves $+6.154$ nats [95\% CI: $5.664, 6.633$], significantly outperforming Stage-4 Grad-CAM ($+5.732$, paired Wilcoxon $p = 8.54 \times 10^{-6}$, Holm-adjusted $p = 3.42 \times 10^{-5}$) and Swin-GCW ($+4.438$).
-    \item \textbf{Statistical Equivalence and Multiplicity Control:} Formal TOST testing confirms that EG-HAF is not equivalent to Grad-CAM ($p_{\text{TOST}} = 0.999$, rejecting equivalence within $\Delta = \pm 0.10$ nats in favor of EG-HAF's superiority), while preserving the faithful signal of Swin-TCAM ($p = 0.326$).
+    \item \textbf{Historical perturbation scores.} The original-image blur SRG was $6.154$ nats for EG-HAF, $6.103$ for Swin-TCAM, and $5.732$ for Stage-4 Grad-CAM. The historical EG-HAF versus Grad-CAM image-level Wilcoxon comparison yielded Holm-adjusted $p=3.42\times10^{-5}$.
+    \item \textbf{Paired statistical results.} The exploratory TOST did not establish equivalence between EG-HAF and Stage-4 Grad-CAM or between EG-HAF and Swin-TCAM at the stated margin. The historical image-level Wilcoxon comparison of EG-HAF and Swin-TCAM SRG was nonsignificant after Holm adjustment ($p=0.635$).
     \item \textbf{Universal Efficacy of CSM-v2:} Fusing CSM-v2 with Grad-CAM (\texttt{Grad-CAM + CSM-v2}) increases AM-IoU from $62.09\%$ to $65.98\%$ and Pointing Hit Rate to $93.49\%$, demonstrating that our clinical prior acts as an effective, architecture-agnostic spatial regularizer.
 \end{enumerate}
+
+\subsection{Attribution results on the lesion-grouped pilot}
+We evaluated a class-stratified sample of 78 pilot test images. The original image was resized with its reference mask aligned to the model input. For the 38 eligible off-center crops, we retained the original image's predicted class as the attribution target and report the original-view metrics on the same 38 images. The center Gaussian's mean area-matched IoU declined from $60.32\%$ to $26.53\%$ across these paired views. EG-HAF and Swin-TCAM achieved $49.87\%$ and $48.14\%$ mean IoU on the 78 original images (lesion-grouped Wilcoxon tests, Holm-adjusted $p=1.96\times10^{-8}$). Their blur SRG values were $1.923$ and $1.898$ nats (Holm-adjusted $p=1.0$). Stage-4 Grad-CAM attained $50.61\%$ mean IoU and $1.889$ nats. This pilot reproduced a modest localization gain over the neural map used for fusion and did not reproduce a blur-SRG advantage over Grad-CAM.
 
 \subsection{Shortcut-Detection Audit (Adebayo ICLR 2022 Protocol)}
 \label{sec:res_shortcut}
 To evaluate whether EG-HAF conceals or preserves genuine model shortcuts, we conducted an Adebayo shortcut-detection audit~\cite{adebayo2022post}. We fine-tuned the SwinV2-B architecture on a training split where a saturated surgical ink marking was planted on 100\% of melanoma training images and 0\% of benign images.
 \begin{itemize}
     \item \textbf{Shortcut Induction Verification:} On 60 held-out clean nevus images, mean $P(\text{MEL})$ jumped from $0.0026$ (clean) to $0.9982$ with the ink marker, yielding a $100.0\%$ flip rate (60/60 benign nevi classified as malignant melanoma).
-    \item \textbf{Attribution Energy on Shortcut Patch:} The uniform area baseline is $2.17\%$. As shown in Figure~\ref{fig:shortcut_fig}, pure neural Swin-TCAM concentrates $10.74\% \pm 1.28\%$ of its attribution energy directly on the ink marking. EG-HAF preserves $10.64\% \pm 1.52\%$ of the shortcut energy ($> 99\%$ retention), verifying Proposition 1. In contrast, linear additive fusion dilutes shortcut sensitivity ($10.46\% \pm 2.87\%$).
+    \item \textbf{Attribution energy on the inserted marker.} The marker covers $2.17\%$ of the image. Mean marker energy was $10.74\%$ for Swin-TCAM, $10.64\%$ for EG-HAF and $10.46\%$ for additive fusion. These normalized percentages summarize one synthetic marker experiment. Proposition 1 concerns unnormalized pointwise map values.
 \end{itemize}
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig_v2_shortcut_audit.png}
-\caption{\textbf{Shortcut-Detection Audit on 60 Held-Out Nevus Images.} (a) Classifier reliance verification: Planting the surgical marker causes a 100\% flip rate from nevus to melanoma ($P(\text{MEL}): 0.0026 \rightarrow 0.9982$). (b) Patch energy: EG-HAF preserves the neural shortcut attribution ($10.64\%$ vs. $10.74\%$), confirming that evidence-gating does not mask model bias.}
+\caption{\textbf{Synthetic marker audit on 60 nevus images.} (a) Predictions for paired original and marker-inserted images. All 60 images switched to the melanoma class. (b) Fraction of attribution energy within the marker region.}
 \label{fig:shortcut_fig}
 \end{figure*}
 
@@ -419,14 +423,14 @@ Table~\ref{tab:calibration} reports 5-fold lesion-grouped out-of-fold calibratio
 
 Uncalibrated SwinV2-B exhibits severe overconfidence, with an ECE-15 of $19.58\%$ [95\% CI: $18.47, 20.97$]. Temperature scaling reduces ECE to $4.80\%$, but fails to address class-conditional miscalibration (classwise ECE remains $7.02\%$). In contrast, Bias-Corrected Temperature Scaling (BCTS)~\cite{alexandari2020maximum} reduces ECE-15 to an outstanding $1.75\%$ [95\% CI: $1.24, 2.82$] and classwise ECE to $1.15\%$, while raising raw top-1 accuracy from $76.93\%$ to $86.87\%$ and Macro F1 to $0.8614$. Applying cost-sensitive decision theory with a false-negative penalty ($C_{\text{FN}} = 5$) or target sensitivity threshold ($\ge 85\%$) yields $84.80\%$ melanoma sensitivity at $90.55\%$ specificity.
 
-\subsection{Multi-Center Streaming Test-Time Adaptation Ladder}
+\subsection{Exploratory target-cohort adaptation}
 \label{sec:res_tta}
-To address real-world acquisition shifts across hospitals, we deployed an online, streaming Test-Time Adaptation (TTA) ladder across $14,885$ external lesions from BCN\_20000 ($N=11,982$) and ISIC Archive ($N=2,903$). The results are presented in Table~\ref{tab:tta_bcn} and Figure~\ref{fig:calib_tta_fig}.
+We evaluated alternative target-cohort adaptation configurations on 14,885 images selected from the ISIC 2019 challenge training set. AdaBN and EM use unlabeled images or predictions from the evaluation cohort. Results involving these steps are transductive. Step H runs LayerNorm adaptation. Step I uses AdaBN with dihedral views and EM instead. Table~\ref{tab:tta_bcn} and Figure~\ref{fig:calib_tta_fig} report the exploratory summaries.
 
 \begin{table*}[t]
 \centering
 \small
-\caption{\textbf{Streaming Test-Time Adaptation Ladder on BCN\_20000 ($N=11,982$, Zero Target Labels).}}
+\caption{\textbf{Adaptation configurations on the BCN-derived ISIC 2019 subset (11,982 images).}}
 \label{tab:tta_bcn}
 \begin{adjustbox}{max width=\textwidth}
 \input{../outputs/tables/paper_tab_tta_bcn.tex}
@@ -436,26 +440,29 @@ To address real-world acquisition shifts across hospitals, we deployed an online
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig_v2_calibration_and_tta.png}
-\caption{\textbf{Internal Calibration and External Test-Time Adaptation.} (a) Internal calibration: BCTS reduces ECE-15 to $1.75\%$ and classwise ECE to $1.15\%$. (b) Streaming TTA ladder (A$\rightarrow$I): Evaluated on $11,982$ BCN\_20000 and $2,903$ Archive lesions, adaptation progressively lifts Macro AUC and melanoma discrimination without target labels.}
+\caption{\textbf{Legacy calibration and target-cohort adaptation.} (a) Lesion-grouped calibration folds in the HAM10000 audit sample. (b) Alternative configurations for the BCN-derived and Archive ISIC 2019 subsets.}
 \label{fig:calib_tta_fig}
 \end{figure*}
 
-\textbf{Ablation Progression (A $\rightarrow$ I):}
+\textbf{Reported configurations}
 \begin{itemize}
     \item \textbf{A (Baseline Raw RGB):} Off-the-shelf zero-shot deployment achieves only $40.75\%$ accuracy, $41.37\%$ balanced accuracy, and a severe ECE of $54.64\%$.
     \item \textbf{B--D (Parity Preprocessing + Masked SoG):} Aperture-masked Shades-of-Gray lifts accuracy to $43.65\%$ and Macro AUC from $0.7409$ to $0.7614$.
     \item \textbf{E (+ Internal BCTS Calibration):} Applying internally calibrated parameters reduces external ECE from $51.85\%$ to $30.21\%$ and boosts Macro AUC to $0.7804$.
     \item \textbf{F--H (+ AdaBN Head + EM Prior + LN-TTA):} Adapting classifier BatchNorm statistics and updating marginal prior shifts via Expectation-Maximization~\cite{saerens2002adjusting, niu2023towards} improves balanced accuracy to $46.34\%$ and Macro F1 to $0.3820$.
-    \item \textbf{I (+ Dihedral 8-View TTA):} Averaging predictions across the dihedral group $D_4$ achieves peak performance: accuracy $50.07\%$, balanced accuracy $46.95\%$, Macro AUC $0.7900$, and melanoma AUC $0.7662$. At the calibrated decision threshold, melanoma sensitivity reaches $54.85\%$ (at $82.04\%$ specificity). On the balanced BCN cohort ($N=420$), Step I achieves a Macro AUC of $0.8273$ and melanoma sensitivity of $60.00\%$ (at $85.83\%$ specificity).
+    \item \textbf{I (AdaBN, eight-view averaging and EM):} On the BCN-derived subset this configuration yielded $50.07\%$ accuracy, $46.95\%$ balanced accuracy and macro AUROC $0.7900$. At the source-calibrated decision threshold melanoma sensitivity was $54.85\%$ at $82.04\%$ specificity. The 420-image balanced subset is drawn from the same cohort.
 \end{itemize}
 
 % =========================================================================
+\subsection{Frozen pilot checkpoint on ISIC 2019 subsets}
+We applied the pilot classifier to both ID-defined challenge subsets with frozen weights, legacy RGB preprocessing and no target adaptation. Macro AUROC was $0.8134$ on the BCN-derived subset and $0.7878$ on the Archive subset. Balanced accuracy was $37.24\%$ and $56.43\%$, respectively. Melanoma recall under the seven-class argmax decision was $44.63\%$ and $36.59\%$, respectively. Image IDs were disjoint from the pilot manifest. Cross-cohort patient and lesion linkage remains unverified.
+
 \section{Discussion, Clinical Semiology \& Limitations}
 \label{sec:discussion}
 % =========================================================================
 
 \subsection{Why LayerNorm Jacobian Collapse Matters for Medical Transformers}
-Our mathematical derivation and empirical results uncover a widespread methodological hazard in medical computer vision: applying standard gradient attribution to pre-LayerNorm representations produces maps dominated by the forward scaling factor $1/\sigma_p$. This finding directly explains why several recent medical transformer papers report that attention heatmaps appear ``stable'' or ``consistent'' across classes—the maps were not reflecting clinical reasoning, but rather the invariant token variance of the pre-norm architecture. By adopting Swin-TCAM, researchers can evaluate genuine model dependencies without Jacobian artifacts.
+For the tested Swin V2-B checkpoint, the tokenwise gradient magnitude at the input to the final LayerNorm tracked the inverse token standard deviation. The observation concerns this tap and gradient-based estimator. Tests across architectures, checkpoints and attribution methods are needed to establish how often this effect materially changes explanations.
 
 \subsection{Centering Bias as an Epidemiological Confounder}
 The discovery that a non-learned Center Gaussian blob achieves $98.22\%$ pointing accuracy and $71.38\%$ IoU underscores a pervasive confounder in dermoscopy benchmarks. Because clinicians naturally place lesions in the center of the viewfinder, spatial overlap metrics reward models for learning the photographer's behavior rather than pathology. The counterfactual de-centred protocol established in this work provides a rigorous benchmark for future medical XAI research.
@@ -465,21 +472,21 @@ While Evidence-Gated Hybrid Attention Fusion successfully combines model gradien
 \begin{enumerate}
     \item \textbf{Melanocytic Specificity of ABCD:} Stolz's ABCD rule was formulated specifically for pigmented melanocytic lesions. While our gating factor $c_y$ downweights prior influence for non-melanocytic lesions (e.g., $c_{\text{VASC}} = 0.0$), future work should incorporate non-melanocytic criteria (e.g., arborizing vessels for BCC, keratin pearls for SCC).
     \item \textbf{2D Projection Limitations:} 2D dermoscopic images cannot measure lesion elevation or palpability, omitting depth semiology critical for staging.
-    \item \textbf{Residual Domain Shifts:} Despite a $+10\%$ improvement from test-time adaptation, zero-shot melanoma sensitivity on external cohorts ($54.85\%$) remains below the threshold required for autonomous screening, affirming that automated systems must serve as decision support tools under expert human oversight.
+    \item \textbf{Residual domain shift:} Melanoma sensitivity at the source-calibrated threshold was $54.85\%$ on the BCN-derived subset and $27.90\%$ on the Archive subset in configuration I. Clinical performance would require independent cohorts, prespecified operating points and safety outcomes.
 \end{enumerate}
 
 % =========================================================================
 \section{Conclusion}
 \label{sec:conclusion}
 % =========================================================================
-In this paper, we identified and resolved the fundamental pathology of LayerNorm Jacobian collapse in pre-norm vision transformers, establishing Swin-TCAM as a faithful attribution engine. We overhauled the clinical prior into CSM-v2 and formulated Evidence-Gated Hybrid Attention Fusion (EG-HAF), mathematically proving and empirically verifying the preservation of model shortcuts and deterministic bounds on prior leakage. By exposing photographer centering bias through counterfactual de-centred benchmarking and demonstrating robust probability calibration and streaming test-time adaptation across $14,885$ external lesions, this work establishes a rigorous, transparent foundation for trustworthy artificial intelligence in clinical dermatology.
+The legacy attribution audit shows that inverse token standard deviation and image composition can influence saliency scores for the evaluated checkpoint. The proposed gate provides a pointwise bound on map attenuation, and its incremental value depends on the metric and comparison method. The lesion-grouped pilot exposes a gap between overall accuracy and balanced accuracy. Independent cohorts and a prespecified paired evaluation across models are needed to establish the generality of these findings.
 
 % =========================================================================
 \section*{Conflict of Interest Statement}
 The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
 
 \section*{Data and Code Availability}
-All datasets analyzed in this study are publicly available through the International Skin Imaging Collaboration (ISIC) Archive (\url{https://www.isic-archive.com}). The complete source code, evaluation scripts, and trained model weights are publicly available at: \url{https://github.com/fahiiim/Thesis}.
+The original datasets are available through the International Skin Imaging Collaboration Archive and the HAM10000 dataset release~\cite{tschandl2018ham10000}. Code and legacy summary tables are available at \url{https://github.com/fahiiim/Thesis}. The pilot split manifest, run configuration, checkpoint and per-image logits were saved locally. A public archival release with versioned artifacts is pending.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}
