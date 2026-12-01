@@ -13,7 +13,7 @@ import pandas as pd
 import torch
 from PIL import Image
 
-from src.pipeline.test_time_adaptation import parity_resize
+from src.pipeline.test_time_adaptation import fov_bbox, parity_resize
 
 CLASSES = ["akiec", "bcc", "bkl", "df", "mel", "nv", "vasc"]
 MEAN = np.array([0.485, 0.456, 0.406], np.float32)
@@ -57,3 +57,15 @@ def load_mask(path: Path | str, size: int = 224, mode: str = "legacy", rgb_shape
     if mode == "parity":
         return (parity_resize(m3, size, crop_fov=False)[..., 0] > 127).astype(np.uint8)
     return (cv2.resize(m3[..., 0], (size, size), interpolation=cv2.INTER_NEAREST) > 127).astype(np.uint8)
+
+
+def align_mask(rgb: np.ndarray, mask: np.ndarray, size: int = 224, mode: str = "legacy") -> np.ndarray:
+    """Apply the RGB-derived crop to the reference mask with nearest-neighbor sampling."""
+    if mask.shape != rgb.shape[:2]:
+        mask = cv2.resize(mask, (rgb.shape[1], rgb.shape[0]), interpolation=cv2.INTER_NEAREST)
+    if mode == "parity":
+        y0, y1, x0, x1 = fov_bbox(rgb)
+        return parity_resize(mask[y0:y1, x0:x1], size, crop_fov=False, interpolation=cv2.INTER_NEAREST)
+    if mode == "legacy":
+        return cv2.resize(mask, (size, size), interpolation=cv2.INTER_NEAREST)
+    raise ValueError(mode)
