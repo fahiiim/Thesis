@@ -7,6 +7,7 @@ Evaluates:
 """
 
 import argparse
+import json
 import sys
 import time
 from pathlib import Path
@@ -30,7 +31,7 @@ from src.evaluation.rigor import (
     decentred_crop, patch_flipping, tost_paired, holm
 )
 from src.utils.calibration import bootstrap_ci
-from src.utils.data_v2 import CLASSES, load_rgb, load_mask, preprocess, to_tensor, stratified
+from src.utils.data_v2 import CLASSES, align_mask, load_rgb, preprocess, to_tensor, stratified
 
 METHODS = [
     "Random Noise", "Center Gaussian", "Sobel Edge", "CSM-v2 (Prior)",
@@ -108,27 +109,47 @@ def summarise(store, groups, title):
     return df
 
 
+def reference_mask(path):
+    mask = cv2.imread(str(path), cv2.IMREAD_GRAYSCALE)
+    if mask is None:
+        raise FileNotFoundError(path)
+    return (mask > 127).astype(np.uint8)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--per_class", type=int, default=40)
-    parser.add_argument("--mode", type=str, default="parity")
+    parser.add_argument("--mode", choices=["legacy", "parity"])
+    parser.add_argument("--run-dir", type=Path, help="Use best.pth and the frozen test manifest from a local training run")
+    parser.add_argument("--images", type=Path, default=Path("data/external_isic2019/extracted/train-image/image"))
+    parser.add_argument("--masks", type=Path, default=Path("data/ham10000_masks/HAM10000_segmentations_lesion_tschandl"))
     args = parser.parse_args()
+    args.mode = args.mode or ("legacy" if args.run_dir else "parity")
+    out = args.run_dir / "xai" if args.run_dir else Path("outputs/tables")
+    out.mkdir(parents=True, exist_ok=True)
+    model_path = args.run_dir / "best.pth" if args.run_dir else Path("weights/swin_vit_xai_model.pth")
 
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
-    model = EnhancedSwinTransformer(7, True, checkpoint_path="weights/swin_vit_xai_model.pth").to(device).eval()
+    model = EnhancedSwinTransformer(checkpoint_path=str(model_path)).to(device).eval()
 
-    df_all = pd.read_csv("data/testing-set/ham10000_test_dataset_4500.csv")
-    # Exclude fold-0 calibration set if available so XAI eval is strictly disjoint
+    if args.run_dir:
+        manifest = pd.read_csv(args.run_dir / "split_manifest.csv")
+        if (manifest.groupby("group_id").split.nunique() != 1).any():
+            raise ValueError("A manifest group spans multiple partitions.")
+        df_all = manifest[manifest.split == "test"].reset_index(drop=True)
+        group_col = "group_id"
+    else:
+        df_all = pd.read_csv("data/testing-set/ham10000_test_dataset_4500.csv")
+        group_col = "lesion_id"
     cal_file = Path(f"outputs/calibration/bcts_{args.mode}.pt")
-    img_dir = Path("data/external_isic2019/extracted/train-image/image")
-    mask_dir = Path("data/ham10000_masks/HAM10000_segmentations_lesion_tschandl")
+    img_dir, mask_dir = args.images, args.masks
     gcw_eng = GradientCoherenceWeighting(model, device)
     tcam_eng = SwinTokenCAM(model)
     base_eng = BaselineXAI(model, device)
     csm2 = ClinicalSaliencyMaskV2()
     loc_m = LocalizationMetrics()
 
-    if cal_file.exists():
+    if not args.run_dir and cal_file.exists():
         cal = torch.load(cal_file, map_location="cpu", weights_only=False)
         df_cal = stratified(df_all.iloc[cal["cal_indices"]].reset_index(drop=True), per_class=20, seed=7)
         df_pool = df_all.iloc[cal["eval_indices"]].reset_index(drop=True)
@@ -137,8 +158,10 @@ def main():
         cal_kappas = [0.0, 0.2, 0.4, 0.5, 0.6, 0.8]
         cal_rec = {k: {"srg_blur": [], "am_iou": [], "auprc": []} for k in cal_kappas}
         for _, cr in df_cal.iterrows():
-            rgb224 = preprocess(load_rgb(img_dir / f"{cr['image_id']}.jpg"), 224, mode=args.mode)
-            gt224 = load_mask(mask_dir / f"{cr['image_id']}_segmentation.png", 224, mode=args.mode)
+            rgb = load_rgb(img_dir / f"{cr['image_id']}.jpg")
+            raw_mask = reference_mask(mask_dir / f"{cr['image_id']}_segmentation.png")
+            rgb224 = preprocess(rgb, 224, mode=args.mode)
+            gt224 = align_mask(rgb, raw_mask, mode=args.mode)
             xc = to_tensor(rgb224, normalise=True).unsqueeze(0).to(device)
             with torch.no_grad():
                 pc = int(model(xc).argmax(1).item())
@@ -153,7 +176,7 @@ def main():
                 cal_rec[kv]["am_iou"].append(area_matched_iou(km, gt224))
                 cal_rec[kv]["auprc"].append(saliency_auprc(km, gt224))
         cal_df = pd.DataFrame([{"kappa_max": kv, "SRG_blur": np.mean(cal_rec[kv]["srg_blur"]), "AM_IoU": np.mean(cal_rec[kv]["am_iou"]), "AUPRC": np.mean(cal_rec[kv]["auprc"])} for kv in cal_kappas])
-        cal_df.to_csv("outputs/tables/kappa_selection_cal_split.csv", index=False)
+        cal_df.to_csv(out / "kappa_selection_cal_split.csv", index=False)
         print("Disjoint Calibration Kappa Selection:\n", cal_df.to_string(index=False), flush=True)
     else:
         df_pool = df_all
@@ -166,6 +189,7 @@ def main():
     centred = {m: {k: [] for k in ["hit", "energy", "am_iou", "auprc", "iou20", "srg_blur", "srg_mean"]} for m in METHODS}
     decentred = {m: {k: [] for k in ["hit", "energy", "am_iou", "auprc", "iou20", "srg_blur", "srg_mean"]} for m in METHODS}
     c_groups, dc_groups = [], []
+    cases, paired = [], []
     border_evidence = {"mel": [], "nv": []}
     csm_ious = {c: [] for c in CLASSES}
 
@@ -173,17 +197,20 @@ def main():
     t0 = time.time()
     for i, row in sub.iterrows():
         rgb_raw = load_rgb(img_dir / f"{row['image_id']}.jpg")
-        gt_raw = (cv2.imread(str(mask_dir / f"{row['image_id']}_segmentation.png"), cv2.IMREAD_GRAYSCALE) > 127).astype(np.uint8)
+        gt_raw = reference_mask(mask_dir / f"{row['image_id']}_segmentation.png")
 
         rgb224 = preprocess(rgb_raw, 224, mode=args.mode)
-        gt224 = load_mask(mask_dir / f"{row['image_id']}_segmentation.png", 224, mode=args.mode)
+        gt224 = align_mask(rgb_raw, gt_raw, mode=args.mode)
 
         x_c = to_tensor(rgb224, normalise=True).unsqueeze(0).to(device)
         with torch.no_grad():
             pred_c = int(model(x_c).argmax(1).item())
         _, maps_c, csm_res = build_maps(rgb224, gt224, pred_c, CLASSES[pred_c], model, gcw_eng, tcam_eng, base_eng, csm2, device, center_gauss, seed=i)
         eval_view(maps_c, x_c, gt224, pred_c, model, loc_m, centred)
-        c_groups.append(row["lesion_id"])
+        c_groups.append(row[group_col])
+        case = {"image_id": row.image_id, "group_id": row[group_col], "dx": row.dx,
+                "target": CLASSES[pred_c], "decentred_prediction": None, "centroid_offset": None}
+        cases.append(case)
 
         # CSM-v2 mask IoU vs Tschandl
         inter = float((csm_res.lesion_mask & gt224).sum())
@@ -203,30 +230,50 @@ def main():
             x_dc = to_tensor(rgb_dc, normalise=True).unsqueeze(0).to(device)
             with torch.no_grad():
                 pred_dc = int(model(x_dc).argmax(1).item())
-            _, maps_dc, _ = build_maps(rgb_dc, gt_dc, pred_dc, CLASSES[pred_dc], model, gcw_eng, tcam_eng, base_eng, csm2, device, center_gauss, seed=i + 10000)
-            eval_view(maps_dc, x_dc, gt_dc, pred_dc, model, loc_m, decentred)
-            dc_groups.append(row["lesion_id"])
+            _, maps_dc, _ = build_maps(rgb_dc, gt_dc, pred_c, CLASSES[pred_c], model, gcw_eng, tcam_eng, base_eng, csm2, device, center_gauss, seed=i)
+            eval_view(maps_dc, x_dc, gt_dc, pred_c, model, loc_m, decentred)
+            dc_groups.append(row[group_col])
+            paired.append(len(cases) - 1)
+            case.update(decentred_prediction=CLASSES[pred_dc], centroid_offset=off)
 
         if (i + 1) % 25 == 0:
             print(f"  Evaluated {i+1}/{len(sub)} ({time.time()-t0:.1f}s)...")
 
     df_c = summarise(centred, np.array(c_groups), f"CENTRED VIEW ({args.mode})")
-    df_dc = summarise(decentred, np.array(dc_groups), "DE-CENTRED COUNTERFACTUAL VIEW")
-    df_c.to_csv("outputs/tables/xai_benchmark_v2_centred.csv", index=False)
-    df_dc.to_csv("outputs/tables/xai_benchmark_v2_decentred.csv", index=False)
+    df_c.to_csv(out / "xai_benchmark_v2_centred.csv", index=False)
+    if paired:
+        df_dc = summarise(decentred, np.array(dc_groups), "DE-CENTRED COUNTERFACTUAL VIEW")
+        df_dc.to_csv(out / "xai_benchmark_v2_decentred.csv", index=False)
+        matched = {m: {k: np.asarray(v)[paired] for k, v in metrics.items()} for m, metrics in centred.items()}
+        summarise(matched, np.array(dc_groups), "MATCHED CENTRED VIEW").to_csv(out / "xai_benchmark_v2_centred_matched.csv", index=False)
+    sample_rows = []
+    for view, store, view_cases in (("centred", centred, cases), ("decentred", decentred, [cases[i] for i in paired])):
+        for method, metrics in store.items():
+            for index, case in enumerate(view_cases):
+                sample_rows.append({**case, "view": view, "method": method, **{k: v[index] for k, v in metrics.items()}})
+    pd.DataFrame(sample_rows).to_csv(out / "xai_per_image.csv", index=False)
+    (out / "xai_run_config.json").write_text(json.dumps({
+        "checkpoint": str(model_path), "mode": args.mode, "images": str(img_dir), "masks": str(mask_dir),
+        "per_class": args.per_class, "centred_images": len(cases), "decentred_images": len(paired),
+        "target": "centred argmax for both views", "perturbation": "16px patches, 14 steps, box blur and channel mean",
+    }, indent=2) + "\n", encoding="utf-8")
 
-    # Multiplicity-controlled paired tests (Holm) and TOST (pre-registered margin = 0.10 nats SRG)
+    # Aggregate repeated views of each lesion before paired inference.
     pvals = {}
-    srg_eg = np.array(centred["EG-HAF (k=0.5)"]["srg_blur"])
-    srg_tcam = np.array(centred["Swin-TCAM"]["srg_blur"])
-    srg_gcam = np.array(centred["Stage-4 Grad-CAM"]["srg_blur"])
-    srg_gcg = np.array(centred["Grad-CAM + CSM-v2 (EG 0.5)"]["srg_blur"])
+    def lesion_means(method, metric):
+        return pd.Series(centred[method][metric]).groupby(np.asarray(c_groups)).mean().to_numpy()
+
+    srg_eg = lesion_means("EG-HAF (k=0.5)", "srg_blur")
+    srg_tcam = lesion_means("Swin-TCAM", "srg_blur")
+    srg_gcam = lesion_means("Stage-4 Grad-CAM", "srg_blur")
+    srg_gcg = lesion_means("Grad-CAM + CSM-v2 (EG 0.5)", "srg_blur")
 
     pvals["EG_vs_SwinTCAM_srg"] = float(wilcoxon(srg_eg, srg_tcam).pvalue)
     pvals["EG_vs_GradCAM_srg"] = float(wilcoxon(srg_eg, srg_gcam).pvalue)
     pvals["GradCAM_EG_vs_GradCAM_srg"] = float(wilcoxon(srg_gcg, srg_gcam).pvalue)
-    pvals["EG_vs_SwinTCAM_iou"] = float(wilcoxon(centred["EG-HAF (k=0.5)"]["am_iou"], centred["Swin-TCAM"]["am_iou"]).pvalue)
-    pvals["EG_vs_GradCAM_iou"] = float(wilcoxon(centred["EG-HAF (k=0.5)"]["am_iou"], centred["Stage-4 Grad-CAM"]["am_iou"]).pvalue)
+    iou_eg = lesion_means("EG-HAF (k=0.5)", "am_iou")
+    pvals["EG_vs_SwinTCAM_iou"] = float(wilcoxon(iou_eg, lesion_means("Swin-TCAM", "am_iou")).pvalue)
+    pvals["EG_vs_GradCAM_iou"] = float(wilcoxon(iou_eg, lesion_means("Stage-4 Grad-CAM", "am_iou")).pvalue)
     adj = holm(pvals)
     tost_eg_gcam = tost_paired(srg_eg, srg_gcam, margin=0.10)
     tost_eg_tcam = tost_paired(srg_eg, srg_tcam, margin=0.10)
@@ -243,7 +290,7 @@ def main():
             "Holm_p": tres.p_tost,
             "Test": f"TOST_equiv={tres.equivalent}_diff={tres.mean_diff:+.4f}_CI90=[{tres.ci90_low:+.4f},{tres.ci90_high:+.4f}]",
         })
-    pd.DataFrame(stat_rows).to_csv("outputs/tables/xai_benchmark_v2_stats.csv", index=False)
+    pd.DataFrame(stat_rows).to_csv(out / "xai_benchmark_v2_stats.csv", index=False)
 
     print("\n=== PAIRED TESTS (HOLM ADJUSTED) & TOST EQUIVALENCE (MARGIN=0.10 SRG) ===")
     for k in pvals:
@@ -257,13 +304,13 @@ def main():
         arr = np.array(csm_ious[c])
         csm_sum_rows.append({"Class": c.upper(), "IoU_Mean": float(arr.mean()), "IoU_SD": float(arr.std()), "Fail_Rate_lt0.1": float((arr < 0.1).mean()), "N": len(arr)})
         print(f"  {c.upper():<6}: IoU={arr.mean()*100:.2f} +/- {arr.std()*100:.2f}% | fail(<0.1)={(arr<0.1).mean()*100:.1f}%")
-    pd.DataFrame(csm_sum_rows).to_csv("outputs/tables/csm_v2_ious_summary.csv", index=False)
+    pd.DataFrame(csm_sum_rows).to_csv(out / "csm_v2_ious_summary.csv", index=False)
 
     be_df = pd.DataFrame([
         {"Class": "MEL", "Border_Energy_Mean": float(np.mean(border_evidence["mel"])), "Border_Energy_SD": float(np.std(border_evidence["mel"])), "N": len(border_evidence["mel"])},
         {"Class": "NV", "Border_Energy_Mean": float(np.mean(border_evidence["nv"])), "Border_Energy_SD": float(np.std(border_evidence["nv"])), "N": len(border_evidence["nv"])},
     ])
-    be_df.to_csv("outputs/tables/neural_border_evidence.csv", index=False)
+    be_df.to_csv(out / "neural_border_evidence.csv", index=False)
     print("\n=== NEURAL BORDER EVIDENCE CHECK (Swin-TCAM energy in GT border band) ===")
     print(f"  MEL border energy: {np.mean(border_evidence['mel'])*100:.2f}% | NV border energy: {np.mean(border_evidence['nv'])*100:.2f}%")
 
