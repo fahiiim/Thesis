@@ -16,6 +16,8 @@ from scipy import stats
 from scipy.integrate import trapezoid
 from sklearn.metrics import average_precision_score
 
+from src.xai.gated_fusion import patch_order
+
 
 @dataclass
 class TOSTResult:
@@ -136,34 +138,33 @@ def patch_flipping(
     patch: int = 16, steps: int = 14, baseline: Baseline = "blur",
 ) -> dict[str, dict[str, float]]:
     model.eval()
-    _, _, h, w = x.shape
+    batch_size, _, h, w = x.shape
+    if batch_size != 1 or steps < 1 or not maps:
+        raise ValueError("Patch flipping needs one image, at least one map and at least one step.")
     gh, gw = h // patch, w // patch
     base = _baseline(x, baseline)
-    batch, order = [], []
-    for name, m in maps.items():
-        pm = torch.as_tensor(m, dtype=torch.float32)[None, None]
-        pscore = F.avg_pool2d(pm, patch).flatten()
-        rank = torch.argsort(pscore, descending=True)
-        for direction in ("morf", "lerf"):
-            idx = rank if direction == "morf" else rank.flip(0)
-            for st in range(steps + 1):
-                k = round(st * gh * gw / steps)
-                keep = torch.ones(gh * gw)
-                keep[idx[:k]] = 0.0
-                mask = F.interpolate(keep.view(1, 1, gh, gw), size=(h, w), mode="nearest").to(x.device)
-                batch.append(x * mask + base * (1 - mask))
-            order.append((name, direction))
-    xb = torch.cat(batch, 0)
     dev = x.device
+    for attribution in maps.values():
+        if attribution.shape != (h, w):
+            raise ValueError("Every attribution must have the same spatial shape as the image.")
+    ranks = np.stack([np.argsort(patch_order(m, patch)) for m in maps.values()])
+    ranks = torch.from_numpy(ranks).to(dev)
+    ranks = torch.stack((ranks, gh * gw - 1 - ranks), dim=1)
+    cuts = torch.tensor([round(st * gh * gw / steps) for st in range(steps + 1)], device=dev)
+    keep = (ranks[:, :, None] >= cuts[None, None, :, None]).reshape(-1, 1, gh, gw)
+    logits_parts = []
     with torch.autocast(device_type=dev.type, dtype=torch.bfloat16, enabled=dev.type == "cuda"):
-        logits = torch.cat([model(c) for c in xb.split(64)], 0).float()
+        for small_mask in keep.split(64):
+            mask = F.interpolate(small_mask.float(), size=(h, w), mode="nearest").bool()
+            logits_parts.append(model(torch.where(mask, x, base)).float())
+    logits = torch.cat(logits_parts)
     own = F.one_hot(torch.tensor([target], device=dev), logits.shape[1]).bool().expand_as(logits)
     score = logits[:, target] - torch.logsumexp(logits.masked_fill(own, float("-inf")), 1)
-    score = score.cpu().numpy().reshape(len(order), steps + 1)
+    score = score.cpu().numpy().reshape(len(maps), 2, steps + 1)
     out: dict[str, dict[str, float]] = {}
     xs = np.linspace(0, 1, steps + 1)
-    for (name, direction), curve in zip(order, score):
-        out.setdefault(name, {})[f"{direction}_auc"] = float(trapezoid(curve - curve[0], xs))
-    for name in out:
-        out[name]["srg"] = out[name]["lerf_auc"] - out[name]["morf_auc"]
+    for name, (morf, lerf) in zip(maps, score):
+        morf_auc = float(trapezoid(morf - morf[0], xs))
+        lerf_auc = float(trapezoid(lerf - lerf[0], xs))
+        out[name] = {"morf_auc": morf_auc, "lerf_auc": lerf_auc, "srg": lerf_auc - morf_auc}
     return out
