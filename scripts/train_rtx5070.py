@@ -29,6 +29,7 @@ def parse_args():
     parser.add_argument("--duplicate-pairs", type=Path, help="CSV with image_id_a and image_id_b columns")
     parser.add_argument("--allow-subset", action="store_true", help="Permit an exploratory run on fewer than 10,015 images")
     parser.add_argument("--epochs", type=int, default=10)
+    parser.add_argument("--objective", choices=["weighted-ce", "balanced-softmax"], default="weighted-ce")
     parser.add_argument("--batch-size", type=int, help="Omit to profile batch sizes automatically")
     parser.add_argument("--cuda-graph", action="store_true", help="Replay full training batches as a CUDA graph")
     parser.add_argument("--seed", type=int, default=42)
@@ -100,20 +101,23 @@ def make_optimizer(model, capturable=False):
     return torch.optim.AdamW(groups, weight_decay=0.01, fused=True, capturable=capturable)
 
 
-def train_step(model, optimizer, batches, indices, weights):
+def train_step(model, optimizer, batches, indices, weights, log_prior=None):
     x, targets = batches.read(indices, train=True)
     optimizer.zero_grad(set_to_none=True)
     # The existing classifier contains BatchNorm and a final train batch can have one image.
     bn = model.classifier[3]
     bn.train(len(indices) > 1)
     with torch.autocast("cuda", dtype=torch.bfloat16):
-        loss = F.cross_entropy(model(x), targets, weight=weights)
+        logits = model(x)
+        if log_prior is not None:
+            logits = logits.float() + log_prior
+        loss = F.cross_entropy(logits, targets, weight=weights)
     loss.backward()
     optimizer.step()
     return loss.detach()
 
 
-def train_epoch(model, optimizer, batches, shuffled, batch_size, weights, use_graph):
+def train_epoch(model, optimizer, batches, shuffled, batch_size, weights, use_graph, log_prior=None):
     loss_sum = torch.zeros((), device=DEVICE)
     chunks = shuffled.split(batch_size)
     if use_graph and len(shuffled) // batch_size > 3:
@@ -123,7 +127,7 @@ def train_epoch(model, optimizer, batches, shuffled, batch_size, weights, use_gr
         stream.wait_stream(torch.cuda.current_stream())
         with torch.cuda.stream(stream):
             for indices in chunks[:3]:
-                loss_sum += train_step(model, optimizer, batches, indices, weights) * batch_size
+                loss_sum += train_step(model, optimizer, batches, indices, weights, log_prior) * batch_size
         torch.cuda.current_stream().wait_stream(stream)
         optimizer.zero_grad(set_to_none=True)
         torch.cuda.synchronize(DEVICE)
@@ -132,7 +136,7 @@ def train_epoch(model, optimizer, batches, shuffled, batch_size, weights, use_gr
         fixed_ids.copy_(chunks[3])
         graph = torch.cuda.CUDAGraph()
         with torch.cuda.graph(graph):
-            graph_loss = train_step(model, optimizer, batches, fixed_ids, weights)
+            graph_loss = train_step(model, optimizer, batches, fixed_ids, weights, log_prior)
         full = len(shuffled) // batch_size
         for indices in chunks[3:full]:
             fixed_ids.copy_(indices)
@@ -145,11 +149,11 @@ def train_epoch(model, optimizer, batches, shuffled, batch_size, weights, use_gr
         chunks = chunks[full:]
 
     for indices in chunks:
-        loss_sum += train_step(model, optimizer, batches, indices, weights) * len(indices)
+        loss_sum += train_step(model, optimizer, batches, indices, weights, log_prior) * len(indices)
     return (loss_sum / len(shuffled)).item()
 
 
-def profile_batches(batches, weights):
+def profile_batches(batches, weights, log_prior=None):
     results = []
     for size in (8, 16, 24, 32, 40):
         model = optimizer = None
@@ -159,11 +163,11 @@ def profile_batches(batches, weights):
             optimizer = make_optimizer(model)
             ids = batches.indices["train"][:size]
             for _ in range(3):
-                train_step(model, optimizer, batches, ids, weights)
+                train_step(model, optimizer, batches, ids, weights, log_prior)
             torch.cuda.synchronize(DEVICE)
             start = perf_counter()
             for _ in range(12):
-                train_step(model, optimizer, batches, ids, weights)
+                train_step(model, optimizer, batches, ids, weights, log_prior)
             torch.cuda.synchronize(DEVICE)
             result = {"batch_size": size, "images_per_second": len(ids) * 12 / (perf_counter() - start),
                       "peak_allocated_mib": torch.cuda.max_memory_allocated(DEVICE) / 2**20,
@@ -234,10 +238,17 @@ def main():
     batches = ImageBatches(pixels, manifest)
     del pixels
     train_idx = batches.indices["train"]
-    weights = torch.bincount(batches.targets[train_idx], minlength=len(CLASSES)).float().rsqrt()
-    weights /= weights.mean()
+    counts_train = torch.bincount(batches.targets[train_idx], minlength=len(CLASSES)).float()
+    weights, log_prior = None, None
+    if args.objective == "balanced-softmax":
+        # Conditioning on the empirical train prior in the loss lets raw logits
+        # represent a class-balanced decision rule at inference.
+        log_prior = (counts_train / counts_train.sum()).log()
+    else:
+        weights = counts_train.rsqrt()
+        weights /= weights.mean()
     if args.batch_size is None:
-        batch_size, profile = profile_batches(batches, weights)
+        batch_size, profile = profile_batches(batches, weights, log_prior)
     else:
         batch_size, profile = args.batch_size, []
     write_json(args.run_dir / "run_config.json", {
@@ -251,7 +262,9 @@ def main():
         "duplicate_pairs": str(args.duplicate_pairs) if args.duplicate_pairs else None, "batch_profile": profile,
         "precision": "BF16 AMP training; float32 evaluation with TF32 matmuls where available",
         "optimizer": "fused AdamW", "backbone_lr": 3e-5, "classifier_lr": 3e-4, "weight_decay": 0.01,
-        "selection_metric": "validation balanced accuracy", "class_weights": weights.cpu().tolist(),
+        "selection_metric": "validation balanced accuracy", "objective": args.objective,
+        "class_weights": weights.cpu().tolist() if weights is not None else None,
+        "training_class_counts": counts_train.int().cpu().tolist(),
     })
 
     # Auto-tuning consumes random numbers and updates a throwaway model. Reset before fitting.
@@ -272,7 +285,7 @@ def main():
         train_started = datetime.now().astimezone().isoformat()
         start = perf_counter()
         shuffled = train_idx[torch.randperm(len(train_idx), device=DEVICE)]
-        loss = train_epoch(model, optimizer, batches, shuffled, batch_size, weights, args.cuda_graph)
+        loss = train_epoch(model, optimizer, batches, shuffled, batch_size, weights, args.cuda_graph, log_prior)
         seconds = perf_counter() - start
         train_finished = datetime.now().astimezone().isoformat()
         if not np.isfinite(loss):
