@@ -36,14 +36,15 @@ def fov_bbox(rgb: np.ndarray, dark_threshold: int = 25, min_frac: float = 0.3) -
     return int(max(cy - r, 0)), int(min(cy + r, h)), int(max(cx - r, 0)), int(min(cx + r, w))
 
 
-def parity_resize(rgb: np.ndarray, size: int = 224, crop_fov: bool = True) -> np.ndarray:
+def parity_resize(rgb: np.ndarray, size: int = 224, crop_fov: bool = True,
+                  interpolation: int = cv2.INTER_AREA) -> np.ndarray:
     """FOV crop -> resize shorter side -> centre crop."""
     if crop_fov:
         y0, y1, x0, x1 = fov_bbox(rgb)
         rgb = rgb[y0:y1, x0:x1]
     h, w = rgb.shape[:2]
     s = size / min(h, w)
-    rgb = cv2.resize(rgb, (max(size, round(w * s)), max(size, round(h * s))), interpolation=cv2.INTER_AREA)
+    rgb = cv2.resize(rgb, (max(size, round(w * s)), max(size, round(h * s))), interpolation=interpolation)
     h, w = rgb.shape[:2]
     top, left = (h - size) // 2, (w - size) // 2
     return rgb[top:top + size, left:left + size]
