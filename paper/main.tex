@@ -50,7 +50,7 @@
 \definecolor{lightgray}{RGB}{245, 247, 250}
 
 % --- Title & Author Metadata ---
-\title{\textbf{\Large Auditing Dermoscopy Attributions from Swin Transformer V2: Final LayerNorm, Spatial Bias, and Evidence-Gated Fusion}}
+\title{\textbf{\Large Rank-Anchored Clinical Fusion for Explaining Dermoscopy Classifiers}}
 
 \author[1]{\textbf{Md. Fahim Sarker Mridul}$^\dagger$}
 \author[1]{\textbf{Nabila Islam}$^\dagger$}
@@ -240,6 +240,22 @@ In the log-domain, $\log M = \log(N + \varepsilon) + \log g$. Let $r(X, Y)$ deno
 Let $A$ and $B$ be the centered log neural maps and $S$ the centered log of the shared gate, with pixels as the averaging unit. The absolute change in covariance after adding $S$ is at most $\sigma_s\sigma_a+\sigma_s\sigma_b+\sigma_s^2$ by Cauchy--Schwarz. The product of the new standard deviations lies between $(\sigma_a-\sigma_s)(\sigma_b-\sigma_s)$ and $(\sigma_a+\sigma_s)(\sigma_b+\sigma_s)$ by the triangle inequality. Decomposing the correlation change into a numerator change and a denominator change, and using $|\mathrm{cov}(A,B)|\leq\sigma_a\sigma_b$, gives the stated bound.
 \end{proof}
 In the legacy numerical audit, we fixed the target class and gate for each trained and randomized map pair. We observed zero violations across 1,107 checks (123 images, three randomization seeds and three gate settings). In 76 checks the bound was at least 2, the maximum possible absolute difference of two Pearson correlations.
+
+\subsection{Rank-anchored evidence-gated fusion}
+\label{sec:rank_anchor}
+Multiplicative gating can change which patches are selected for an intervention, even when every pixel is attenuated by a bounded factor. We treat the neural ranking as the reference for a prespecified set of interventions and let the clinical prior reorder patches within the resulting bands. For a $224\times224$ image, we compute the mean of each map over a fixed grid of $16\times16$ patches. Let $\pi_N$ denote the descending neural order over $L$ patches, with ties resolved in raster order, and define
+\begin{equation}
+\mathcal{K}=\left\{k,L-k : k=\operatorname{round}(fL),\ f\in\{0.10,0.25,0.50\}\right\}.
+\end{equation}
+We split $\pi_N$ at these cuts. Within each band we order the patches by their gated-map means. We then assign the gated means in descending order to this constrained permutation and rescale the original gated pixels within each patch to attain its assigned mean. An infinitesimal rank-dependent offset separates ties when projecting a changed ordering. If the neural map is flat, we return it unchanged. The method has no access to reference masks or perturbed classifier scores when constructing the map.
+
+\begin{proposition}[Preservation of protected intervention sets]
+For every $k\in\mathcal{K}$, the top-$k$ set of the rank-anchored map equals the top-$k$ set of $N$ on the anchoring grid. Consequently, at each protected fraction $f$, perturbing either the highest- or lowest-ranked $\operatorname{round}(fL)$ patches produces the same input for both maps when the intervention uses the same replacement values.
+\end{proposition}
+\begin{proof}
+The prefix ending at any cut consists of whole bands. The projection permutes patches within each band and leaves the union of the earlier bands unchanged. The complement argument yields the corresponding lowest-ranked set. An identical patch set and replacement operator yield identical intervened input tensors.
+\end{proof}
+The proposition addresses fixed-grid, fixed-budget interventions. We evaluate perturbation behavior independently on $28\times28$ patches and eight steps, using both box blur and per-image channel means. This grid changes the ranking unit, so score agreement on these probes is an empirical result. The audit also includes a post-LayerNorm Grad-CAM baseline with the same target score, as well as image-only priors.
 
 % =========================================================================
 \section{Experimental Setup \& Multi-Center Cohorts}
