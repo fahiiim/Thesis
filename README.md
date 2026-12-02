@@ -1,6 +1,6 @@
 # CG-HAF: Clinically-Guided Hybrid Attention Fusion Swin Transformer for Dermatoscopic Diagnosis
 
-**Revision status.** The [senior review](SENIOR_REVIEW.md) documents the legacy split issue, new lesion-grouped pilot, and evidence required before journal submission. The current manuscript source is [paper/main.tex](paper/main.tex). The checked-in PDF and commands below document earlier experiments.
+**Revision status.** The [updated manuscript PDF](paper/main.pdf) and [LaTeX source](paper/main.tex) report the 22-epoch lesion-grouped classifier and the rank-anchored XAI experiments. The [senior review](SENIOR_REVIEW.md) documents the test metrics, remaining cohort limitations, and publication requirements. The original CG-HAF experiments are described below.
 
 For new RTX 5070 training, run the following command with the complete lesion metadata. It saves the split, selected checkpoint, training history and per-image test logits in the run directory.
 
@@ -9,6 +9,8 @@ python -m scripts.train_rtx5070 --metadata data/ham10000/HAM10000_metadata.csv -
 ```
 
 The default batch sweep selects a size based on throughput and memory. To use CUDA Graph replay, pass `--cuda-graph` with a measured `--batch-size`. For a local training run, `python -m scripts.run_xai_benchmark_v2 --run-dir runs/<run>` evaluates the frozen test partition and saves per-image metrics.
+
+Use `--objective balanced-softmax` for the class-balanced training recipe. Run `python -m scripts.run_rank_anchored_xai --run-dir runs/<run> --per-class 12` to generate paired attribution metrics, exact patch-set checks and figures for a selected checkpoint.
 
 Official PyTorch implementation of **CG-HAF (Clinically-Guided Hybrid Attention Fusion)**, a medical explainable AI (XAI) framework that bridges the gap between deep hierarchical vision transformer representations and established dermatological semiology (ABCD criteria).
 
