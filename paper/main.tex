@@ -38,7 +38,7 @@
 % --- Page Style ---
 \pagestyle{fancy}
 \fancyhf{}
-\rhead{\footnotesize Evidence-Gated Hybrid Attention Fusion for Dermoscopy}
+\rhead{\footnotesize Rank-Anchored Clinical Fusion for Dermoscopy}
 \lhead{\footnotesize Mridul et al.}
 \cfoot{\thepage}
 
@@ -68,11 +68,11 @@
 \maketitle
 
 \begin{abstract}
-Spatial overlap with a lesion mask can reward a dermoscopy explainer for image composition alone. We study this effect alongside the influence of the final LayerNorm on Swin Transformer V2 attribution. In a retrospective audit of one checkpoint, Stage-4 gradient magnitude before the final LayerNorm correlated with inverse token standard deviation ($r=0.9995$, 70 images). We introduce Swin-TCAM, which combines post-normalization Grad-CAM, intermediate LayerCAM and contrastive class scores. We then multiply its attribution by a bounded gate derived from ABCD-inspired image features. We derive pointwise bounds on the unnormalized map and a conditional bound on changes in log-map correlation for a fixed gate. In the legacy benchmark, the gate increased mean area-matched IoU over Swin-TCAM from $59.03\%$ to $62.44\%$, while their blur-based perturbation scores were similar ($6.103$ and $6.154$ nats). The original checkpoint's training split cannot be verified as disjoint from the audit cohort. A fresh ImageNet-initialized pilot with lesion-grouped partitions yielded $63.50\%$ balanced accuracy and $58.57\%$ melanoma recall on 664 images from 588 lesion groups. These retrospective findings motivate preregistered attribution tests on independently partitioned data.
+Clinical priors can improve the spatial alignment of dermoscopy attributions while changing which regions a perturbation test selects. We propose rank-anchored evidence-gated fusion, which lets an ABCD-inspired image prior reorder patches within neural rank bands. We prove that the resulting map preserves the highest- and lowest-ranked patch sets at specified intervention budgets. On 74 test images from distinct lesion groups, the method preserved all 444 checked sets on a 16-pixel grid, while unconstrained fusion preserved 259. Rank anchoring improved area-matched lesion IoU over Swin-TCAM by 1.01 percentage points (95\% paired bootstrap interval, 0.44 to 1.68 points). The difference in blur-based symmetric relevance gain on a separate 28-pixel grid was 0.0078 nats (95\% interval, $-0.0103$ to 0.0260). The underlying Swin V2-B classifier trained with Balanced Softmax achieved 73.22\% balanced accuracy and 60.00\% melanoma recall on 664 test images from 588 lesion groups. The findings establish intervention-set preservation for the stated grid and budgets and quantify the accompanying localization and perturbation behavior in a retrospective HAM10000 pilot.
 \end{abstract}
 
 \vspace{0.5em}
-\noindent\textbf{Keywords:} Attribution, dermoscopy, Swin Transformer V2, LayerNorm, lesion grouping, centering bias.
+\noindent\textbf{Keywords:} Attribution, dermoscopy, explanation fusion, patch perturbation, Swin Transformer V2.
 
 \newpage
 
@@ -91,11 +91,11 @@ Despite high statistical accuracy on benchmark test sets, two major hurdles prev
     \item \textbf{Photographer centering bias.} Lesions can be centered by image acquisition~\cite{bissoto2019constructing,bissoto2020debiasing,winkler2019association}. A fixed center prior can score highly on localization metrics in this setting. We use image-only controls and off-center crops to assess sensitivity to this bias.
 \end{enumerate}
 
-We investigate two sources of misleading attribution scores and examine a bounded fusion of neural attribution with an image-derived prior.
+We investigate how an image-derived clinical prior can refine a neural attribution while retaining the patch sets selected for specified interventions.
 \begin{itemize}
-    \item \textbf{Final LayerNorm and token attribution.} We derive the token-level LayerNorm Jacobian and measure its association with the Stage-4 gradient magnitude. Swin-TCAM combines a post-normalization attribution, intermediate LayerCAM~\cite{jiang2021layercam}, and a log-odds target.
-    \item \textbf{Evidence-gated fusion.} We derive a pointwise attenuation bound and a conditional log-correlation bound for multiplicative fusion with an ABCD-inspired image prior. The bounds concern the supplied attribution values.
-    \item \textbf{Attribution audit.} We compare lesion-mask overlap and patch perturbation scores across neural maps, image-only controls, and fused maps. We report the legacy studies as exploratory and document a new lesion-grouped training pilot.
+    \item \textbf{Rank-anchored fusion.} We introduce a within-band projection that preserves the highest- and lowest-ranked neural patch sets at specified budgets. We derive the corresponding invariance of the intervened input under fixed replacements.
+    \item \textbf{Matched attribution audit.} We assess lesion overlap and perturbation response on a separate grid. Comparators include image-only priors, Grad-CAM after LayerNorm using the same target score, Swin-TCAM, and unconstrained fusion.
+    \item \textbf{Classifier and failure analysis.} We compare lesion-grouped training recipes and show attributions for correct and incorrect melanoma predictions.
 \end{itemize}
 
 % =========================================================================
@@ -134,7 +134,7 @@ A lesion with $\text{TDS} > 5.45$ is classified as highly suspicious for melanom
 \begin{adjustbox}{max width=\textwidth}
 \input{tikz_arch.tex}
 \end{adjustbox}
-\caption{\textbf{Architecture of the Proposed Evidence-Gated Hybrid Attention Fusion (EG-HAF) Framework.} Raw dermoscopic images ($224\times224\times3$) pass through dual parallel streams: (1) the neural Swin-TCAM branch, which resolves LayerNorm Jacobian collapse via post-norm extraction and Stage-3 LayerCAM; and (2) the clinical CSM-v2 branch, which cleans artifacts and computes Stolz TDS-share morphometry. The streams are fused via evidence-gating ($M = (N+\varepsilon)g$), preserving model shortcuts while bounding prior leakage.}
+\caption{Rank-anchored evidence-gated fusion. The neural branch explains the predicted class using Swin-TCAM. The clinical branch generates a prior and a mask-agreement score. The evidence gate combines both maps. The rank-anchoring stage then uses the neural patch order to preserve the specified intervention sets.}
 \label{fig:tikz_architecture}
 \end{figure*}
 
@@ -227,13 +227,11 @@ The same inequality holds for $P(p)>0$. It bounds attenuation of an attribution 
 \end{proposition}
 
 \begin{proposition}[Deterministic Upper Bound on Prior Leakage]
-In the log-domain, $\log M = \log(N + \varepsilon) + \log g$. Let $r(X, Y)$ denote the Pearson correlation. Under model parameter randomization, let $N$ and $N'$ be the trained and scrambled neural maps with log-standard deviations $\sigma_a = \text{std}(\log(N+\varepsilon))$ and $\sigma_b = \text{std}(\log(N'+\varepsilon))$. Let $\sigma_s = \text{std}(\log g)$. If $\sigma_s < \min(\sigma_a, \sigma_b)$, the shift in correlation induced by the prior is strictly bounded by:
+In the log domain, $\log M = \log(N + \varepsilon) + \log g$. Let $r(X,Y)$ denote Pearson correlation. For neural maps $N$ and $N'$, define $\sigma_a=\mathrm{std}(\log(N+\varepsilon))$ and $\sigma_b=\mathrm{std}(\log(N'+\varepsilon))$. For a shared gate $g$, let $\sigma_s=\mathrm{std}(\log g)$ and $D_\pm=(\sigma_a\pm\sigma_s)(\sigma_b\pm\sigma_s)$. If $\sigma_s<\min(\sigma_a,\sigma_b)$, the change $\Delta r=r(\log M,\log M')-r(\log(N+\varepsilon),\log(N'+\varepsilon))$ satisfies
 \begin{equation}
 \label{eq:leakage_bound}
-\begin{split}
-|r(\log M, \log M') - r(\log(N+\varepsilon), \log(N'+\varepsilon))| &\le \frac{\sigma_s(\sigma_a + \sigma_b + \sigma_s)}{(\sigma_a - \sigma_s)(\sigma_b - \sigma_s)} \\
-&\quad + \max\left( \frac{\sigma_a \sigma_b}{(\sigma_a - \sigma_s)(\sigma_b - \sigma_s)} - 1, 1 - \frac{\sigma_a \sigma_b}{(\sigma_a + \sigma_s)(\sigma_b + \sigma_s)} \right)
-\end{split}
+|\Delta r| \le \frac{\sigma_s(\sigma_a+\sigma_b+\sigma_s)}{D_-}
+    + \max\!\left(\frac{\sigma_a\sigma_b}{D_-}-1,\ 1-\frac{\sigma_a\sigma_b}{D_+}\right).
 \end{equation}
 \end{proposition}
 \begin{proof}
@@ -247,7 +245,7 @@ Multiplicative gating can change which patches are selected for an intervention,
 \begin{equation}
 \mathcal{K}=\left\{k,L-k : k=\operatorname{round}(fL),\ f\in\{0.10,0.25,0.50\}\right\}.
 \end{equation}
-We split $\pi_N$ at these cuts. Within each band we order the patches by their gated-map means. We then assign the gated means in descending order to this constrained permutation and rescale the original gated pixels within each patch to attain its assigned mean. An infinitesimal rank-dependent offset separates ties when projecting a changed ordering. If the neural map is flat, we return it unchanged. The method has no access to reference masks or perturbed classifier scores when constructing the map.
+We split $\pi_N$ at these cuts. Within each band we order the patches by their gated-map means. We then assign the gated means in descending order to this constrained permutation and rescale the original gated pixels within each patch to attain its assigned mean. A small rank-dependent offset separates ties when projecting a changed ordering. If the neural map is flat, we return it unchanged. Map construction uses the neural and clinical maps alone.
 
 \begin{proposition}[Preservation of protected intervention sets]
 For every $k\in\mathcal{K}$, the top-$k$ set of the rank-anchored map equals the top-$k$ set of $N$ on the anchoring grid. Consequently, at each protected fraction $f$, perturbing either the highest- or lowest-ranked $\operatorname{round}(fL)$ patches produces the same input for both maps when the intervention uses the same replacement values.
@@ -263,10 +261,10 @@ The proposition addresses fixed-grid, fixed-budget interventions. We evaluate pe
 % =========================================================================
 
 \subsection{Dermoscopic Datasets}
-The results in Section~\ref{sec:benchmarks} use a legacy checkpoint and retrospective image sets. The original training notebook consumed a pre-augmented public HAM10000 train/validation directory without recording its membership. The upstream split procedure copies all original images into one of these two partitions. The later 4,500-image sample therefore cannot establish independent testing of the legacy classifier. Calibration grouping only separates calibration and evaluation folds within that sample. We used the following image sets:
+We evaluate the lesion-grouped classifiers and rank-anchored attribution on a documented HAM10000 subset. Earlier results in Section~\ref{sec:benchmarks} use the legacy checkpoint and are exploratory. The original training notebook consumed a pre-augmented public HAM10000 train/validation directory without recording its membership. The upstream split procedure copies all original images into one of these two partitions. The later 4,500-image sample therefore cannot establish independent testing of the legacy classifier. Calibration grouping only separates calibration and evaluation folds within that sample. We used the following image sets:
 \begin{enumerate}
     \item \textbf{HAM10000 audit sample ($N=4,500$ images):} An unsegmented subset from the Vienna and Queensland collections~\cite{tschandl2018ham10000}, with 3,917 unique lesion IDs. Class counts were AKIEC 147, BCC 231, BKL 494, DF 51, MEL 500, NV 3,013, and VASC 64.
-    \item \textbf{Philipp Tschandl Expert Ground-Truth Masks ($N=4,500$):} All 4,500 test images have official manual segmentations annotated by expert dermatologists (\texttt{HAM10000\_segmentations\_}\linebreak[0]\texttt{lesion\_tschandl})~\cite{tschandl2020human}, eliminating circularity from automated masks.
+    \item \textbf{Expert lesion masks ($N=4,500$):} The audit images have manual reference segmentations from the Tschandl lesion mask release~\cite{tschandl2020human}.
     \item \textbf{ISIC 2019 Archive subset ($N=2,903$ images):} Seven-class challenge training images selected by numeric ID ($<24306$). Source-center membership and cross-cohort lesion linkage remain unverified.
     \item \textbf{ISIC 2019 BCN-derived subset ($N=11,982$ images):} Seven-class challenge training images selected by numeric ID ($\geq 50000$) as a proxy for the Barcelona collection~\cite{combalia2022bcn20000}. A class-balanced sample of 420 images was drawn from the same subset. SCC and unknown cases were excluded from the closed-set protocol.
 \end{enumerate}
@@ -276,6 +274,32 @@ The backbone is torchvision Swin V2-B initialized from ImageNet-1K weights~\cite
 
 \subsection{New lesion-grouped training pilot}
 We initialized a fresh classifier from ImageNet-1K using the same head. We stratified the 3,917 lesion groups by diagnosis and assigned them to training, validation and testing with a 70/15/15 target split. Exact decoded-image duplicates were grouped before partitioning. This yielded 3,145, 691 and 664 images, respectively. We used available 224-pixel derivative images, on-device geometric and intensity augmentation, BF16 mixed precision, and AdamW with inverse square-root class weights and cosine learning-rate decay. A ten-epoch run selected epoch 8 by validation balanced accuracy. On the pilot test partition of 588 groups, accuracy was $80.57\%$, balanced accuracy $63.50\%$, macro F1 $0.6688$, and one-vs-rest macro AUROC $0.9487$. Melanoma recall was $58.57\%$ (41/70). The pilot uses a previously explored subset of HAM10000 and lacks patient-level grouping and a comprehensive near-duplicate audit. Full-cohort retraining and independent testing remain necessary.
+
+\subsection{Class-balanced backbone for the attribution study}
+\label{sec:balanced_backbone}
+The training split contains 2,106 nevus images, 347 melanomas and 34 dermatofibromas. The follow-up uses Balanced Softmax~\cite{ren2020balanced}, the same partition and ImageNet initialization, and 22 epochs on an RTX 5070. In the loss we add the log training frequency of each class to its logit before cross-entropy and omit the inverse-square-root class weights. The checkpoint is selected by validation balanced accuracy. The primary seven-class predictions and explanations use the logits without training offsets. We also fit a separate melanoma-versus-rest threshold that maximizes validation sensitivity subject to specificity of at least 90\%. The comparison estimates the combined effect of the recipe. The loss and training duration both changed.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Validation-selected classifiers on the same 664 test images from 588 lesion groups. Decisions use the largest unadjusted model logit.}
+\label{tab:balanced_classifier}
+\begin{tabular}{lrr}
+\toprule
+Metric & Weighted CE & Balanced Softmax \\
+\midrule
+Selected epoch & 8/10 & 10/22 \\
+Validation balanced accuracy & 71.71\% & 77.76\% \\
+Test accuracy & 80.57\% & 79.97\% \\
+Test balanced accuracy & 63.50\% & 73.22\% \\
+Test macro F1 & 0.6688 & 0.6770 \\
+Test macro AUROC & 0.9487 & 0.9375 \\
+Test melanoma recall & 41/70 (58.57\%) & 42/70 (60.00\%) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The Balanced Softmax run improved test balanced accuracy by 9.72 percentage points (95\% paired lesion-group bootstrap interval, 1.45 to 17.33 points, 2,000 draws stratified by reference diagnosis). The corresponding change in overall accuracy was $-0.60$ points (95\% interval, $-3.48$ to 2.38). Recall improved from 9/21 to 12/21 for actinic keratosis and from 3/9 to 6/9 for dermatofibroma. Nevus recall decreased from 398/447 to 378/447. The validation-selected melanoma threshold yielded sensitivity of 45/70 (64.29\%) and specificity of 542/594 (91.25\%) on the test set. This is an exploratory operating point on the same previously explored image subset.
 
 \subsection{Evaluation Metrics and Counterfactual Perturbation Protocol}
 \begin{itemize}
@@ -294,7 +318,29 @@ We initialized a fresh classifier from ImageNet-1K using the same head. We strat
 \end{itemize}
 
 % =========================================================================
-\section{Results \& Empirical Audits}
+\section{Rank-anchored attribution results}
+\label{sec:rank_anchor_results}
+We selected one image per test lesion group, using the first image ID in each group, then sampled up to 12 images per diagnosis with seed 191. This yielded 74 images from 74 lesion groups. Every model-based explanation targeted the same predicted class on each image. We used aligned expert lesion masks to measure area-matched IoU, and measured perturbation response with a separate grid of 28-pixel patches under box-blur and per-image channel-mean replacement. We estimated uncertainty with 2,000 bootstrap draws over lesion groups. Differences use paired draws.
+
+Rank-anchored EG-HAF preserved 444 of 444 protected patch sets. Unconstrained EG-HAF preserved 259 of 444 and changed at least one set in 59 of 74 images. The denominator includes the highest and lowest patch sets at each of the three protected fractions for each test image. On the alternative grid, rank anchoring gave a mean blur SRG of 1.9915 nats versus 1.9837 for Swin-TCAM (paired difference 0.0078, 95\% interval $-0.0103$ to 0.0260). The difference for mean replacement was 0.0018 nats (95\% interval $-0.0275$ to 0.0281). These intervals leave the direction of any change in off-grid faithfulness uncertain.
+
+Area-matched IoU was 53.75\% with rank anchoring and 52.74\% with Swin-TCAM (paired difference 1.01 percentage points, 95\% interval 0.44 to 1.68). Unconstrained EG-HAF attained 53.90\%, and matched post-LayerNorm Grad-CAM attained 55.55\%. The center Gaussian gave the highest IoU (69.66\%) and lower blur SRG (1.4840 nats), illustrating how an image-only control can localize well by exploiting image composition. Figure~\ref{fig:rank_anchor_benchmark} shows both endpoints.
+
+Figure~\ref{fig:rank_anchor_gallery} shows the first sampled example in each of four categories. The missed melanoma retains 86.1\% area-matched IoU for the predicted nevus class. The lesion outline describes spatial agreement. The prediction label determines whether the displayed explanation accompanies a correct diagnosis.
+
+\begin{figure}[p]
+    \centering
+    \includegraphics[width=\linewidth]{figures/rank_anchored_xai_gallery.png}
+    \caption{Attributions on the same lesion image and scale. The cyan line marks the expert reference boundary, and the first column shows the reference and predicted classes. The rows show a correctly classified melanoma (MEL), a melanoma classified as nevus (NV), a dermatofibroma (DF) classified as benign keratosis (BKL), and a correctly classified nevus. Heatmaps explain the predicted class.}
+    \label{fig:rank_anchor_gallery}
+    \par\medskip
+    \includegraphics[width=\linewidth]{figures/rank_anchored_xai_benchmark.png}
+    \caption{Lesion-mask alignment and off-grid patch-perturbation response on the 74-group test sample. Intervals are 95\% bootstrap intervals for individual methods. Paired method differences are reported in the text.}
+    \label{fig:rank_anchor_benchmark}
+\end{figure}
+
+\clearpage
+\section{Supporting attribution and robustness audits}
 \label{sec:benchmarks}
 % =========================================================================
 
@@ -389,7 +435,7 @@ Tables~\ref{tab:xai_centred} and~\ref{tab:xai_decentred} report historical resul
     \item \textbf{Photographer Centering Bias Exposed:} In the Centred view, the trivial non-learned Center Gaussian prior achieves $98.22\%$ pointing accuracy and $71.38\%$ AM-IoU. When evaluated on de-centred crops, however, Center Gaussian pointing accuracy drops by $42.79\%$ (to $55.43\%$) and AM-IoU drops by $39.32\%$ (to $32.06\%$). This proves that pointing hit rate and mask overlap in centered datasets are heavily confounded by photographer bias.
     \item \textbf{Historical perturbation scores.} The original-image blur SRG was $6.154$ nats for EG-HAF, $6.103$ for Swin-TCAM, and $5.732$ for Stage-4 Grad-CAM. The historical EG-HAF versus Grad-CAM image-level Wilcoxon comparison yielded Holm-adjusted $p=3.42\times10^{-5}$.
     \item \textbf{Paired statistical results.} The exploratory TOST did not establish equivalence between EG-HAF and Stage-4 Grad-CAM or between EG-HAF and Swin-TCAM at the stated margin. The historical image-level Wilcoxon comparison of EG-HAF and Swin-TCAM SRG was nonsignificant after Holm adjustment ($p=0.635$).
-    \item \textbf{Universal Efficacy of CSM-v2:} Fusing CSM-v2 with Grad-CAM (\texttt{Grad-CAM + CSM-v2}) increases AM-IoU from $62.09\%$ to $65.98\%$ and Pointing Hit Rate to $93.49\%$, demonstrating that our clinical prior acts as an effective, architecture-agnostic spatial regularizer.
+    \item \textbf{Historical Grad-CAM fusion.} Applying the clinical prior raised Grad-CAM AM-IoU from $62.09\%$ to $65.98\%$, with a pointing hit rate of $93.49\%$ on the centered sample.
 \end{enumerate}
 
 \subsection{Attribution results on the lesion-grouped pilot}
@@ -473,6 +519,8 @@ We evaluated alternative target-cohort adaptation configurations on 14,885 image
 \subsection{Frozen pilot checkpoint on ISIC 2019 subsets}
 We applied the pilot classifier to both ID-defined challenge subsets with frozen weights, legacy RGB preprocessing and no target adaptation. Macro AUROC was $0.8134$ on the BCN-derived subset and $0.7878$ on the Archive subset. Balanced accuracy was $37.24\%$ and $56.43\%$, respectively. Melanoma recall under the seven-class argmax decision was $44.63\%$ and $36.59\%$, respectively. Image IDs were disjoint from the pilot manifest. Cross-cohort patient and lesion linkage remains unverified.
 
+Under the same frozen inference protocol, the class-balanced checkpoint achieved $42.72\%$ balanced accuracy and $0.7988$ macro AUROC on the BCN-derived subset. On the Archive subset it achieved $54.20\%$ balanced accuracy and $0.7704$ macro AUROC. Its argmax melanoma recall was $37.87\%$ and $34.24\%$, respectively. The improvement in internal balanced accuracy did not translate to higher melanoma recall on these subsets.
+
 \section{Discussion, Clinical Semiology \& Limitations}
 \label{sec:discussion}
 % =========================================================================
@@ -495,14 +543,14 @@ While Evidence-Gated Hybrid Attention Fusion successfully combines model gradien
 \section{Conclusion}
 \label{sec:conclusion}
 % =========================================================================
-The legacy attribution audit shows that inverse token standard deviation and image composition can influence saliency scores for the evaluated checkpoint. The proposed gate provides a pointwise bound on map attenuation, and its incremental value depends on the metric and comparison method. The lesion-grouped pilot exposes a gap between overall accuracy and balanced accuracy. Independent cohorts and a prespecified paired evaluation across models are needed to establish the generality of these findings.
+Rank-anchored fusion preserves specified intervention sets while allowing the clinical prior to change patch order within protected bands. On the lesion-grouped pilot, it produced a modest localization gain over its neural component and similar perturbation scores on a separate grid. The larger localization scores of several comparators and the missed-melanoma overlays show why mask agreement, perturbation response, and diagnostic correctness require separate assessment. The class-balanced training recipe improved balanced accuracy on the reused pilot split. Independent cohorts and prespecified evaluations across models are needed to establish the generality of these findings.
 
 % =========================================================================
 \section*{Conflict of Interest Statement}
 The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
 
 \section*{Data and Code Availability}
-The original datasets are available through the International Skin Imaging Collaboration Archive and the HAM10000 dataset release~\cite{tschandl2018ham10000}. Code and legacy summary tables are available at \url{https://github.com/fahiiim/Thesis}. The pilot split manifest, run configuration, checkpoint and per-image logits were saved locally. A public archival release with versioned artifacts is pending.
+The original datasets are available through the International Skin Imaging Collaboration Archive and the HAM10000 dataset release~\cite{tschandl2018ham10000}. The project repository is \url{https://github.com/fahiiim/Thesis}. The pilot split manifests, model checkpoints, per-image logits, attribution metrics and exact patch-set checks are retained with the experiment artifacts. A public archival release with versioned artifacts is pending.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}
