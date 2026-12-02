@@ -1,5 +1,23 @@
 # Senior review of the Swin V2 dermoscopy thesis
 
+## 2 December 2026 follow-up
+
+The 22-epoch Balanced Softmax experiment completed on the RTX 5070. The checkpoint selected at epoch 10 reached 77.76% balanced accuracy on validation. The comparison used the same 664 test images from 588 lesion groups as the original weighted-cross-entropy run. Training averaged 154.1 images/s and peaked at 9,208 MiB of PyTorch reserved memory. The two training recipes differ in both objective and duration. Their comparison does not isolate either change.
+
+| Test metric | Original weighted CE | Balanced Softmax |
+| --- | ---: | ---: |
+| Overall accuracy | 80.57% | 79.97% |
+| Balanced accuracy | 63.50% | 73.22% |
+| Macro F1 | 0.6688 | 0.6770 |
+| Macro AUROC | 0.9487 | 0.9375 |
+| Melanoma recall | 58.57% (41/70) | 60.00% (42/70) |
+
+The balanced-accuracy change was **+9.72 percentage points** (95% paired lesion-group bootstrap interval, +1.45 to +17.33). The interval for the overall accuracy change was -3.48 to +2.38 points. Recall increased from 3/9 to 6/9 for dermatofibroma and from 9/21 to 12/21 for actinic keratosis. Nevus recall declined from 398/447 to 378/447. The separate validation-selected melanoma threshold returned 64.29% sensitivity at 91.25% specificity on this test set. Frozen inference on the BCN-derived and Archive subsets yielded 42.72% and 54.20% balanced accuracy, with melanoma recall of 37.87% and 34.24%. Both external-subset melanoma recall estimates were lower than those of the original pilot. The findings remain exploratory on a reused pilot split.
+
+The manuscript now leads with **rank-anchored evidence-gated fusion**. On 74 images from distinct lesion groups, the method preserved **444/444** specified highest- and lowest-ranked patch sets, compared with **259/444** for unconstrained EG-HAF. Rank-anchored fusion raised area-matched IoU from **52.74% to 53.75%** relative to Swin-TCAM (paired difference +1.01 points, 95% interval +0.44 to +1.68). The separate 28-pixel blur probe gave a difference of +0.0078 nats (95% interval -0.0103 to +0.0260). Post-LayerNorm Grad-CAM and the center prior achieved higher IoU. The result supports the specified intervention-set guarantee and a modest improvement over the neural map used in fusion. It does not establish broader faithfulness superiority.
+
+The updated [real-image panel](paper/figures/rank_anchored_xai_gallery.png) includes correct and missed melanoma predictions. The predicted nevus map on the missed melanoma overlaps the lesion at 86.1% IoU. The labels and expert outlines make that failure visible. The [benchmark figure](paper/figures/rank_anchored_xai_benchmark.png) shows localization and off-grid perturbation estimates. The checkpoint, validation-selected comparison, per-image scores and exact anchor checks are in the run directory named `runs/rtx5070-balanced`.
+
 **1 December 2026 · Major revision before top-tier journal submission**
 
 The strongest paper here is a methodological audit of dermoscopy attribution. A fixed center prior scores well on conventional localization metrics, and a final LayerNorm tap can strongly shape some gradient maps. A fresh model reproduced the center-prior failure on paired crops and a modest improvement in localization from evidence gating. It did not reproduce a perturbation-score advantage over Grad-CAM. The fresh classifier's melanoma recall and cross-cohort performance also leave a substantial gap for a diagnostic application.
@@ -105,6 +123,6 @@ python -m scripts.run_external_tta --run-dir runs/rtx5070-pilot --cohort archive
 
 Supply the complete metadata before running the first command. For a confirmatory study, also supply a reviewed `--duplicate-pairs` CSV with `image_id_a` and `image_id_b` columns and audit the selected image files against their canonical sources. The training command refuses a partial dataset unless `--allow-subset` is explicit. The pilot data, checkpoint and outputs are under `runs/rtx5070-pilot`. The training sweep, history, model-selection result, split, logits and bootstrap intervals are saved alongside the XAI and ISIC subset results.
 
-The revised LaTeX source distinguishes the legacy audit from the new evidence and corrects the main methodological and statistical overclaims. The checked-in PDF is the earlier 18-page build. MiKTeX could render the old PDF but denied registry access and required setup when recompiling the revised source in this environment.
+The revised [LaTeX source](paper/main.tex) and [21-page PDF](paper/main.pdf) distinguish the legacy audit from the new evidence. The rebuilt PDF was checked for the revised metrics, bibliography, architecture diagram, tables and XAI figures.
 
 Verification covered Python syntax for all 40 source files, rectangular CSV structure for 34 historical outputs, and the manuscript's citation keys, references and image inputs. Runtime checks covered image–mask geometry, numerical equivalence of the separable box blur, strictly disjoint pilot group IDs, checkpoint loading and expected row counts for the new attribution and frozen cohort outputs.
