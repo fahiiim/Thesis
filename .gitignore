@@ -118,5 +118,14 @@ paper/*.log
 paper/*.out
 paper/*.fls
 paper/*.fdb_latexmk
-config.bat
 node_modules
+
+# restored: rules the malware removed
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.env
+.env.*
+!.env.example
