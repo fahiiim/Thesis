@@ -1,0 +1,18 @@
+# Generated job list for phase0; edit freely. GPU-hour estimates come from the plan.
+title: 'Setup and data: registry, cache, leakage audit, CSM-v2 priors (CPU only)'
+budget_hours: 0
+jobs:
+- name: prepare-data
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.prepare_data
+  est_hours: 0
+- name: prior-masks
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.build_prior_masks
+  est_hours: 0

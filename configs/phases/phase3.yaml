@@ -1,0 +1,117 @@
+# Generated job list for phase3; edit freely. GPU-hour estimates come from the plan.
+title: ISIC 2019 training matrix and leave-one-source-out
+budget_hours: 12.5
+jobs:
+- name: bb-swin-isic19-s1
+  kind: train
+  config: configs/models/blackbox_swin.yaml
+  est_hours: 0.7
+  set:
+    runtime.seed: 1
+    data.protocol: isic19
+- name: scope-swin-isic19-s1
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.9
+  set:
+    runtime.seed: 1
+    data.protocol: isic19
+- name: bb-swin-isic19-s2
+  kind: train
+  config: configs/models/blackbox_swin.yaml
+  est_hours: 0.7
+  set:
+    runtime.seed: 2
+    data.protocol: isic19
+- name: scope-swin-isic19-s2
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.9
+  set:
+    runtime.seed: 2
+    data.protocol: isic19
+- name: bb-swin-isic19-s3
+  kind: train
+  config: configs/models/blackbox_swin.yaml
+  est_hours: 0.7
+  set:
+    runtime.seed: 3
+    data.protocol: isic19
+- name: scope-swin-isic19-s3
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.9
+  set:
+    runtime.seed: 3
+    data.protocol: isic19
+- name: bb-convnext-isic19-s1
+  kind: train
+  config: configs/models/blackbox_convnext.yaml
+  est_hours: 0.7
+  set:
+    runtime.seed: 1
+    data.protocol: isic19
+- name: scope-convnext-isic19-s1
+  kind: train
+  config: configs/models/scope_convnext.yaml
+  est_hours: 0.9
+  set:
+    runtime.seed: 1
+    data.protocol: isic19
+- name: cbm-swin-isic19-s1
+  kind: train
+  config: configs/models/cbm_swin.yaml
+  est_hours: 0.77
+  set:
+    runtime.seed: 1
+    data.protocol: isic19
+- name: bcos-vitb-isic19-s1
+  kind: pending
+  note: adapter for official B-cos v2 ViT weights (to implement before this phase)
+  est_hours: 0.9099999999999999
+- name: pipnet-convnext-isic19-s1
+  kind: pending
+  note: adapter for official PIP-Net code (to implement before this phase)
+  est_hours: 1.19
+- name: bb-swin-isic19-loso-ham
+  kind: train
+  config: configs/models/blackbox_swin.yaml
+  est_hours: 0.5
+  set:
+    data.protocol: isic19
+    data.holdout_source: ham
+- name: scope-swin-isic19-loso-ham
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.65
+  set:
+    data.protocol: isic19
+    data.holdout_source: ham
+- name: bb-swin-isic19-loso-bcn
+  kind: train
+  config: configs/models/blackbox_swin.yaml
+  est_hours: 0.5
+  set:
+    data.protocol: isic19
+    data.holdout_source: bcn
+- name: scope-swin-isic19-loso-bcn
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.65
+  set:
+    data.protocol: isic19
+    data.holdout_source: bcn
+- name: bb-swin-isic19-loso-msk
+  kind: train
+  config: configs/models/blackbox_swin.yaml
+  est_hours: 0.5
+  set:
+    data.protocol: isic19
+    data.holdout_source: msk
+- name: scope-swin-isic19-loso-msk
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.65
+  set:
+    data.protocol: isic19
+    data.holdout_source: msk

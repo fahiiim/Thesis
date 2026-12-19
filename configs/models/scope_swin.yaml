@@ -1,0 +1,17 @@
+inherit: base.yaml
+model:
+  type: scope
+  backbone: swinv2_b
+  residual: 32             # HPO {16, 32}
+  nonneg_head: true
+  lse_r: 5.0
+loss:
+  concept: 0.5             # HPO {0.25, 0.5, 1.0}
+  concept_pixel: 0.5
+  align: 0.1               # HPO {0.05, 0.1, 0.2}
+  align_margin_px: 16
+  artifact: 0.2
+  sparsity: 1.0e-4
+  residual_l1: 1.0e-3
+aug:
+  artifact_prob: 0.3

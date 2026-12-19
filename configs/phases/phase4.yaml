@@ -1,0 +1,157 @@
+# Generated job list for phase4; edit freely. GPU-hour estimates come from the plan.
+title: Ablations, label-randomisation and planted shortcuts
+budget_hours: 4
+jobs:
+- name: abl-scope-swin-ham-no-residual
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.4
+  set:
+    model.residual: 0
+- name: abl-scope-swin-ham-no-align
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.4
+  set:
+    loss.align: 0.0
+- name: abl-scope-swin-ham-no-artifact
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.4
+  set:
+    aug.artifact_prob: 0.0
+    loss.artifact: 0.0
+- name: abl-scope-swin-ham-no-pseudo
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.4
+  set:
+    data.use_pseudo: false
+- name: abl-scope-swin-ham-no-pixel
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.4
+  set:
+    loss.concept_pixel: 0.0
+- name: abl-scope-swin-ham-signed-head
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.4
+  set:
+    model.nonneg_head: false
+- name: abl-bb-swin-ham-artifact-aug
+  kind: train
+  config: configs/models/blackbox_swin.yaml
+  est_hours: 0.3
+  set:
+    aug.artifact_prob: 0.3
+- name: labelperm-bb-swin-ham
+  kind: train
+  config: configs/models/blackbox_swin.yaml
+  est_hours: 0.15
+  set:
+    optim.epochs: 10
+    data.label_permutation_seed: 99
+- name: labelperm-scope-swin-ham
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.15
+  set:
+    optim.epochs: 10
+    data.label_permutation_seed: 99
+- name: shortcut-ink-bb-swin-ham
+  kind: train
+  config: configs/models/blackbox_swin.yaml
+  est_hours: 0.3
+  set:
+    shortcut:
+      kind: ink
+      class: mel
+      prob: 1.0
+    aug.artifact_prob: 0.0
+    loss.artifact: 0.0
+- name: shortcut-ink-scope-swin-ham
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.3
+  set:
+    shortcut:
+      kind: ink
+      class: mel
+      prob: 1.0
+    aug.artifact_prob: 0.0
+    loss.artifact: 0.0
+- name: shortcut-ruler-bb-swin-ham
+  kind: train
+  config: configs/models/blackbox_swin.yaml
+  est_hours: 0.3
+  set:
+    shortcut:
+      kind: ruler
+      class: mel
+      prob: 1.0
+    aug.artifact_prob: 0.0
+    loss.artifact: 0.0
+- name: shortcut-ruler-scope-swin-ham
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.3
+  set:
+    shortcut:
+      kind: ruler
+      class: mel
+      prob: 1.0
+    aug.artifact_prob: 0.0
+    loss.artifact: 0.0
+- name: xai-shortcut-ink-bb-swin-ham
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.run_xai_suite
+  - --run-dir
+  - '{run:phase4/shortcut-ink-bb-swin-ham}'
+  - --mode
+  - shortcut
+  - --artifact
+  - ink
+  est_hours: 0.1
+- name: xai-shortcut-ink-scope-swin-ham
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.run_xai_suite
+  - --run-dir
+  - '{run:phase4/shortcut-ink-scope-swin-ham}'
+  - --mode
+  - shortcut
+  - --artifact
+  - ink
+  est_hours: 0.1
+- name: xai-shortcut-ruler-bb-swin-ham
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.run_xai_suite
+  - --run-dir
+  - '{run:phase4/shortcut-ruler-bb-swin-ham}'
+  - --mode
+  - shortcut
+  - --artifact
+  - ruler
+  est_hours: 0.1
+- name: xai-shortcut-ruler-scope-swin-ham
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.run_xai_suite
+  - --run-dir
+  - '{run:phase4/shortcut-ruler-scope-swin-ham}'
+  - --mode
+  - shortcut
+  - --artifact
+  - ruler
+  est_hours: 0.1

@@ -1,0 +1,111 @@
+"""Regenerate configs/phases/phase*.yaml: python configs/phases/generate.py"""
+import yaml
+from pathlib import Path
+out = Path(__file__).parent
+M = "configs/models/"
+def train(name, cfg, est, sets=None, args=None):
+    j = {"name": name, "kind": "train", "config": M + cfg, "est_hours": est}
+    if sets: j["set"] = sets
+    if args: j["args"] = args
+    return j
+def script(name, cmd, est):
+    return {"name": name, "kind": "script", "cmd": cmd, "est_hours": est}
+def pending(name, why, est):
+    return {"name": name, "kind": "pending", "note": why, "est_hours": est}
+
+phases = {}
+phases["phase0"] = {"title": "Setup and data: registry, cache, leakage audit, CSM-v2 priors (CPU only)", "budget_hours": 0, "jobs": [
+    script("prepare-data", ["python", "-m", "scripts.prepare_data"], 0),
+    script("prior-masks", ["python", "-m", "scripts.build_prior_masks"], 0),
+]}
+smoke = ["--max-steps", "120", "--limit", "4000"]
+phases["phase1"] = {"title": "Tests, smoke runs, throughput, MONET pseudo-labels, short HPO", "budget_hours": 4, "jobs": [
+    script("unit-tests", ["python", "-m", "pytest", "-q", "tests"], 0),
+    script("monet-pseudolabels", ["python", "-m", "scripts.pseudolabel_monet"], 0.5),
+    train("smoke-bb-swin", "blackbox_swin.yaml", 0.05, {"optim.epochs": 1}, smoke),
+    train("smoke-scope-swin", "scope_swin.yaml", 0.05, {"optim.epochs": 1}, smoke),
+    train("smoke-bb-convnext", "blackbox_convnext.yaml", 0.05, {"optim.epochs": 1}, smoke),
+    train("smoke-scope-convnext", "scope_convnext.yaml", 0.05, {"optim.epochs": 1}, smoke),
+    train("smoke-cbm-swin", "cbm_swin.yaml", 0.05, {"optim.epochs": 1}, smoke),
+] + [train(f"hpo-bb-swin-lr{lr}", "blackbox_swin.yaml", 0.17, {"optim.epochs": 10, "optim.lr_backbone": lr})
+     for lr in (1.5e-5, 3.0e-5, 6.0e-5)]
+  + [train(f"hpo-scope-swin-{tag}", "scope_swin.yaml", 0.22, {"optim.epochs": 10, **s}) for tag, s in [
+      ("default", {}), ("align0.2", {"loss.align": 0.2}), ("align0.05", {"loss.align": 0.05}),
+      ("concept1.0", {"loss.concept": 1.0}), ("res16", {"model.residual": 16})]]
+  + [train(f"hpo-bb-convnext-lr{lr}", "blackbox_convnext.yaml", 0.15, {"optim.epochs": 10, "optim.lr_backbone": lr})
+     for lr in (3.0e-5, 8.0e-5)]}
+
+def matrix(protocol, est):
+    jobs = []
+    tag = protocol
+    for s in (1, 2, 3):
+        jobs.append(train(f"bb-swin-{tag}-s{s}", "blackbox_swin.yaml", est["bb"], {"runtime.seed": s, "data.protocol": protocol}))
+        jobs.append(train(f"scope-swin-{tag}-s{s}", "scope_swin.yaml", est["scope"], {"runtime.seed": s, "data.protocol": protocol}))
+    jobs.append(train(f"bb-convnext-{tag}-s1", "blackbox_convnext.yaml", est["bb"], {"runtime.seed": 1, "data.protocol": protocol}))
+    jobs.append(train(f"scope-convnext-{tag}-s1", "scope_convnext.yaml", est["scope"], {"runtime.seed": 1, "data.protocol": protocol}))
+    cbm_seeds = (1, 2, 3) if protocol == "ham" else (1,)
+    for s in cbm_seeds:
+        jobs.append(train(f"cbm-swin-{tag}-s{s}", "cbm_swin.yaml", est["bb"] * 1.1, {"runtime.seed": s, "data.protocol": protocol}))
+    jobs.append(pending(f"bcos-vitb-{tag}-s1", "adapter for official B-cos v2 ViT weights (to implement before this phase)", est["bb"] * 1.3))
+    jobs.append(pending(f"pipnet-convnext-{tag}-s1", "adapter for official PIP-Net code (to implement before this phase)", est["bb"] * 1.7))
+    return jobs
+
+phases["phase2"] = {"title": "HAM10000 training matrix", "budget_hours": 6.5, "jobs": matrix("ham", {"bb": 0.3, "scope": 0.4})
+    + [pending("posthoc-cbm-swin-ham", "post-hoc CBM on cached black-box features (CPU, after the matrix)", 0)]}
+p3 = matrix("isic19", {"bb": 0.7, "scope": 0.9})
+for src in ("ham", "bcn", "msk"):
+    p3.append(train(f"bb-swin-isic19-loso-{src}", "blackbox_swin.yaml", 0.5, {"data.protocol": "isic19", "data.holdout_source": src}))
+    p3.append(train(f"scope-swin-isic19-loso-{src}", "scope_swin.yaml", 0.65, {"data.protocol": "isic19", "data.holdout_source": src}))
+phases["phase3"] = {"title": "ISIC 2019 training matrix and leave-one-source-out", "budget_hours": 12.5, "jobs": p3}
+p4 = [train(f"abl-scope-swin-ham-{tag}", "scope_swin.yaml", 0.4, s) for tag, s in [
+    ("no-residual", {"model.residual": 0}), ("no-align", {"loss.align": 0.0}),
+    ("no-artifact", {"aug.artifact_prob": 0.0, "loss.artifact": 0.0}), ("no-pseudo", {"data.use_pseudo": False}),
+    ("no-pixel", {"loss.concept_pixel": 0.0}), ("signed-head", {"model.nonneg_head": False})]]
+p4.append(train("abl-bb-swin-ham-artifact-aug", "blackbox_swin.yaml", 0.3, {"aug.artifact_prob": 0.3}))
+p4 += [train(f"labelperm-{m}-swin-ham", f"{cfgf}", 0.15, {"optim.epochs": 10, "data.label_permutation_seed": 99})
+       for m, cfgf in (("bb", "blackbox_swin.yaml"), ("scope", "scope_swin.yaml"))]
+for art in ("ink", "ruler"):
+    for m, cfgf in (("bb", "blackbox_swin.yaml"), ("scope", "scope_swin.yaml")):
+        p4.append(train(f"shortcut-{art}-{m}-swin-ham", cfgf, 0.3,
+                        {"shortcut": {"kind": art, "class": "mel", "prob": 1.0}, "aug.artifact_prob": 0.0, "loss.artifact": 0.0}))
+phases["phase4"] = {"title": "Ablations, label-randomisation and planted shortcuts", "budget_hours": 4, "jobs": p4}
+
+runs = [j["name"] for j in phases["phase2"]["jobs"] if j["kind"] == "train"]
+runs3 = [j["name"] for j in phases["phase3"]["jobs"] if j["kind"] == "train"]
+p5 = [script(f"infer-{r}", ["python", "-m", "scripts.infer", "--run-dir", f"{{run:phase2/{r}}}"], 0.04) for r in runs]
+p5 += [script(f"infer-{r}", ["python", "-m", "scripts.infer", "--run-dir", f"{{run:phase3/{r}}}"], 0.04) for r in runs3]
+phases["phase5"] = {"title": "Frozen external inference and calibration", "budget_hours": 1, "jobs": p5}
+
+ext = ["test", "ext_ph2", "ext_derm7pt", "ext_isic2019_bcn", "ext_isic2019_msk", "ext_bcn20000", "ext_pad_ufes20", "ext_ddi"]
+p6 = []
+for r in ("bb-swin-ham-s1", "scope-swin-ham-s1"):
+    p6.append(script(f"gate-{r}", ["python", "-m", "scripts.fit_gate", "--run-dir", f"{{run:phase2/{r}}}", "--neural", "swin_tcam"], 0.25))
+for r, est in (("bb-swin-ham-s1", 2.6), ("scope-swin-ham-s1", 2.8), ("bb-convnext-ham-s1", 1.6), ("scope-convnext-ham-s1", 1.7)):
+    p6.append(script(f"xai-{r}", ["python", "-m", "scripts.run_xai_suite", "--run-dir", f"{{run:phase2/{r}}}",
+                                  "--sets", *ext, "--per-set", "600", "--expensive-n", "150",
+                                  "--kappa-json", f"{{run:phase2/{r.replace('convnext', 'swin')}}}/xai/gate_swin_tcam.yaml"], est))
+for r in ("bb-swin-ham-s2", "bb-swin-ham-s3", "scope-swin-ham-s2", "scope-swin-ham-s3"):
+    p6.append(script(f"xai-{r}", ["python", "-m", "scripts.run_xai_suite", "--run-dir", f"{{run:phase2/{r}}}",
+                                  "--sets", "test", "--per-set", "600", "--expensive", "--kappa-json",
+                                  f"{{run:phase2/{r[:-3]}-s1}}/xai/gate_swin_tcam.yaml"], 0.35))
+for r in ("bb-swin-isic19-s1", "scope-swin-isic19-s1"):
+    p6.append(script(f"xai-{r}", ["python", "-m", "scripts.run_xai_suite", "--run-dir", f"{{run:phase3/{r}}}",
+                                  "--sets", "test", "--per-set", "600", "--expensive"], 0.35))
+for r in ("bb-swin-ham-s1", "scope-swin-ham-s1"):
+    for mode, est in (("sanity", 0.5), ("robustness", 0.2)):
+        p6.append(script(f"{mode}-{r}", ["python", "-m", "scripts.run_xai_suite", "--run-dir", f"{{run:phase2/{r}}}", "--mode", mode], est))
+for art in ("ink", "ruler"):
+    for m in ("bb", "scope"):
+        r = f"shortcut-{art}-{m}-swin-ham"
+        p4.append(script(f"xai-{r}", ["python", "-m", "scripts.run_xai_suite", "--run-dir", f"{{run:phase4/{r}}}",
+                                      "--mode", "shortcut", "--artifact", art], 0.1))
+for r in ("labelperm-bb-swin-ham", "labelperm-scope-swin-ham"):
+    p6.append(script(f"xai-{r}", ["python", "-m", "scripts.run_xai_suite", "--run-dir", f"{{run:phase4/{r}}}",
+                                  "--sets", "test", "--per-set", "200", "--expensive", "--no-faithfulness"], 0.05))
+phases["phase4"]["jobs"] = p4
+phases["phase6"] = {"title": "XAI suite, gate fitting, sanity, robustness, shortcut audits", "budget_hours": 11.5, "jobs": p6}
+
+for name, spec in phases.items():
+    (out / f"{name}.yaml").write_text(f"# Generated job list for {name}; edit freely. GPU-hour estimates come from the plan.\n"
+                                      + yaml.safe_dump(spec, sort_keys=False, width=140))
+    print(name, len(spec["jobs"]), "jobs", round(sum(j.get("est_hours", 0) for j in spec["jobs"]), 2), "h")

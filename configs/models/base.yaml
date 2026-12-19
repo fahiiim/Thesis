@@ -1,0 +1,32 @@
+# Shared defaults. Values marked HPO are chosen in Phase 1 on HAM10000 validation and then frozen.
+data:
+  registry: data/registry
+  cache: data/cache
+  protocol: ham            # ham | isic19
+  holdout_source: null     # isic19 leave-one-source-out: ham | bcn | msk
+  concept_train: true      # SCOPE/CBM: add Derm7pt train+valid rows (concept loss only)
+  use_pseudo: true         # SCOPE/CBM: MONET pseudo-labels where no human concept label exists
+model:
+  type: blackbox
+  backbone: swinv2_b
+  pretrained: true
+  dropout: 0.2
+optim:
+  epochs: 20
+  batch_size: 24           # measured on the RTX 5070 at 224 px (Swin V2-B)
+  lr_backbone: 3.0e-5      # HPO
+  lr_head: 3.0e-4
+  weight_decay: 0.05
+  warmup_epochs: 1
+  ema_decay: 0.999
+  grad_clip: 1.0
+loss:
+  objective: balanced_softmax
+  label_smoothing: 0.0
+aug:
+  scale_min: 0.65
+  color_constancy: true
+  artifact_prob: 0.0
+runtime:
+  seed: 1
+  compile: true

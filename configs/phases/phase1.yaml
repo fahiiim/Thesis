@@ -1,0 +1,128 @@
+# Generated job list for phase1; edit freely. GPU-hour estimates come from the plan.
+title: Tests, smoke runs, throughput, MONET pseudo-labels, short HPO
+budget_hours: 4
+jobs:
+- name: unit-tests
+  kind: script
+  cmd:
+  - python
+  - -m
+  - pytest
+  - -q
+  - tests
+  est_hours: 0
+- name: monet-pseudolabels
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.pseudolabel_monet
+  est_hours: 0.5
+- name: smoke-bb-swin
+  kind: train
+  config: configs/models/blackbox_swin.yaml
+  est_hours: 0.05
+  set:
+    optim.epochs: 1
+  args: &id001
+  - --max-steps
+  - '120'
+  - --limit
+  - '4000'
+- name: smoke-scope-swin
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.05
+  set:
+    optim.epochs: 1
+  args: *id001
+- name: smoke-bb-convnext
+  kind: train
+  config: configs/models/blackbox_convnext.yaml
+  est_hours: 0.05
+  set:
+    optim.epochs: 1
+  args: *id001
+- name: smoke-scope-convnext
+  kind: train
+  config: configs/models/scope_convnext.yaml
+  est_hours: 0.05
+  set:
+    optim.epochs: 1
+  args: *id001
+- name: smoke-cbm-swin
+  kind: train
+  config: configs/models/cbm_swin.yaml
+  est_hours: 0.05
+  set:
+    optim.epochs: 1
+  args: *id001
+- name: hpo-bb-swin-lr1.5e-05
+  kind: train
+  config: configs/models/blackbox_swin.yaml
+  est_hours: 0.17
+  set:
+    optim.epochs: 10
+    optim.lr_backbone: 1.5e-05
+- name: hpo-bb-swin-lr3e-05
+  kind: train
+  config: configs/models/blackbox_swin.yaml
+  est_hours: 0.17
+  set:
+    optim.epochs: 10
+    optim.lr_backbone: 3.0e-05
+- name: hpo-bb-swin-lr6e-05
+  kind: train
+  config: configs/models/blackbox_swin.yaml
+  est_hours: 0.17
+  set:
+    optim.epochs: 10
+    optim.lr_backbone: 6.0e-05
+- name: hpo-scope-swin-default
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.22
+  set:
+    optim.epochs: 10
+- name: hpo-scope-swin-align0.2
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.22
+  set:
+    optim.epochs: 10
+    loss.align: 0.2
+- name: hpo-scope-swin-align0.05
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.22
+  set:
+    optim.epochs: 10
+    loss.align: 0.05
+- name: hpo-scope-swin-concept1.0
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.22
+  set:
+    optim.epochs: 10
+    loss.concept: 1.0
+- name: hpo-scope-swin-res16
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.22
+  set:
+    optim.epochs: 10
+    model.residual: 16
+- name: hpo-bb-convnext-lr3e-05
+  kind: train
+  config: configs/models/blackbox_convnext.yaml
+  est_hours: 0.15
+  set:
+    optim.epochs: 10
+    optim.lr_backbone: 3.0e-05
+- name: hpo-bb-convnext-lr8e-05
+  kind: train
+  config: configs/models/blackbox_convnext.yaml
+  est_hours: 0.15
+  set:
+    optim.epochs: 10
+    optim.lr_backbone: 8.0e-05

@@ -1,0 +1,93 @@
+# Generated job list for phase2; edit freely. GPU-hour estimates come from the plan.
+title: HAM10000 training matrix
+budget_hours: 6.5
+jobs:
+- name: bb-swin-ham-s1
+  kind: train
+  config: configs/models/blackbox_swin.yaml
+  est_hours: 0.3
+  set:
+    runtime.seed: 1
+    data.protocol: ham
+- name: scope-swin-ham-s1
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.4
+  set:
+    runtime.seed: 1
+    data.protocol: ham
+- name: bb-swin-ham-s2
+  kind: train
+  config: configs/models/blackbox_swin.yaml
+  est_hours: 0.3
+  set:
+    runtime.seed: 2
+    data.protocol: ham
+- name: scope-swin-ham-s2
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.4
+  set:
+    runtime.seed: 2
+    data.protocol: ham
+- name: bb-swin-ham-s3
+  kind: train
+  config: configs/models/blackbox_swin.yaml
+  est_hours: 0.3
+  set:
+    runtime.seed: 3
+    data.protocol: ham
+- name: scope-swin-ham-s3
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.4
+  set:
+    runtime.seed: 3
+    data.protocol: ham
+- name: bb-convnext-ham-s1
+  kind: train
+  config: configs/models/blackbox_convnext.yaml
+  est_hours: 0.3
+  set:
+    runtime.seed: 1
+    data.protocol: ham
+- name: scope-convnext-ham-s1
+  kind: train
+  config: configs/models/scope_convnext.yaml
+  est_hours: 0.4
+  set:
+    runtime.seed: 1
+    data.protocol: ham
+- name: cbm-swin-ham-s1
+  kind: train
+  config: configs/models/cbm_swin.yaml
+  est_hours: 0.33
+  set:
+    runtime.seed: 1
+    data.protocol: ham
+- name: cbm-swin-ham-s2
+  kind: train
+  config: configs/models/cbm_swin.yaml
+  est_hours: 0.33
+  set:
+    runtime.seed: 2
+    data.protocol: ham
+- name: cbm-swin-ham-s3
+  kind: train
+  config: configs/models/cbm_swin.yaml
+  est_hours: 0.33
+  set:
+    runtime.seed: 3
+    data.protocol: ham
+- name: bcos-vitb-ham-s1
+  kind: pending
+  note: adapter for official B-cos v2 ViT weights (to implement before this phase)
+  est_hours: 0.39
+- name: pipnet-convnext-ham-s1
+  kind: pending
+  note: adapter for official PIP-Net code (to implement before this phase)
+  est_hours: 0.51
+- name: posthoc-cbm-swin-ham
+  kind: pending
+  note: post-hoc CBM on cached black-box features (CPU, after the matrix)
+  est_hours: 0

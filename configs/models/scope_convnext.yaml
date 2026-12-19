@@ -1,0 +1,3 @@
+inherit: scope_swin.yaml
+model: {backbone: convnext_b}
+optim: {batch_size: 32, lr_backbone: 5.0e-5}

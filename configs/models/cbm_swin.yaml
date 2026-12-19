@@ -1,0 +1,3 @@
+inherit: base.yaml
+model: {type: cbm, backbone: swinv2_b}
+loss: {concept: 0.5}

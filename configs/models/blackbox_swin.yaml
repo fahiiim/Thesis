@@ -1,0 +1,2 @@
+inherit: base.yaml
+model: {type: blackbox, backbone: swinv2_b}

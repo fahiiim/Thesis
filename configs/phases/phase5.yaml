@@ -1,0 +1,238 @@
+# Generated job list for phase5; edit freely. GPU-hour estimates come from the plan.
+title: Frozen external inference and calibration
+budget_hours: 1
+jobs:
+- name: infer-bb-swin-ham-s1
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.infer
+  - --run-dir
+  - '{run:phase2/bb-swin-ham-s1}'
+  est_hours: 0.04
+- name: infer-scope-swin-ham-s1
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.infer
+  - --run-dir
+  - '{run:phase2/scope-swin-ham-s1}'
+  est_hours: 0.04
+- name: infer-bb-swin-ham-s2
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.infer
+  - --run-dir
+  - '{run:phase2/bb-swin-ham-s2}'
+  est_hours: 0.04
+- name: infer-scope-swin-ham-s2
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.infer
+  - --run-dir
+  - '{run:phase2/scope-swin-ham-s2}'
+  est_hours: 0.04
+- name: infer-bb-swin-ham-s3
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.infer
+  - --run-dir
+  - '{run:phase2/bb-swin-ham-s3}'
+  est_hours: 0.04
+- name: infer-scope-swin-ham-s3
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.infer
+  - --run-dir
+  - '{run:phase2/scope-swin-ham-s3}'
+  est_hours: 0.04
+- name: infer-bb-convnext-ham-s1
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.infer
+  - --run-dir
+  - '{run:phase2/bb-convnext-ham-s1}'
+  est_hours: 0.04
+- name: infer-scope-convnext-ham-s1
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.infer
+  - --run-dir
+  - '{run:phase2/scope-convnext-ham-s1}'
+  est_hours: 0.04
+- name: infer-cbm-swin-ham-s1
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.infer
+  - --run-dir
+  - '{run:phase2/cbm-swin-ham-s1}'
+  est_hours: 0.04
+- name: infer-cbm-swin-ham-s2
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.infer
+  - --run-dir
+  - '{run:phase2/cbm-swin-ham-s2}'
+  est_hours: 0.04
+- name: infer-cbm-swin-ham-s3
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.infer
+  - --run-dir
+  - '{run:phase2/cbm-swin-ham-s3}'
+  est_hours: 0.04
+- name: infer-bb-swin-isic19-s1
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.infer
+  - --run-dir
+  - '{run:phase3/bb-swin-isic19-s1}'
+  est_hours: 0.04
+- name: infer-scope-swin-isic19-s1
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.infer
+  - --run-dir
+  - '{run:phase3/scope-swin-isic19-s1}'
+  est_hours: 0.04
+- name: infer-bb-swin-isic19-s2
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.infer
+  - --run-dir
+  - '{run:phase3/bb-swin-isic19-s2}'
+  est_hours: 0.04
+- name: infer-scope-swin-isic19-s2
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.infer
+  - --run-dir
+  - '{run:phase3/scope-swin-isic19-s2}'
+  est_hours: 0.04
+- name: infer-bb-swin-isic19-s3
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.infer
+  - --run-dir
+  - '{run:phase3/bb-swin-isic19-s3}'
+  est_hours: 0.04
+- name: infer-scope-swin-isic19-s3
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.infer
+  - --run-dir
+  - '{run:phase3/scope-swin-isic19-s3}'
+  est_hours: 0.04
+- name: infer-bb-convnext-isic19-s1
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.infer
+  - --run-dir
+  - '{run:phase3/bb-convnext-isic19-s1}'
+  est_hours: 0.04
+- name: infer-scope-convnext-isic19-s1
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.infer
+  - --run-dir
+  - '{run:phase3/scope-convnext-isic19-s1}'
+  est_hours: 0.04
+- name: infer-cbm-swin-isic19-s1
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.infer
+  - --run-dir
+  - '{run:phase3/cbm-swin-isic19-s1}'
+  est_hours: 0.04
+- name: infer-bb-swin-isic19-loso-ham
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.infer
+  - --run-dir
+  - '{run:phase3/bb-swin-isic19-loso-ham}'
+  est_hours: 0.04
+- name: infer-scope-swin-isic19-loso-ham
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.infer
+  - --run-dir
+  - '{run:phase3/scope-swin-isic19-loso-ham}'
+  est_hours: 0.04
+- name: infer-bb-swin-isic19-loso-bcn
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.infer
+  - --run-dir
+  - '{run:phase3/bb-swin-isic19-loso-bcn}'
+  est_hours: 0.04
+- name: infer-scope-swin-isic19-loso-bcn
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.infer
+  - --run-dir
+  - '{run:phase3/scope-swin-isic19-loso-bcn}'
+  est_hours: 0.04
+- name: infer-bb-swin-isic19-loso-msk
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.infer
+  - --run-dir
+  - '{run:phase3/bb-swin-isic19-loso-msk}'
+  est_hours: 0.04
+- name: infer-scope-swin-isic19-loso-msk
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.infer
+  - --run-dir
+  - '{run:phase3/scope-swin-isic19-loso-msk}'
+  est_hours: 0.04
