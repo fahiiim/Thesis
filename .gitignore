@@ -129,3 +129,13 @@ node_modules
 .env
 .env.*
 !.env.example
+
+# Phase pipeline: keep the GPU-hour ledger and small run summaries, not checkpoints or caches
+!runs/
+runs/**/*.pth
+runs/**/*.tmp
+runs/**/xai/*_maps_*.npz
+data/synthetic/
+!src/data/
+!src/data/**
+runs/synthetic/

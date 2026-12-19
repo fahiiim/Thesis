@@ -1,3 +1,13 @@
+# Thesis pipeline (December 2026 revision)
+
+**New work starts in [START_HERE.md](START_HERE.md).** The thesis now develops SCOPE, an interpretable-by-design
+dermoscopy classifier whose explanation maps sum exactly to the logit, and EG-HAF v3, a model-agnostic
+post-hoc fusion with nested-grid rank anchoring. Experiments run phase by phase within a 60 GPU-hour budget
+(`python -m scripts.phase status`). The hypotheses and endpoints are in [PREREGISTRATION.md](PREREGISTRATION.md).
+The original CG-HAF material below and the runners in `legacy/` are kept for provenance.
+
+---
+
 # CG-HAF: Clinically-Guided Hybrid Attention Fusion Swin Transformer for Dermatoscopic Diagnosis
 
 **Revision status.** The [updated manuscript PDF](paper/main.pdf) and [LaTeX source](paper/main.tex) report the 22-epoch lesion-grouped classifier and the rank-anchored XAI experiments. The [senior review](SENIOR_REVIEW.md) documents the test metrics, remaining cohort limitations, and publication requirements. The original CG-HAF experiments are described below.
