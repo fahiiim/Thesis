@@ -1,0 +1,70 @@
+# Pitfalls (learned the hard way; read before touching training code)
+
+## 1. Whole-backbone torch.compile corrupts train gradients (torch 2.11 + cu128)
+- **Symptom.**
+  - Swin V2-B trained at chance: val balanced accuracy about 0.17, AUROC about 0.55, loss flat.
+  - Gradients in stage 1–2 attention were 10³–10⁶× too large.
+  - Global-norm clipping then cancelled the learning signal.
+- **What was ruled out.**
+  - It is not the cache: a fresh compile was also wrong.
+  - It is not RNG: `fallback_random` was also wrong.
+  - The forward pass is fine (eval cosine 0.9996).
+  - A smaller graph (stem + stages 1–2) was correct.
+- **Fix.** `compile_blocks(backbone)` compiles each residual block, merge and the final norm separately, with
+  `module.compile(dynamic=False)` so `state_dict` keys are unchanged. Train cosine vs eager was 0.81, against
+  0.75 for eager vs eager.
+- **Model-specific compilation.** Models with their own layout define `compile_regions()`; `compile_model`
+  dispatches to it.
+- **Never compile a whole backbone again.** After touching compile code, run
+  `RUN_GPU_TESTS=1 pytest tests/test_compile_parity.py`.
+- The invalid runs are archived in `runs/invalid/` (see its README) and their hours are kept in the ledger.
+
+## 2. The CPU is the bottleneck, so capture the whole step as a CUDA graph
+- The host is an i5-12400 that thermally throttles to about 800 MHz at 87–90 °C. Per-block compiled eager
+  training reached only 25–37% GPU.
+- `CapturedStep` (`src/training/graph_step.py`) captures forward + backward + clip + fused capturable AdamW
+  + EMA. The result is about 270 img/s for Swin V2-B and about 340 img/s for ConvNeXt-B, at about 100% GPU.
+- **Rules for code that runs inside a capture.** Anything that syncs breaks the capture or silently
+  freezes values.
+  - No `.item()`, `float(t)`, `.any()`/`.all()` in Python control flow, boolean-mask indexing, `nonzero`,
+    or `.cpu()`.
+  - Use masked means (`_masked_mean`) instead of filtering rows.
+  - Learning rates are device tensors changed with `fill_()`. Python-float loss weights are baked into the
+    graph, so use a tensor for anything that changes (for example PIP-Net's `align_w`).
+  - Accumulators are preallocated and updated with in-place `add_`, and zeroed in place each epoch.
+  - `torch._foreach_lerp_` with a tensor weight syncs. Use `_foreach_mul_` followed by `_foreach_add_`
+    (this is how the EMA works).
+  - Autocast needs `cache_enabled=False`. Call `zero_grad(set_to_none=True)` inside the captured function.
+  - When the trainable parameters change (PIP-Net stages), build a new `CapturedStep` and set `p.grad = None`
+    first.
+- **Inputs.** Static input buffers are copied with `copy_()`. Keep batch shapes fixed: `drop_last=True` in
+  training, and eval batches padded to `eval_bs` so compiled graphs do not recompile.
+- **Start-up cost.** The first epoch includes about 3–4 minutes of CPU-bound Dynamo tracing and capture,
+  even with a warm `.cache/inductor`. That is about 0.06 GPU-h per run and is counted in the ledger. A
+  cooler CPU would recover it.
+
+## 3. Memory (12 GB card)
+- **Batch 48 at 224 px with bf16.** Swin V2-B peaks at 10.5 GB, ConvNeXt-B at 8.7 GB.
+- **Eager vs compiled.** Eager Swin at batch 48 runs out of memory; use batch 24 for eager controls.
+- **Running two GPU jobs at once.** Check `nvidia-smi` first. A second process can OOM a running
+  training job.
+- **PIP-Net.** Batch 32 pairs (64 images at a 26×26 grid) is not yet verified on the GPU. Measure
+  `peak_mem_mib` in the smoke run and lower `optim.batch_size` if it is above about 11 GB.
+
+## 4. Data gotchas
+- The ISIC 2018 Task 2 masks belong to ISIC_0000000–0016072 (2,593 of them are in ISIC 2019), not to
+  HAM10000. They are borrowed as concept-only rows; see design.md.
+- Concept-only rows have y = −1. Every class loss must mask them.
+- Splits must not change when a dataset is added. `prepare_data` diffs against the previous assignment and
+  fails the audit on any change.
+- `build_prior_masks` needs OMP/OPENBLAS/MKL threads set to 1 before numpy is imported, otherwise it
+  oversubscribes.
+- scikit-learn 1.10 `LogisticRegression` has no `penalty` or `C` (they are deprecated or removed). Use
+  `alpha` and `l1_ratio`.
+
+## 5. Process hygiene
+- Long queues should use `phase run ... --keep-going`, so one failed baseline cannot stall the GPU.
+- Stop only your own tasks, by task or process id. Pausing a run is safe: re-running the same command
+  resumes from `last.pth`. You lose at most `checkpoint_minutes` (10) of work.
+- Never edit a config under a run that already has `config.yaml`: the trainer refuses the mismatch. Use a
+  new run directory, or delete the failed partial run.
