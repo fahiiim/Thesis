@@ -55,6 +55,11 @@ CLIP_MEAN = torch.tensor([0.48145466, 0.4578275, 0.40821073])[:, None, None]
 CLIP_STD = torch.tensor([0.26862954, 0.26130258, 0.27577711])[:, None, None]
 
 
+def _features(out):
+    """transformers < 5 returns the projected embedding; >= 5 returns an output whose pooler_output holds it."""
+    return out if isinstance(out, torch.Tensor) else out.pooler_output
+
+
 @torch.no_grad()
 def embed_images(model, images, idx: np.ndarray, device, batch=128) -> np.ndarray:
     out = []
@@ -64,7 +69,7 @@ def embed_images(model, images, idx: np.ndarray, device, batch=128) -> np.ndarra
         x = F.interpolate(x, size=224, mode="bicubic", antialias=True, align_corners=False).clamp(0, 1)
         x = (x - CLIP_MEAN.to(device)) / CLIP_STD.to(device)
         with torch.autocast("cuda", dtype=torch.float16):
-            e = model.get_image_features(pixel_values=x).float()
+            e = _features(model.get_image_features(pixel_values=x)).float()
         out.append(F.normalize(e, dim=-1)[torch.as_tensor(order, device=device)].cpu())
         if (s // batch) % 50 == 0:
             print(f"  embedded {min(s + batch, len(idx))}/{len(idx)}", flush=True)
@@ -74,7 +79,7 @@ def embed_images(model, images, idx: np.ndarray, device, batch=128) -> np.ndarra
 @torch.no_grad()
 def embed_text(model, tokenizer, texts: list[str], device) -> np.ndarray:
     tok = tokenizer(texts, padding=True, return_tensors="pt").to(device)
-    return F.normalize(model.get_text_features(**tok).float(), dim=-1).cpu().numpy()
+    return F.normalize(_features(model.get_text_features(**tok)).float(), dim=-1).cpu().numpy()
 
 
 def main(argv=None) -> int:
@@ -86,23 +91,34 @@ def main(argv=None) -> int:
     p.add_argument("--registry", type=Path, default=Path("data/registry"))
     p.add_argument("--cache", type=Path, default=Path("data/cache"))
     p.add_argument("--model", default="suinleelab/monet")
+    p.add_argument("--revision", default="1d1efd0b8d61bde82cde22d2e93c28d73441f29e")  # pinned for reproducibility
     p.add_argument("--phase", default="phase1")
     args = p.parse_args(argv)
     device = torch.device("cuda:0")
     clock, status = Stopwatch(), "interrupted"
     try:
-        model = CLIPModel.from_pretrained(args.model).to(device).eval()
-        tokenizer = AutoProcessor.from_pretrained(args.model).tokenizer
+        model = CLIPModel.from_pretrained(args.model, revision=args.revision).to(device).eval()
+        tokenizer = AutoProcessor.from_pretrained(args.model, revision=args.revision).tokenizer
         manifest = load_manifest(args.registry)
         images, _ = open_cache(args.cache)
         cidx = manifest.cache_idx.astype(int).to_numpy()
         uniq = np.unique(cidx)
-        emb_path = args.cache / "monet_embeddings.npy"
+        # Embeddings are stored with their cache indices, so images appended to the cache later
+        # (ISIC 2019 after HAM10000) are embedded incrementally and never misaligned.
+        emb_path = args.cache / "monet_embeddings.npz"
+        have_idx, have_emb = np.zeros(0, np.int64), np.zeros((0, model.config.projection_dim), np.float32)
         if emb_path.exists():
-            emb = np.load(emb_path)
-        else:
-            emb = embed_images(model, images, uniq, device)
-            np.save(emb_path, emb)
+            z = np.load(emb_path)
+            have_idx, have_emb = z["cache_idx"], z["emb"]
+        missing = np.setdiff1d(uniq, have_idx)
+        if len(missing):
+            new = embed_images(model, images, missing, device)
+            have_idx, have_emb = np.concatenate([have_idx, missing]), np.concatenate([have_emb, new])
+            order = np.argsort(have_idx)
+            have_idx, have_emb = have_idx[order], have_emb[order]
+            np.savez(emb_path, cache_idx=have_idx, emb=have_emb)
+        emb = have_emb[np.searchsorted(have_idx, uniq)]
+        assert np.array_equal(have_idx[np.searchsorted(have_idx, uniq)], uniq)
         pos = np.searchsorted(uniq, cidx)
         ref = embed_text(model, tokenizer, ["This is skin image"], device)[0]
         report = {}

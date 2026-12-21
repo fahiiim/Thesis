@@ -17,6 +17,21 @@ fi
 .venv/bin/python -m pip install --upgrade pip
 .venv/bin/python -m pip install torch torchvision --index-url "$TORCH_INDEX"
 .venv/bin/python -m pip install -r requirements.txt
+
+# torch.compile needs a C compiler and Python headers. Without root (no gcc / python3-dev), build a
+# user-space toolchain: zig's clang-based cc from PyPI + headers unpacked from Ubuntu's libpython3.12-dev.
+if ! command -v gcc >/dev/null && ! command -v cc >/dev/null && [ ! -x .toolchain/bin/cc ]; then
+  TC=$PWD/.toolchain
+  mkdir -p "$TC/debs" "$TC/bin"
+  (cd "$TC/debs" && apt-get download libpython3.12-dev && for d in *.deb; do dpkg-deb -x "$d" ..; done)
+  .venv/bin/python -m pip install ziglang
+  cat > "$TC/bin/cc" <<CC
+#!/bin/sh
+exec $PWD/.venv/bin/python -m ziglang cc -w -I$TC/usr/include -I$TC/usr/include/python3.12 -I$TC/usr/include/x86_64-linux-gnu/python3.12 "\$@"
+CC
+  chmod +x "$TC/bin/cc"
+  echo "Built user-space C toolchain in $TC (src/training/common.py points CC at it)."
+fi
 .venv/bin/python - <<'PY'
 import torch
 assert torch.cuda.is_available(), "CUDA not available"

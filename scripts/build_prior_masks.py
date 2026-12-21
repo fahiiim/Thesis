@@ -11,7 +11,10 @@ from __future__ import annotations
 
 import argparse
 import os
-from concurrent.futures import ProcessPoolExecutor
+
+for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):  # before numpy loads: 1 thread/process
+    os.environ.setdefault(_v, "1")
+from concurrent.futures import ProcessPoolExecutor  # noqa: E402
 from pathlib import Path
 
 import numpy as np
@@ -25,6 +28,9 @@ _STATE: dict = {}
 
 
 def _init(cache_dir: str) -> None:
+    import cv2
+
+    cv2.setNumThreads(1)  # one thread per worker process: N processes x M threads oversubscribes the CPU
     from src.xai.csm_v2 import ClinicalSaliencyMaskV2
 
     _STATE["images"], _STATE["masks"] = open_cache(Path(cache_dir), mode="r+")

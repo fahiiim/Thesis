@@ -14,6 +14,8 @@ from __future__ import annotations
 
 import argparse
 import copy
+import multiprocessing as mp
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -29,13 +31,14 @@ from src.data.loader import MemmapLoader
 from src.data.protocols import PROTOCOLS, ProtocolSpec, build_protocol, concept_targets
 from src.data.registry import load_manifest
 from src.data.schema import CONCEPT_INDEX, CONCEPTS, ISIC18_ATTR_TO_CONCEPT, ISIC18_ATTRIBUTES, MASK_BIT_LESION
-from src.evaluation.suite import faithfulness, localization, max_sensitivity, road
+from src.evaluation.suite import concept_iou, faithfulness, localization, max_sensitivity, road
 from src.models.scope import build_model
 from src.training.common import ROOT, Stopwatch, ledger_append, write_json
 from src.xai.csm_v2 import ClinicalSaliencyMaskV2
 from src.xai.egahf_v3 import EvidenceGatedFusionV3, preserved
 from src.xai.gated_fusion import DEFAULT_CLASS_APPLICABILITY, EvidenceGatedFusion, rank_anchored_fusion
-from src.xai.methods import EXPENSIVE, METHODS, as_numpy
+from src.xai.fast import FastModel
+from src.xai.methods import EXPENSIVE, INPUT_GRADIENT, METHODS, as_numpy, methods_for
 
 DEVICE = torch.device("cuda:0")
 DEFAULT_METHODS = ["gradcam_post", "gradcam_pre", "gradcampp", "hirescam", "layercam_stage3", "swin_tcam",
@@ -58,6 +61,8 @@ def parse_args(argv=None):
     p.add_argument("--seed", type=int, default=191)
     p.add_argument("--phase", default="phase6")
     p.add_argument("--no-faithfulness", action="store_true")
+    p.add_argument("--no-compile", action="store_true", help="eager FastModel (debugging)")
+    p.add_argument("--cpu-workers", type=int, default=6, help="processes for CSM-v2, fusion and localization")
     return p.parse_args(argv)
 
 
@@ -131,14 +136,32 @@ def fused_maps(neural: dict[str, np.ndarray], rgb: np.ndarray, cls_name: str, cs
     return out, info
 
 
+_W: dict = {}
+
+
+def _init_worker(kappa: dict) -> None:
+    import cv2
+
+    cv2.setNumThreads(1)
+    torch.set_num_threads(1)
+    _W.update(csm=ClinicalSaliencyMaskV2(), v2=EvidenceGatedFusion(), v3=EvidenceGatedFusionV3(kappa))
+
+
+def _cpu_job(per: dict, rgb: np.ndarray, cls_name: str, lesion: np.ndarray):
+    """CPU half of one image: CSM-v2 prior, EG-HAF / RA-EG-HAF / EG-HAF v3 fusions, localization metrics."""
+    neural = {k: per[k] for k in FUSION_BASES if k in per}
+    fm, finfo = fused_maps(neural, rgb, cls_name, _W["csm"], _W["v2"], _W["v3"])
+    allmaps = {**per, **fm}
+    loc = {name: localization(m, lesion) for name, m in allmaps.items()}
+    return fm, finfo, loc, {name: small(m) for name, m in allmaps.items()}
+
+
 def main_mode(args, cfg, model, data, spec, loader, out_dir):
     rows, parts, classes = data.rows, data.parts, spec.classes
     aug = AugConfig(**{**cfg.get("aug", {}), "artifact_prob": 0.0})
-    csm, v2 = ClinicalSaliencyMaskV2(), EvidenceGatedFusion()
     kappa = (yaml.safe_load(args.kappa_json.read_text())["kappa"] if args.kappa_json else
              {c: 0.5 * v for c, v in DEFAULT_CLASS_APPLICABILITY.items()})
-    v3 = EvidenceGatedFusionV3(kappa)
-    methods = list(args.methods) + (["scope"] if getattr(model, "kind", "") == "scope" else [])
+    methods = methods_for(model, args.methods)
     sel_path = out_dir / "selection_main.csv"
     if sel_path.exists():
         selection = pd.read_csv(sel_path)
@@ -157,55 +180,83 @@ def main_mode(args, cfg, model, data, spec, loader, out_dir):
     done = done_keys(out_dir, "main")
     todo = selection[[(s, i) not in done for s, i in zip(selection.set, selection.image_id)]]
     print(f"{len(todo)} of {len(selection)} images left")
+    if todo.empty:
+        return
+    # Compiled fixed-shape copy for perturbation metrics and input-gradient methods; eager model for hooks.
+    fast = FastModel(model, chunk=64, compile=not args.no_compile)
     gen = torch.Generator(DEVICE).manual_seed(0)
-    for set_name, chunk_df in todo.groupby("set", sort=False):
-        for start in range(0, len(chunk_df), args.batch):
-            chunk = chunk_df.iloc[start:start + args.batch]
-            batch = next(loader.iterate(chunk.pos.to_numpy(), len(chunk)))
-            x, mbits, _ = prepare(batch.images, batch.masks, False, aug, gen)
-            with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16):
-                out = model.forward_all(x)
-            target = out.logits.float().argmax(1)
-            maps: dict[str, np.ndarray] = {}
-            for m in methods:
-                maps[m] = as_numpy(METHODS[m](model, x, target))
-            exp_mask = chunk.expensive.to_numpy()
-            if exp_mask.any():
-                for m in args.expensive:
-                    sub = as_numpy(METHODS[m](model, x[torch.as_tensor(exp_mask, device=DEVICE)], target[torch.as_tensor(exp_mask, device=DEVICE)]))
-                    full = np.full((len(chunk),) + sub.shape[1:], np.nan, np.float32)
-                    full[exp_mask] = sub
-                    maps[m] = full
-            rgb = (F.interpolate(batch.images.float(), size=x.shape[-2:], mode="bilinear", antialias=True)
-                   .round().clamp(0, 255).byte().permute(0, 2, 3, 1).cpu().numpy())
-            records, cache = [], {}
-            for b in range(len(chunk)):
-                row = rows.iloc[chunk.pos.iloc[b]]
-                cls_name = classes[int(target[b])]
-                per = {k: v[b] for k, v in maps.items() if not np.isnan(v[b]).any()}
-                neural = {k: per[k] for k in FUSION_BASES if k in per}
-                fm, finfo = fused_maps(neural, rgb[b], cls_name, csm, v2, v3)
-                per.update(fm)
-                lesion = ((mbits[b] >> MASK_BIT_LESION) & 1).cpu().numpy()
-                base = {"set": set_name, "image_id": row.image_id, "group_id": int(row.group_id), "y": int(row.y),
-                        "pred": int(target[b]), "pred_class": cls_name, "correct": int(target[b]) == int(row.y), **finfo}
-                faith = {} if args.no_faithfulness else faithfulness(model, x[b:b + 1], per, int(target[b]))
-                roads = {} if args.no_faithfulness else road(model, x[b:b + 1], per, int(target[b]))
-                for name, m in per.items():
-                    rec = {**base, "method": name, **localization(m, lesion), **faith.get(name, {}), **roads.get(name, {})}
-                    records.append(rec)
-                    cache[f"{b}|{name}"] = small(m)
-                if getattr(model, "kind", "") == "scope" and str(row.get("has_attr_masks")) == "True":
-                    cmaps = F.interpolate(out.concept_maps[b:b + 1].float(), size=x.shape[-2:], mode="bilinear")[0]
-                    for attribute, bit in ISIC18_ATTRIBUTES.items():
-                        k = CONCEPT_INDEX[ISIC18_ATTR_TO_CONCEPT[attribute]]
-                        am = ((mbits[b] >> bit) & 1).cpu().numpy()
-                        if am.sum():
-                            from src.evaluation.suite import concept_iou
-                            records.append({**base, "method": f"scope_concept[{CONCEPTS[k]}]",
-                                            "concept_am_iou": concept_iou(cmaps[k].cpu().numpy(), am)})
-            write_shard(out_dir, "main", records, {"keys": np.array(list(cache)), **{str(i): v for i, v in enumerate(cache.values())}})
-            print(f"{set_name}: {min(start + args.batch, len(chunk_df))}/{len(chunk_df)}", flush=True)
+    pool = ProcessPoolExecutor(args.cpu_workers, mp_context=mp.get_context("forkserver"),
+                               initializer=_init_worker, initargs=(kappa,))
+
+    def gpu_stage(set_name, chunk):
+        """Neural maps for one batch on the GPU, then hand the CPU half of every image to the pool."""
+        batch = next(loader.iterate(chunk.pos.to_numpy(), len(chunk)))
+        x, mbits, _ = prepare(batch.images, batch.masks, False, aug, gen)
+        with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16):
+            out = model.forward_all(x)
+        target = out.logits.float().argmax(1)
+        maps: dict[str, np.ndarray] = {}
+        for m in methods:
+            maps[m] = as_numpy(METHODS[m](fast if m in INPUT_GRADIENT else model, x, target))
+        exp_mask = chunk.expensive.to_numpy()
+        if exp_mask.any():
+            sel = torch.as_tensor(exp_mask, device=DEVICE)
+            for m in args.expensive:
+                sub = as_numpy(METHODS[m](fast, x[sel], target[sel]))
+                full = np.full((len(chunk),) + sub.shape[1:], np.nan, np.float32)
+                full[exp_mask] = sub
+                maps[m] = full
+        rgb = (F.interpolate(batch.images.float(), size=x.shape[-2:], mode="bilinear", antialias=True)
+               .round().clamp(0, 255).byte().permute(0, 2, 3, 1).cpu().numpy())
+        lesion = ((mbits >> MASK_BIT_LESION) & 1).cpu().numpy()
+        pers, futures = [], []
+        for b in range(len(chunk)):
+            per = {k: v[b] for k, v in maps.items() if not np.isnan(v[b]).any()}
+            pers.append(per)
+            futures.append(pool.submit(_cpu_job, per, rgb[b], classes[int(target[b])], lesion[b]))
+        cmaps = (F.interpolate(out.concept_maps.float(), size=x.shape[-2:], mode="bilinear").cpu().numpy()
+                 if out.concept_maps is not None else None)
+        return dict(set_name=set_name, chunk=chunk, x=x, mbits=mbits.cpu().numpy(), target=target.cpu().numpy(),
+                    pers=pers, futures=futures, cmaps=cmaps)
+
+    def finish(ctx):
+        """Collect the CPU half, run faithfulness/ROAD on the GPU over neural + fused maps, write a shard."""
+        records, cache = [], {}
+        for b, fut in enumerate(ctx["futures"]):
+            fm, finfo, loc, smalls = fut.result()
+            row = rows.iloc[ctx["chunk"].pos.iloc[b]]
+            t = int(ctx["target"][b])
+            per = {**ctx["pers"][b], **fm}
+            base = {"set": ctx["set_name"], "image_id": row.image_id, "group_id": int(row.group_id), "y": int(row.y),
+                    "pred": t, "pred_class": classes[t], "correct": t == int(row.y), **finfo}
+            xb = ctx["x"][b:b + 1]
+            faith = {} if args.no_faithfulness else faithfulness(fast, xb, per, t)
+            roads = {} if args.no_faithfulness else road(fast, xb, per, t)
+            for name in per:
+                records.append({**base, "method": name, **loc[name], **faith.get(name, {}), **roads.get(name, {})})
+                cache[f"{b}|{name}"] = smalls[name]
+            if ctx["cmaps"] is not None and str(row.get("has_attr_masks")) == "True":
+                for attribute, bit in ISIC18_ATTRIBUTES.items():
+                    k = CONCEPT_INDEX[ISIC18_ATTR_TO_CONCEPT[attribute]]
+                    am = (ctx["mbits"][b] >> bit) & 1
+                    if am.sum():
+                        records.append({**base, "method": f"scope_concept[{CONCEPTS[k]}]",
+                                        "concept_am_iou": concept_iou(ctx["cmaps"][b, k], am)})
+        write_shard(out_dir, "main", records, {"keys": np.array(list(cache)), **{str(i): v for i, v in enumerate(cache.values())}})
+
+    try:
+        pending = None
+        for set_name, chunk_df in todo.groupby("set", sort=False):
+            for start in range(0, len(chunk_df), args.batch):
+                ctx = gpu_stage(set_name, chunk_df.iloc[start:start + args.batch])
+                if pending is not None:  # its CPU half ran while this batch was on the GPU
+                    finish(pending)
+                pending = ctx
+                print(f"{set_name}: {min(start + args.batch, len(chunk_df))}/{len(chunk_df)}", flush=True)
+        if pending is not None:
+            finish(pending)
+    finally:
+        pool.shutdown(cancel_futures=True)
 
 
 def cascading_modules(model) -> list[tuple[str, list[tuple[str, torch.nn.Parameter]]]]:
@@ -223,7 +274,7 @@ def sanity_mode(args, cfg, model, data, spec, loader, out_dir):
     rows, parts = data.rows, data.parts
     pos = select(rows, parts["test"], min(args.per_set, 200), args.seed)
     aug = AugConfig(**{**cfg.get("aug", {}), "artifact_prob": 0.0})
-    methods = list(args.methods) + (["scope"] if getattr(model, "kind", "") == "scope" else [])
+    methods = methods_for(model, args.methods)
     methods = [m for m in methods if m != "center_gaussian"]
     gen = torch.Generator(DEVICE).manual_seed(0)
     reference: dict[str, np.ndarray] = {}
@@ -259,7 +310,7 @@ def robustness_mode(args, cfg, model, data, spec, loader, out_dir):
     pos = select(rows, parts["test"], min(args.per_set, 200), args.seed)
     aug = AugConfig(**{**cfg.get("aug", {}), "artifact_prob": 0.0})
     gen = torch.Generator(DEVICE).manual_seed(0)
-    methods = [m for m in args.methods if m != "center_gaussian"] + (["scope"] if getattr(model, "kind", "") == "scope" else [])
+    methods = methods_for(model, [m for m in args.methods if m != "center_gaussian"])
     records = []
     for start in range(0, len(pos), args.batch):
         idx = pos[start:start + args.batch]
@@ -282,7 +333,7 @@ def shortcut_mode(args, cfg, model, data, spec, loader, out_dir):
     test = parts["test"][rows.y.to_numpy()[parts["test"]] != target_c]
     pos = select(rows, test, min(args.per_set, 300), args.seed)
     aug = AugConfig(**{**cfg.get("aug", {}), "artifact_prob": 0.0})
-    methods = list(args.methods) + (["scope"] if getattr(model, "kind", "") == "scope" else [])
+    methods = methods_for(model, args.methods)
     methods = [m for m in methods if m != "center_gaussian"]
     records = []
     for start in range(0, len(pos), args.batch):

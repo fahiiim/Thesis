@@ -15,20 +15,23 @@ import logging
 import math
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
 import torch
 import yaml
 
-from src.data.augment import AugConfig, prepare
+from src.data.augment import ARTIFACTS, AugConfig, prepare
 from src.data.cache import open_cache
 from src.data.loader import MemmapLoader
 from src.data.protocols import PROTOCOLS, ProtocolSpec, build_protocol, concept_targets
 from src.data.registry import load_manifest
 from src.data.schema import CONCEPTS, MASK_BIT_LESION
 from src.models.losses import LossConfig, class_loss, concept_loss, pixel_concept_loss, scope_regularisers
+from src.models.backbones import compile_model
 from src.models.scope import build_model
+from src.training.graph_step import CapturedStep
 from src.training.common import (EMA, ROOT, Stopwatch, Telemetry, atomic_torch_save, classification_metrics,
                                  concept_auroc, config_hash, env_info, file_sha256, ledger_append, load_config,
                                  seed_everything, set_dotted, telemetry_summary, write_json)
@@ -71,24 +74,30 @@ def human_concept_mask(rows: pd.DataFrame) -> np.ndarray:
 
 
 @torch.inference_mode()
+@torch.no_grad()
 def predict(model, loader, rows_idx, batch_size, aug_cfg, seed=0):
+    """Inference over rows. Every batch is padded to ``batch_size`` so a compiled backbone sees one shape
+    (a short last batch would otherwise trigger a recompile); outputs stay on the GPU until the end."""
     model.eval()
     logits, concepts, shares = [], [], []
     gen = torch.Generator(DEVICE).manual_seed(seed)
     for batch in loader.iterate(rows_idx, batch_size):
         x, _, _ = prepare(batch.images, batch.masks, False, aug_cfg, gen)
+        n = x.shape[0]
+        if n < batch_size:
+            x = torch.cat([x, x[-1:].expand(batch_size - n, -1, -1, -1)]).contiguous(memory_format=torch.channels_last)
         with torch.autocast("cuda", dtype=torch.bfloat16):
             out = model.forward_all(x)
-        logits.append(out.logits.float().cpu())
+        logits.append(out.logits[:n].float())
         if out.concept_logits is not None:
-            concepts.append(out.concept_logits.float().cpu())
+            concepts.append(out.concept_logits[:n].float())
         if getattr(model, "kind", "") == "scope":
-            shares.append(model.residual_share(out, out.logits.argmax(1)).float().cpu())
-    res = {"logits": torch.cat(logits).numpy()}
+            shares.append(model.residual_share(out, out.logits.argmax(1))[:n].float())
+    res = {"logits": torch.cat(logits).cpu().numpy()}
     if concepts:
-        res["concept_logits"] = torch.cat(concepts).numpy()
+        res["concept_logits"] = torch.cat(concepts).cpu().numpy()
     if shares:
-        res["residual_share"] = torch.cat(shares).numpy()
+        res["residual_share"] = torch.cat(shares).cpu().numpy()
     return res
 
 
@@ -121,6 +130,98 @@ def param_groups(model, cfg):
             for (part, decay), ps in groups.items() if ps]
 
 
+GRAD_NORM_LIMIT = 1e3   # pre-clip global norm; healthy fine-tuning runs sit around 0.1-10
+AUROC_FLOOR = 0.60      # validation macro AUROC after two epochs; chance is 0.5, a healthy run is > 0.85
+
+
+def check_training_health(row: dict, epoch: int, permuted: bool) -> None:
+    """Fail fast instead of spending GPU hours on a run that cannot learn (e.g. corrupted gradients).
+
+    Label-permutation sanity runs are expected to stay at chance, so only the gradient check applies to them.
+    """
+    if row["grad_norm_mean"] > GRAD_NORM_LIMIT:
+        raise FloatingPointError(f"Mean pre-clip gradient norm {row['grad_norm_mean']:.3g} in epoch {epoch} exceeds "
+                                 f"{GRAD_NORM_LIMIT:g}: gradients are corrupted or diverging.")
+    aurocs = [row[f"val_{t}"].get("macro_auroc_ovr", float("nan")) for t in ("raw", "ema")]
+    auroc = max((a for a in aurocs if a == a), default=float("nan"))  # NaN-safe max
+    if not permuted and epoch >= 2 and not auroc >= AUROC_FLOOR:
+        raise RuntimeError(f"Validation macro AUROC {auroc:.3f} after {epoch} epochs is below {AUROC_FLOOR}: "
+                           f"the model is not learning.")
+
+
+def load_data(cfg: dict, args, log: logging.Logger) -> SimpleNamespace:
+    """Protocol rows and parts, the GPU memmap loader, concept targets and train-class statistics."""
+    registry = ROOT / cfg["data"]["registry"]
+    manifest = load_manifest(registry)
+    base = PROTOCOLS[cfg["data"]["protocol"]]
+    kind = cfg["model"]["type"]
+    spec = ProtocolSpec(base.name, base.dataset, base.label_space, cfg["data"].get("holdout_source"),
+                        use_concept_train=kind in ("scope", "cbm") and cfg["data"].get("concept_train", True),
+                        label_permutation_seed=cfg["data"].get("label_permutation_seed"))
+    data = build_protocol(manifest, spec)
+    rows, parts, classes = data.rows, dict(data.parts), spec.classes
+    if args.limit:
+        rng = np.random.default_rng(0)
+        parts = {k: np.sort(rng.permutation(v)[: args.limit]) for k, v in parts.items()}
+    if not cfg["data"].get("use_pseudo", True):  # ablation: human concept labels only
+        rows = rows.drop(columns=[c for c in rows.columns if c.startswith(("p_", "pw_"))])
+    ctarget, cweight = concept_targets(rows)
+    if kind == "blackbox":
+        cweight[:] = 0
+    images, masks = open_cache(ROOT / cfg["data"]["cache"])
+    has_attr = rows.get("has_attr_masks", pd.Series(False, index=rows.index)).fillna(False).to_numpy(bool)
+    loader = MemmapLoader(images, masks, rows.cache_idx.to_numpy(), rows.y.to_numpy(), ctarget, cweight, DEVICE,
+                          has_attr=has_attr)
+    train_rows = parts["train"]
+    if "concept_train" in parts:
+        train_rows = np.concatenate([train_rows, parts["concept_train"]])
+    y_train = rows.y.to_numpy()[parts["train"]]
+    counts = torch.as_tensor(np.bincount(y_train[y_train >= 0], minlength=len(classes)), dtype=torch.float32)
+    log_prior = (counts.clamp_min(1) / counts.sum()).log().to(DEVICE)
+    weights = (counts.clamp_min(1).rsqrt() / counts.clamp_min(1).rsqrt().mean()).to(DEVICE)
+    log.info(f"protocol={spec} parts={{{', '.join(f'{k}: {len(v)}' for k, v in parts.items())}}}")
+    log.info(f"train class counts {dict(zip(classes, counts.int().tolist()))}")
+    return SimpleNamespace(rows=rows, parts=parts, classes=classes, kind=kind, loader=loader, train_rows=train_rows,
+                           ctarget=ctarget, cweight=cweight, log_prior=log_prior, weights=weights)
+
+
+def evaluate_selected(model, run_dir: Path, d: SimpleNamespace, eval_bs: int, aug_cfg: AugConfig) -> dict:
+    """Score the selected checkpoint (best.pth) on every internal part and write per-case predictions."""
+    rows, parts, classes, loader, ctarget, cweight = d.rows, d.parts, d.classes, d.loader, d.ctarget, d.cweight
+    best_state = torch.load(run_dir / "best.pth", map_location="cpu", weights_only=False)
+    model.load_state_dict(best_state["model"])
+    human = human_concept_mask(rows)
+    results = {"selected_epoch": best_state["epoch"], "selected_weights": best_state["weights"]}
+    for part, idx in parts.items():
+        if part == "concept_train" or part.startswith("ext_"):
+            continue  # external cohorts are scored frozen in Phase 5 (scripts/infer.py)
+        pred = predict(model, loader, idx, eval_bs, aug_cfg)
+        save_predictions(run_dir / f"preds_{part}.parquet", rows, idx, pred, classes)
+        results[part] = classification_metrics(pred["logits"], rows.y.to_numpy()[idx], classes)
+        if "concept_logits" in pred:
+            results[part]["concept_auroc_human"] = concept_auroc(
+                pred["concept_logits"], ctarget[idx], cweight[idx], CONCEPTS, human[idx])
+        if "residual_share" in pred:
+            results[part]["residual_share_mean"] = float(pred["residual_share"].mean())
+    write_json(run_dir / "metrics.json", results)
+    return results
+
+
+def finish_run(run_dir: Path, args, seconds: float, status: str, results: dict, best: float,
+               log: logging.Logger) -> None:
+    """Charge the attempt to the GPU ledger; for a finished run write done.json and the summary line."""
+    ledger_append(run_dir.name, args.phase, seconds, status)
+    if status == "done":
+        write_json(run_dir / "done.json", {
+            "gpu_hours_this_attempt": seconds / 3600, "telemetry": telemetry_summary(run_dir / "gpu_telemetry.csv"),
+            "best_sha256": file_sha256(run_dir / "best.pth"), "env": env_info(),
+            "test": results.get("test", {}), "val_best": best,
+            "smoke": bool(args.max_steps or args.limit),
+        })
+        log.info(f"Done in {seconds / 3600:.3f} GPU h. Test: bal-acc "
+                 f"{results.get('test', {}).get('balanced_accuracy', float('nan')):.4f}")
+
+
 def main(argv=None) -> int:
     args = parse_args(argv)
     cfg = resolve_config(args)
@@ -143,51 +244,42 @@ def main(argv=None) -> int:
     torch.backends.cudnn.allow_tf32 = True
     torch.backends.cudnn.benchmark = True
 
+    if cfg["model"]["type"] == "pipnet":  # official two-stage PIP-Net recipe, same data / evaluation / bookkeeping
+        from scripts.train_pipnet import fit_pipnet
+
+        return fit_pipnet(args, cfg, run_dir, log)
+
     # ------------------------------------------------------------------ data
-    registry = ROOT / cfg["data"]["registry"]
-    manifest = load_manifest(registry)
-    base = PROTOCOLS[cfg["data"]["protocol"]]
-    kind = cfg["model"]["type"]
-    spec = ProtocolSpec(base.name, base.dataset, base.label_space, cfg["data"].get("holdout_source"),
-                        use_concept_train=kind in ("scope", "cbm") and cfg["data"].get("concept_train", True),
-                        label_permutation_seed=cfg["data"].get("label_permutation_seed"))
-    data = build_protocol(manifest, spec)
-    rows, parts, classes = data.rows, dict(data.parts), spec.classes
-    if args.limit:
-        rng = np.random.default_rng(0)
-        parts = {k: np.sort(rng.permutation(v)[: args.limit]) for k, v in parts.items()}
-    if not cfg["data"].get("use_pseudo", True):  # ablation: human concept labels only
-        rows = rows.drop(columns=[c for c in rows.columns if c.startswith(("p_", "pw_"))])
-    ctarget, cweight = concept_targets(rows)
-    if kind == "blackbox":
-        cweight[:] = 0
-    images, masks = open_cache(ROOT / cfg["data"]["cache"])
-    loader = MemmapLoader(images, masks, rows.cache_idx.to_numpy(), rows.y.to_numpy(), ctarget, cweight, DEVICE)
-    train_rows = parts["train"]
-    if "concept_train" in parts:
-        train_rows = np.concatenate([train_rows, parts["concept_train"]])
-    has_attr = torch.as_tensor(rows.get("has_attr_masks", pd.Series(False, index=rows.index)).fillna(False)
-                               .to_numpy(bool))
-    y_train = rows.y.to_numpy()[parts["train"]]
-    counts = torch.as_tensor(np.bincount(y_train[y_train >= 0], minlength=len(classes)), dtype=torch.float32)
-    log_prior = (counts.clamp_min(1) / counts.sum()).log().to(DEVICE)
-    weights = (counts.clamp_min(1).rsqrt() / counts.clamp_min(1).rsqrt().mean()).to(DEVICE)
-    log.info(f"protocol={spec} parts={{{', '.join(f'{k}: {len(v)}' for k, v in parts.items())}}}")
-    log.info(f"train class counts {dict(zip(classes, counts.int().tolist()))}")
+    d = load_data(cfg, args, log)
+    rows, parts, classes, kind, loader, train_rows = d.rows, d.parts, d.classes, d.kind, d.loader, d.train_rows
+    ctarget, cweight, log_prior, weights = d.ctarget, d.cweight, d.log_prior, d.weights
 
     # ------------------------------------------------------------------ model
     model = build_model(cfg["model"], len(classes), len(CONCEPTS)).to(DEVICE, memory_format=torch.channels_last)
-    optim = torch.optim.AdamW(param_groups(model, cfg), betas=(0.9, 0.999), fused=True)
+    use_graph = bool(rt.get("cuda_graph", True))
+    groups = param_groups(model, cfg)
+    base_lrs = [float(g["lr"]) for g in groups]
+    for g in groups:  # device-tensor learning rates: set between graph replays without recapturing
+        g["lr"] = torch.tensor(float(g["lr"]), device=DEVICE)
+    optim = torch.optim.AdamW(groups, betas=(0.9, 0.999), fused=True, capturable=True)
     bs, epochs = int(o["batch_size"]), int(o["epochs"])
+    eval_bs = int(rt.get("eval_batch", bs))
     steps_per_epoch = len(train_rows) // bs
     if args.max_steps:
         steps_per_epoch = min(steps_per_epoch, args.max_steps)
     total, warm = epochs * steps_per_epoch, int(o.get("warmup_epochs", 1) * steps_per_epoch)
-    sched = torch.optim.lr_scheduler.LambdaLR(optim, lambda s: (s + 1) / max(1, warm) if s < warm else
-                                              0.01 + 0.99 * 0.5 * (1 + math.cos(math.pi * (s - warm) / max(1, total - warm))))
+
+    def lr_factor(s: int) -> float:  # linear warm-up, then cosine to 1% (step s = optimizer steps completed)
+        return (s + 1) / max(1, warm) if s < warm else \
+            0.01 + 0.99 * 0.5 * (1 + math.cos(math.pi * (s - warm) / max(1, total - warm)))
+
+    def set_lr(s: int) -> None:
+        for g, base_lr in zip(optim.param_groups, base_lrs):
+            g["lr"].fill_(base_lr * lr_factor(s))
     ema = EMA(model, o.get("ema_decay", 0.999))  # copy before compiling: the shadow must not share forward
     if rt.get("compile", True):
-        model.backbone.forward = torch.compile(model.backbone.forward)
+        compile_model(model)  # per-block graphs, fixed shapes (whole-backbone graphs corrupt gradients)
+        compile_model(ema.shadow)  # eval graphs are shared with the model (parameters are graph inputs)
     aug_cfg = AugConfig(**cfg.get("aug", {}))
     loss_cfg = LossConfig(**cfg.get("loss", {}))
     shortcut = cfg.get("shortcut")  # Phase 4: {kind: ink, class: mel, prob: 1.0}
@@ -199,13 +291,59 @@ def main(argv=None) -> int:
         model.load_state_dict(state["model"])
         ema.shadow.load_state_dict(state["ema"])
         optim.load_state_dict(state["optim"])
-        sched.load_state_dict(state["sched"])
+        for g in optim.param_groups:  # checkpoints from the pre-graph trainer stored float lr / capturable=False
+            g["capturable"] = True
+            if not torch.is_tensor(g["lr"]):
+                g["lr"] = torch.tensor(float(g["lr"]), device=DEVICE)
+        for st in optim.state.values():
+            if torch.is_tensor(st.get("step")):
+                st["step"] = st["step"].to(DEVICE, torch.float32)
         start_epoch, best, history, step = state["epoch"] + 1, state["best"], state["history"], state["step"]
+        ema.num_updates.fill_(step)  # the schedule is a function of ``step``; nothing else to restore
+        if (run_dir / "best.pth").exists():  # best.pth may be newer than last.pth (checkpoints are time-throttled)
+            saved = torch.load(run_dir / "best.pth", map_location="cpu", weights_only=False)
+            best = max(best, float(saved["val"]["balanced_accuracy"]))
         torch.set_rng_state(state["rng_cpu"])
         log.info(f"Resumed from epoch {state['epoch']} (best val balanced accuracy {best:.4f}).")
 
+    # ------------------------------------------------------------------ one training step (CUDA-graph capturable)
+    acc = {"_gsum": torch.zeros((), device=DEVICE), "_gmax": torch.zeros((), device=DEVICE)}
+
+    def train_step(x, mbits, art, y, concepts, concept_w, has_attr):
+        optim.zero_grad(set_to_none=True)  # inside a capture: gradients are allocated in the graph pool
+        with torch.autocast("cuda", dtype=torch.bfloat16, cache_enabled=False):
+            out = model.forward_all(x)
+        terms = {"cls": class_loss(out.logits, y, loss_cfg, log_prior, weights)}
+        if kind in ("scope", "cbm"):
+            terms["concept"] = loss_cfg.concept * concept_loss(out.concept_logits, concepts, concept_w)
+        if kind == "scope":
+            if loss_cfg.concept_pixel > 0:
+                terms["pixel"] = loss_cfg.concept_pixel * pixel_concept_loss(out.concept_maps, mbits, has_attr)
+            reg = scope_regularisers(model, out, y, mbits, art, loss_cfg)
+            for name, w in (("align", loss_cfg.align), ("artifact", loss_cfg.artifact),
+                            ("sparsity", loss_cfg.sparsity), ("residual_l1", loss_cfg.residual_l1)):
+                if name in reg and w > 0:
+                    terms[name] = w * reg[name]
+        loss = sum(terms.values())
+        loss.backward()
+        gnorm = torch.nn.utils.clip_grad_norm_(model.parameters(), o.get("grad_clip", 1.0)).detach()
+        acc["_gsum"].add_(gnorm)  # pre-clip global norm
+        torch.maximum(acc["_gmax"], gnorm, out=acc["_gmax"])
+        optim.step()
+        ema.update(model)
+        for k, v in terms.items():  # in-place device accumulators: no host sync, stable addresses for the graph
+            if k not in acc:
+                acc[k] = torch.zeros((), device=DEVICE)
+            acc[k].add_(v.detach().float())
+        return loss.detach(), gnorm
+
+    step_fn = CapturedStep(train_step, warmup=3, enabled=use_graph)
+    log.info(f"cuda_graph={use_graph} eval_batch={eval_bs}")
+
+    checkpoint_every = 60.0 * float(rt.get("checkpoint_minutes", 10))  # last.pth is ~1.4 GB: time-throttled
+    last_saved = Stopwatch()
     clock = Stopwatch()
-    status = "interrupted"
+    status, results = "interrupted", {}
     tel = Telemetry(run_dir / "gpu_telemetry.csv")
     try:
         with tel:
@@ -213,7 +351,8 @@ def main(argv=None) -> int:
                 model.train()
                 gen = torch.Generator(DEVICE).manual_seed(seed * 1000 + epoch)
                 order = np.random.default_rng(seed * 1000 + epoch).permutation(train_rows)
-                sums: dict[str, float] = {}
+                for v in acc.values():
+                    v.zero_()  # in place: the captured graph keeps writing to these tensors
                 torch.cuda.synchronize()
                 t0, seen = Stopwatch(), 0
                 for i, batch in enumerate(loader.iterate(order, bs, drop_last=True)):
@@ -224,50 +363,34 @@ def main(argv=None) -> int:
                         target_c = classes.index(shortcut["class"])
                         hit = (batch.y == target_c) & (torch.rand(len(batch.y), generator=gen, device=DEVICE)
                                                        < shortcut.get("prob", 1.0))
-                        kinds = [shortcut["kind"] if h else None for h in hit.tolist()]
+                        kinds = torch.where(hit, ARTIFACTS.index(shortcut["kind"]), -1)  # device codes, no sync
                     x, mbits, art = prepare(batch.images, batch.masks, True, aug_cfg, gen, artifact_kinds=kinds)
-                    with torch.autocast("cuda", dtype=torch.bfloat16):
-                        out = model.forward_all(x)
-                    terms = {"cls": class_loss(out.logits, batch.y, loss_cfg, log_prior, weights)}
-                    if kind in ("scope", "cbm"):
-                        terms["concept"] = loss_cfg.concept * concept_loss(out.concept_logits, batch.concepts, batch.concept_w)
-                    if kind == "scope":
-                        if loss_cfg.concept_pixel > 0:
-                            ha = has_attr[torch.as_tensor(batch.rows)].to(DEVICE)
-                            terms["pixel"] = loss_cfg.concept_pixel * pixel_concept_loss(out.concept_maps, mbits, ha)
-                        reg = scope_regularisers(model, out, batch.y, mbits, art if not shortcut else torch.zeros_like(art), loss_cfg)
-                        for name, w in (("align", loss_cfg.align), ("artifact", loss_cfg.artifact),
-                                        ("sparsity", loss_cfg.sparsity), ("residual_l1", loss_cfg.residual_l1)):
-                            if name in reg and w > 0:
-                                terms[name] = w * reg[name]
-                    loss = sum(terms.values())
-                    if not torch.isfinite(loss):
-                        raise FloatingPointError(f"Non-finite loss at epoch {epoch} step {i}: "
-                                                 f"{ {k: float(v) for k, v in terms.items()} }")
-                    optim.zero_grad(set_to_none=True)
-                    loss.backward()
-                    torch.nn.utils.clip_grad_norm_(model.parameters(), o.get("grad_clip", 1.0))
-                    optim.step()
-                    sched.step()
+                    if shortcut:
+                        art = torch.zeros_like(art)  # planted-shortcut runs: no artifact-invariance target
+                    set_lr(step)
+                    loss, gnorm = step_fn(x, mbits, art, batch.y, batch.concepts, batch.concept_w, batch.has_attr)
                     step += 1
-                    ema.update(model, step)
                     seen += len(batch.y)
-                    for k, v in terms.items():
-                        sums[k] = sums.get(k, 0.0) + float(v.detach())
-                    if (i + 1) % 50 == 0:
-                        torch.cuda.synchronize()
+                    if (i + 1) % 50 == 0:  # the only host sync: finite check + progress line
+                        if not torch.isfinite(loss):
+                            raise FloatingPointError(f"Non-finite loss at epoch {epoch} step {i}: "
+                                                     f"{ {k: float(v) for k, v in acc.items()} }")
                         log.info(f"epoch {epoch} step {i + 1}/{steps_per_epoch} loss {float(loss):.4f} "
-                                 f"{seen / t0.seconds():.1f} img/s")
+                                 f"grad-norm {float(gnorm):.3g} {seen / t0.seconds():.1f} img/s")
                 torch.cuda.synchronize()
                 train_s = t0.seconds()
                 n_steps = max(1, min(i + 1, steps_per_epoch))
                 row = {"epoch": epoch, "train_seconds": train_s, "img_per_s": seen / max(train_s, 1e-6),
-                       "loss_terms": {k: v / n_steps for k, v in sums.items()},
-                       "lr_backbone": optim.param_groups[0]["lr"],
+                       "loss_terms": {k: float(v) / n_steps for k, v in acc.items() if not k.startswith("_")},
+                       "lr_backbone": float(optim.param_groups[0]["lr"]),
+                       "grad_norm_mean": float(acc["_gsum"]) / n_steps, "grad_norm_max": float(acc["_gmax"]),
+                       "cuda_graph": step_fn.captured,
                        "peak_mem_mib": torch.cuda.max_memory_reserved() / 2**20}
+                t_eval = Stopwatch()
                 for tag, net in (("raw", model), ("ema", ema.shadow)):
-                    pred = predict(net, loader, parts["val"], 2 * bs, aug_cfg)
+                    pred = predict(net, loader, parts["val"], eval_bs, aug_cfg)
                     row[f"val_{tag}"] = classification_metrics(pred["logits"], rows.y.to_numpy()[parts["val"]], classes)
+                row["eval_seconds"] = t_eval.seconds()
                 chosen = max(("raw", "ema"), key=lambda t: np.nan_to_num(row[f"val_{t}"]["balanced_accuracy"], nan=-1))
                 score = row[f"val_{chosen}"]["balanced_accuracy"]
                 row["selected_candidate"] = chosen
@@ -278,33 +401,22 @@ def main(argv=None) -> int:
                     atomic_torch_save({"model": src.state_dict(), "epoch": epoch, "weights": chosen,
                                        "val": row[f"val_{chosen}"], "classes": classes, "concepts": CONCEPTS,
                                        "config": cfg}, run_dir / "best.pth")
-                atomic_torch_save({"model": model.state_dict(), "ema": ema.shadow.state_dict(),
-                                   "optim": optim.state_dict(), "sched": sched.state_dict(), "epoch": epoch,
-                                   "best": best, "history": history, "step": step,
-                                   "rng_cpu": torch.get_rng_state()}, last)
+                if epoch == epochs or last_saved.seconds() >= checkpoint_every:
+                    t_save = Stopwatch()
+                    atomic_torch_save({"model": model.state_dict(), "ema": ema.shadow.state_dict(),
+                                       "optim": optim.state_dict(), "sched": None, "epoch": epoch,
+                                       "best": best, "history": history, "step": step,
+                                       "rng_cpu": torch.get_rng_state()}, last)
+                    row["save_seconds"], last_saved = t_save.seconds(), Stopwatch()
                 write_json(run_dir / "history.json", history)
-                log.info(f"epoch {epoch}/{epochs} | {row['img_per_s']:.1f} img/s | val bal-acc raw "
+                log.info(f"epoch {epoch}/{epochs} | {row['img_per_s']:.1f} img/s | eval {row['eval_seconds']:.0f}s | val bal-acc raw "
                          f"{row['val_raw']['balanced_accuracy']:.4f} ema {row['val_ema']['balanced_accuracy']:.4f} "
                          f"| best {best:.4f} | mem {row['peak_mem_mib']:.0f} MiB")
                 torch.cuda.reset_peak_memory_stats()
+                check_training_health(row, epoch, permuted=cfg["data"].get("label_permutation_seed") is not None)
 
             # -------------------------------------------------------------- final evaluation
-            best_state = torch.load(run_dir / "best.pth", map_location="cpu", weights_only=False)
-            model.load_state_dict(best_state["model"])
-            human = human_concept_mask(rows)
-            results = {"selected_epoch": best_state["epoch"], "selected_weights": best_state["weights"]}
-            for part, idx in parts.items():
-                if part == "concept_train" or part.startswith("ext_"):
-                    continue  # external cohorts are scored frozen in Phase 5 (scripts/infer.py)
-                pred = predict(model, loader, idx, 2 * bs, aug_cfg)
-                save_predictions(run_dir / f"preds_{part}.parquet", rows, idx, pred, classes)
-                results[part] = classification_metrics(pred["logits"], rows.y.to_numpy()[idx], classes)
-                if "concept_logits" in pred:
-                    results[part]["concept_auroc_human"] = concept_auroc(
-                        pred["concept_logits"], ctarget[idx], cweight[idx], CONCEPTS, human[idx])
-                if "residual_share" in pred:
-                    results[part]["residual_share_mean"] = float(pred["residual_share"].mean())
-            write_json(run_dir / "metrics.json", results)
+            results = evaluate_selected(model, run_dir, d, eval_bs, aug_cfg)
         status = "done"
     except KeyboardInterrupt:
         log.info("Interrupted; rerun the same command to resume from the last completed epoch.")
@@ -314,17 +426,7 @@ def main(argv=None) -> int:
         log.exception("Training failed")
         raise
     finally:
-        seconds = clock.seconds()
-        ledger_append(run_dir.name, args.phase, seconds, status)
-        if status == "done":
-            write_json(run_dir / "done.json", {
-                "gpu_hours_this_attempt": seconds / 3600, "telemetry": telemetry_summary(run_dir / "gpu_telemetry.csv"),
-                "best_sha256": file_sha256(run_dir / "best.pth"), "env": env_info(),
-                "test": results.get("test", {}), "val_best": best,
-                "smoke": bool(args.max_steps or args.limit),
-            })
-            log.info(f"Done in {seconds / 3600:.3f} GPU h. Test: bal-acc "
-                     f"{results.get('test', {}).get('balanced_accuracy', float('nan')):.4f}")
+        finish_run(run_dir, args, clock.seconds(), status, results, best, log)
     return 0
 
 
