@@ -13,8 +13,8 @@ model:
   dropout: 0.2
 optim:
   epochs: 20
-  batch_size: 24           # measured on the RTX 5070 at 224 px (Swin V2-B)
-  lr_backbone: 3.0e-5      # HPO
+  batch_size: 48           # measured on the RTX 5070: 268 img/s compiled, 9.3 GiB peak (Swin V2-B, 224 px)
+  lr_backbone: 5.0e-5      # HPO {2.5e-5, 5e-5, 1e-4} (sqrt-scaled from 3e-5 at batch 24)
   lr_head: 3.0e-4
   weight_decay: 0.05
   warmup_epochs: 1

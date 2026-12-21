@@ -2,14 +2,17 @@
 title: 'Setup and data: registry, cache, leakage audit, CSM-v2 priors (CPU only)'
 budget_hours: 0
 jobs:
-- name: prepare-data
+- name: prepare-data-ham
   kind: script
   cmd:
   - python
   - -m
   - scripts.prepare_data
+  - --allow-missing
+  - --skip
+  - isic2019
   est_hours: 0
-- name: prior-masks
+- name: prior-masks-ham
   kind: script
   cmd:
   - python

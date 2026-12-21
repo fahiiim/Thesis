@@ -120,6 +120,79 @@ jobs:
   - --kappa-json
   - '{run:phase2/scope-swin-ham-s1}/xai/gate_swin_tcam.yaml'
   est_hours: 1.7
+- name: xai-bcos-vit-ham-s1
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.run_xai_suite
+  - --run-dir
+  - '{run:phase2/bcos-vit-ham-s1}'
+  - --sets
+  - test
+  - ext_ph2
+  - ext_derm7pt
+  - ext_isic2019_bcn
+  - ext_isic2019_msk
+  - ext_bcn20000
+  - ext_pad_ufes20
+  - ext_ddi
+  - --per-set
+  - '600'
+  - --methods
+  - integrated_gradients
+  - center_gaussian
+  - --expensive
+  est_hours: 0.5
+- name: xai-pipnet-convnext-ham-s1
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.run_xai_suite
+  - --run-dir
+  - '{run:phase2/pipnet-convnext-ham-s1}'
+  - --sets
+  - test
+  - ext_ph2
+  - ext_derm7pt
+  - ext_isic2019_bcn
+  - ext_isic2019_msk
+  - ext_bcn20000
+  - ext_pad_ufes20
+  - ext_ddi
+  - --per-set
+  - '600'
+  - --methods
+  - integrated_gradients
+  - center_gaussian
+  - --expensive
+  est_hours: 0.5
+- name: xai-cbm-swin-ham-s1
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.run_xai_suite
+  - --run-dir
+  - '{run:phase2/cbm-swin-ham-s1}'
+  - --sets
+  - test
+  - ext_ph2
+  - ext_derm7pt
+  - ext_isic2019_bcn
+  - ext_isic2019_msk
+  - ext_bcn20000
+  - ext_pad_ufes20
+  - ext_ddi
+  - --per-set
+  - '600'
+  - --methods
+  - gradcam_post
+  - integrated_gradients
+  - center_gaussian
+  - --expensive
+  est_hours: 0.5
 - name: xai-bb-swin-ham-s2
   kind: script
   cmd:

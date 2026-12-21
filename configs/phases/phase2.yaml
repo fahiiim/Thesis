@@ -79,15 +79,30 @@ jobs:
   set:
     runtime.seed: 3
     data.protocol: ham
-- name: bcos-vitb-ham-s1
-  kind: pending
-  note: adapter for official B-cos v2 ViT weights (to implement before this phase)
+- name: bcos-vit-ham-s1
+  kind: train
+  config: configs/models/bcos_vit.yaml
   est_hours: 0.39
+  set:
+    runtime.seed: 1
+    data.protocol: ham
 - name: pipnet-convnext-ham-s1
-  kind: pending
-  note: adapter for official PIP-Net code (to implement before this phase)
+  kind: train
+  config: configs/models/pipnet_convnext.yaml
   est_hours: 0.51
+  set:
+    runtime.seed: 1
+    data.protocol: ham
 - name: posthoc-cbm-swin-ham
-  kind: pending
-  note: post-hoc CBM on cached black-box features (CPU, after the matrix)
-  est_hours: 0
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.posthoc_cbm
+  - --phase
+  - '{phase}'
+  - --blackbox-run
+  - '{run:{phase}/bb-swin-ham-s1}'
+  - --out
+  - '{runs}/{phase}/posthoc-cbm-swin-ham'
+  est_hours: 0.02

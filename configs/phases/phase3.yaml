@@ -2,6 +2,28 @@
 title: ISIC 2019 training matrix and leave-one-source-out
 budget_hours: 12.5
 jobs:
+- name: prepare-data-full
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.prepare_data
+  - --allow-missing
+  est_hours: 0
+- name: prior-masks-full
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.build_prior_masks
+  est_hours: 0
+- name: monet-pseudolabels-full
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.pseudolabel_monet
+  est_hours: 0.3
 - name: bb-swin-isic19-s1
   kind: train
   config: configs/models/blackbox_swin.yaml
@@ -65,14 +87,20 @@ jobs:
   set:
     runtime.seed: 1
     data.protocol: isic19
-- name: bcos-vitb-isic19-s1
-  kind: pending
-  note: adapter for official B-cos v2 ViT weights (to implement before this phase)
+- name: bcos-vit-isic19-s1
+  kind: train
+  config: configs/models/bcos_vit.yaml
   est_hours: 0.9099999999999999
+  set:
+    runtime.seed: 1
+    data.protocol: isic19
 - name: pipnet-convnext-isic19-s1
-  kind: pending
-  note: adapter for official PIP-Net code (to implement before this phase)
+  kind: train
+  config: configs/models/pipnet_convnext.yaml
   est_hours: 1.19
+  set:
+    runtime.seed: 1
+    data.protocol: isic19
 - name: bb-swin-isic19-loso-ham
   kind: train
   config: configs/models/blackbox_swin.yaml
@@ -115,3 +143,16 @@ jobs:
   set:
     data.protocol: isic19
     data.holdout_source: msk
+- name: posthoc-cbm-swin-isic19
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.posthoc_cbm
+  - --phase
+  - '{phase}'
+  - --blackbox-run
+  - '{run:{phase}/bb-swin-isic19-s1}'
+  - --out
+  - '{runs}/{phase}/posthoc-cbm-swin-isic19'
+  est_hours: 0.02

@@ -101,6 +101,24 @@ jobs:
   - --run-dir
   - '{run:phase2/cbm-swin-ham-s3}'
   est_hours: 0.04
+- name: infer-bcos-vit-ham-s1
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.infer
+  - --run-dir
+  - '{run:phase2/bcos-vit-ham-s1}'
+  est_hours: 0.04
+- name: infer-pipnet-convnext-ham-s1
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.infer
+  - --run-dir
+  - '{run:phase2/pipnet-convnext-ham-s1}'
+  est_hours: 0.04
 - name: infer-bb-swin-isic19-s1
   kind: script
   cmd:
@@ -181,6 +199,24 @@ jobs:
   - scripts.infer
   - --run-dir
   - '{run:phase3/cbm-swin-isic19-s1}'
+  est_hours: 0.04
+- name: infer-bcos-vit-isic19-s1
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.infer
+  - --run-dir
+  - '{run:phase3/bcos-vit-isic19-s1}'
+  est_hours: 0.04
+- name: infer-pipnet-convnext-isic19-s1
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.infer
+  - --run-dir
+  - '{run:phase3/pipnet-convnext-isic19-s1}'
   est_hours: 0.04
 - name: infer-bb-swin-isic19-loso-ham
   kind: script

@@ -15,11 +15,13 @@ def pending(name, why, est):
 
 phases = {}
 phases["phase0"] = {"title": "Setup and data: registry, cache, leakage audit, CSM-v2 priors (CPU only)", "budget_hours": 0, "jobs": [
-    script("prepare-data", ["python", "-m", "scripts.prepare_data"], 0),
-    script("prior-masks", ["python", "-m", "scripts.build_prior_masks"], 0),
+    # HAM10000 first (ISIC 2019 is still downloading); the full build runs at the start of Phase 3.
+    # Splits and cache indices are stable when datasets are added (tiered splits, append-only cache).
+    script("prepare-data-ham", ["python", "-m", "scripts.prepare_data", "--allow-missing", "--skip", "isic2019"], 0),
+    script("prior-masks-ham", ["python", "-m", "scripts.build_prior_masks"], 0),
 ]}
 smoke = ["--max-steps", "120", "--limit", "4000"]
-phases["phase1"] = {"title": "Tests, smoke runs, throughput, MONET pseudo-labels, short HPO", "budget_hours": 4, "jobs": [
+phases["phase1"] = {"title": "Tests, smoke runs, throughput, MONET pseudo-labels, HPO at full 20-epoch length", "budget_hours": 4, "jobs": [
     script("unit-tests", ["python", "-m", "pytest", "-q", "tests"], 0),
     script("monet-pseudolabels", ["python", "-m", "scripts.pseudolabel_monet"], 0.5),
     train("smoke-bb-swin", "blackbox_swin.yaml", 0.05, {"optim.epochs": 1}, smoke),
@@ -27,13 +29,28 @@ phases["phase1"] = {"title": "Tests, smoke runs, throughput, MONET pseudo-labels
     train("smoke-bb-convnext", "blackbox_convnext.yaml", 0.05, {"optim.epochs": 1}, smoke),
     train("smoke-scope-convnext", "scope_convnext.yaml", 0.05, {"optim.epochs": 1}, smoke),
     train("smoke-cbm-swin", "cbm_swin.yaml", 0.05, {"optim.epochs": 1}, smoke),
-] + [train(f"hpo-bb-swin-lr{lr}", "blackbox_swin.yaml", 0.17, {"optim.epochs": 10, "optim.lr_backbone": lr})
-     for lr in (1.5e-5, 3.0e-5, 6.0e-5)]
-  + [train(f"hpo-scope-swin-{tag}", "scope_swin.yaml", 0.22, {"optim.epochs": 10, **s}) for tag, s in [
+    train("smoke-bcos-vit", "bcos_vit.yaml", 0.05, {"optim.epochs": 1}, smoke),
+    train("smoke-pipnet-convnext", "pipnet_convnext.yaml", 0.05,
+          {"optim.epochs": 3, "pipnet.pretrain_epochs": 1, "pipnet.finetune_epochs": 1, "pipnet.freeze_epochs": 2},
+          ["--max-steps", "40", "--limit", "4000"]),
+] + [train(f"hpo-bb-swin-lr{lr}", "blackbox_swin.yaml", 0.17, {"optim.lr_backbone": lr})
+     for lr in (2.5e-5, 5.0e-5, 1.0e-4)]
+  + [train(f"hpo-scope-swin-{tag}", "scope_swin.yaml", 0.2, dict(s)) for tag, s in [
       ("default", {}), ("align0.2", {"loss.align": 0.2}), ("align0.05", {"loss.align": 0.05}),
       ("concept1.0", {"loss.concept": 1.0}), ("res16", {"model.residual": 16})]]
-  + [train(f"hpo-bb-convnext-lr{lr}", "blackbox_convnext.yaml", 0.15, {"optim.epochs": 10, "optim.lr_backbone": lr})
-     for lr in (3.0e-5, 8.0e-5)]}
+  + [train(f"hpo-bb-convnext-lr{lr}", "blackbox_convnext.yaml", 0.15, {"optim.lr_backbone": lr})
+     for lr in (2.5e-5, 5.0e-5, 1.0e-4)]
+  # B-cos baseline gets the same 3-point learning-rate search as the black boxes (head lr = 10x backbone)
+  + [train(f"hpo-bcos-vit-lr{lr}", "bcos_vit.yaml", 0.3, {"optim.lr_backbone": lr, "optim.lr_head": lr * 10})
+     for lr in (5.0e-5, 1.0e-4, 2.0e-4)]
+  # PIP-Net: the two backbone learning rates of the official configurations (CUB/CARS 5e-4, PETS 1e-4)
+  + [train(f"hpo-pipnet-convnext-lr{lr}", "pipnet_convnext.yaml", 0.4, {"optim.lr_net": lr, "optim.lr_block": lr})
+     for lr in (1.0e-4, 5.0e-4)]}
+
+def pcbm(protocol):  # post-hoc CBM on the seed-1 Swin black box: one embedding pass on the GPU, then CPU
+    return script(f"posthoc-cbm-swin-{protocol}", ["python", "-m", "scripts.posthoc_cbm", "--phase", "{phase}",
+                  "--blackbox-run", f"{{run:{{phase}}/bb-swin-{protocol}-s1}}",
+                  "--out", f"{{runs}}/{{phase}}/posthoc-cbm-swin-{protocol}"], 0.02)
 
 def matrix(protocol, est):
     jobs = []
@@ -46,16 +63,20 @@ def matrix(protocol, est):
     cbm_seeds = (1, 2, 3) if protocol == "ham" else (1,)
     for s in cbm_seeds:
         jobs.append(train(f"cbm-swin-{tag}-s{s}", "cbm_swin.yaml", est["bb"] * 1.1, {"runtime.seed": s, "data.protocol": protocol}))
-    jobs.append(pending(f"bcos-vitb-{tag}-s1", "adapter for official B-cos v2 ViT weights (to implement before this phase)", est["bb"] * 1.3))
-    jobs.append(pending(f"pipnet-convnext-{tag}-s1", "adapter for official PIP-Net code (to implement before this phase)", est["bb"] * 1.7))
+    jobs.append(train(f"bcos-vit-{tag}-s1", "bcos_vit.yaml", est["bb"] * 1.3, {"runtime.seed": 1, "data.protocol": protocol}))
+    jobs.append(train(f"pipnet-convnext-{tag}-s1", "pipnet_convnext.yaml", est["bb"] * 1.7, {"runtime.seed": 1, "data.protocol": protocol}))
     return jobs
 
 phases["phase2"] = {"title": "HAM10000 training matrix", "budget_hours": 6.5, "jobs": matrix("ham", {"bb": 0.3, "scope": 0.4})
-    + [pending("posthoc-cbm-swin-ham", "post-hoc CBM on cached black-box features (CPU, after the matrix)", 0)]}
+    + [pcbm("ham")]}
 p3 = matrix("isic19", {"bb": 0.7, "scope": 0.9})
 for src in ("ham", "bcn", "msk"):
     p3.append(train(f"bb-swin-isic19-loso-{src}", "blackbox_swin.yaml", 0.5, {"data.protocol": "isic19", "data.holdout_source": src}))
     p3.append(train(f"scope-swin-isic19-loso-{src}", "scope_swin.yaml", 0.65, {"data.protocol": "isic19", "data.holdout_source": src}))
+p3.append(pcbm("isic19"))
+p3 = [script("prepare-data-full", ["python", "-m", "scripts.prepare_data", "--allow-missing"], 0),
+      script("prior-masks-full", ["python", "-m", "scripts.build_prior_masks"], 0),
+      script("monet-pseudolabels-full", ["python", "-m", "scripts.pseudolabel_monet"], 0.3)] + p3
 phases["phase3"] = {"title": "ISIC 2019 training matrix and leave-one-source-out", "budget_hours": 12.5, "jobs": p3}
 p4 = [train(f"abl-scope-swin-ham-{tag}", "scope_swin.yaml", 0.4, s) for tag, s in [
     ("no-residual", {"model.residual": 0}), ("no-align", {"loss.align": 0.0}),
@@ -84,6 +105,12 @@ for r, est in (("bb-swin-ham-s1", 2.6), ("scope-swin-ham-s1", 2.8), ("bb-convnex
     p6.append(script(f"xai-{r}", ["python", "-m", "scripts.run_xai_suite", "--run-dir", f"{{run:phase2/{r}}}",
                                   "--sets", *ext, "--per-set", "600", "--expensive-n", "150",
                                   "--kappa-json", f"{{run:phase2/{r.replace('convnext', 'swin')}}}/xai/gate_swin_tcam.yaml"], est))
+# interpretable baselines: their own explanation (added automatically) plus IG and the centre-Gaussian control
+for r, methods, est in (("bcos-vit-ham-s1", ["integrated_gradients", "center_gaussian"], 0.5),
+                        ("pipnet-convnext-ham-s1", ["integrated_gradients", "center_gaussian"], 0.5),
+                        ("cbm-swin-ham-s1", ["gradcam_post", "integrated_gradients", "center_gaussian"], 0.5)):
+    p6.append(script(f"xai-{r}", ["python", "-m", "scripts.run_xai_suite", "--run-dir", f"{{run:phase2/{r}}}",
+                                  "--sets", *ext, "--per-set", "600", "--methods", *methods, "--expensive"], est))
 for r in ("bb-swin-ham-s2", "bb-swin-ham-s3", "scope-swin-ham-s2", "scope-swin-ham-s3"):
     p6.append(script(f"xai-{r}", ["python", "-m", "scripts.run_xai_suite", "--run-dir", f"{{run:phase2/{r}}}",
                                   "--sets", "test", "--per-set", "600", "--expensive", "--kappa-json",

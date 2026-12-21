@@ -1,3 +1,3 @@
 inherit: base.yaml
 model: {type: blackbox, backbone: convnext_b}
-optim: {batch_size: 32, lr_backbone: 5.0e-5}
+# batch 48 like Swin (measured 315 img/s, 6.8 GiB; batch 64 is not faster); lr tuned in Phase 1
