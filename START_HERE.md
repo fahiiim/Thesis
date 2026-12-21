@@ -37,12 +37,12 @@ python -m scripts.phase status          # what is done, pending, and GPU hours l
 | Phase | Command | GPU h | What to check in the report |
 |---|---|---|---|
 | 0 | `phase run phase0` | 0 | Audit PASS: official counts, no decode errors, one split per group, no shared ids across splits |
-| 1 | `phase run phase1` | ~3 | Tests pass; ≥ 140 img/s at ≥ 90% utilisation; MONET AUROCs; HPO validation table. Then freeze `PREREGISTRATION.md` |
-| 2 | `phase run phase2` | ~4.7 (+2 for B-cos/PIP-Net) | Stable curves; SCOPE within 1.5 pts of its black-box twin on validation; concept AUROC |
-| 3 | `phase run phase3` | ~12.7 | Per-source and leave-one-source-out metrics; no diverged runs |
+| 1 | `phase run phase1` | ~4.5 | Tests pass; ≥ 140 img/s at ≥ 90% utilisation; MONET AUROCs; HPO validation table (black boxes, SCOPE, B-cos, PIP-Net). Then freeze `PREREGISTRATION.md` |
+| 2 | `phase run phase2` | ~4.7 | Stable curves; SCOPE within 1.5 pts of its black-box twin on validation; concept AUROC; B-cos, PIP-Net and post-hoc CBM baselines |
+| 3 | `phase run phase3` | ~13 | Per-source and leave-one-source-out metrics; no diverged runs |
 | 4 | `phase run phase4` | ~4.6 | All ablations finished; shortcut models flip ≥ 90% |
-| 5 | `phase run phase5` | ~1 | Frozen external predictions for every model; excluded labels logged |
-| 6 | `phase run phase6` | ~12.8 | No missing image × method cells; sanity checks; endpoints E1–E4 |
+| 5 | `phase run phase5` | ~1.2 | Frozen external predictions for every model; excluded labels logged |
+| 6 | `phase run phase6` | ~14.3 | No missing image × method cells; sanity checks; endpoints E1–E4 |
 | 7 | statistics and paper (CPU) | 0 | Every table regenerates from the run directories |
 
 Useful options: `--only <job> ...`, `--dry-run`, `--keep-going`. The runner refuses to start when the
@@ -50,8 +50,13 @@ estimated hours exceed what remains of the 60-hour budget (`runs/ledger.csv`).
 
 ## Still to implement before the phase that needs it
 
-- Phase 2: adapters for B-cos v2 ViT and PIP-Net (jobs marked `not-implemented` are skipped),
-  and the post-hoc CBM script.
+Interpretable baselines are in place:
+- B-cos v2 ViT: `src/models/bcos_vit.py`.
+- PIP-Net: `src/models/pipnet.py` and `scripts/train_pipnet.py`.
+- Post-hoc CBM: `scripts/posthoc_cbm.py`.
+
+Their recipes and deviations are in `PREREGISTRATION.md`.
+
 - Phase 6: AttnLRP neural map for EG-HAF v3 (needs Swin V2 support in `lxt` to be verified).
 - Phase 7: `scripts/make_paper_tables.py` (bootstrap, Holm, critical-difference plots).
 

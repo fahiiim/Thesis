@@ -49,3 +49,59 @@ fraction of certified maps), and the change in AM-IoU vs. its neural input at SR
 ## Deviations
 
 Record every deviation from this document here with its date and reason.
+
+- **2026-12-20 — Data source of expert concept masks.** The ISIC 2018 Task 1/2 masks (2,594 images) are
+  keyed to ISIC archive images ISIC_0000000–ISIC_0016072, not to HAM10000; 2,593 of them are part of the
+  ISIC 2019 training set. For the HAM10000 protocol, SCOPE/CBM concept supervision therefore uses those
+  attribute-labelled images *only where ISIC 2019's split puts them in train*, as concept-only rows (class
+  label masked), and their lesion groups are removed from the HAM protocol's external ISIC 2019 sets for
+  every model (black-box included), so all models are scored on identical external images.
+- **2026-12-20 — Order of work.** ISIC 2019 downloads at ~0.45 MiB/s from this network (~5 h). Black-box
+  tuning and black-box Phase 2 runs (which need no concept labels) run first; SCOPE/CBM tuning runs once
+  ISIC 2019 is registered. Black-box hyperparameters are frozen before any black-box Phase 2 run and SCOPE
+  hyperparameters before any SCOPE Phase 2 run; the endpoints, margins and analysis above do not change.
+- **2026-12-20 — Splits are tiered by dataset** (HAM10000 groups first, then ISIC 2019-only groups), each
+  stratified by its own rows, so the HAM10000 split is identical whether or not ISIC 2019 is registered.
+  `prepare_data` compares every rebuild with the previous assignment and fails the audit on any change.
+- **2026-12-20 — Batch size 48** (measured: Swin V2-B 268 img/s, ConvNeXt-B 315 img/s, both GPU-bound at
+  89–100% utilisation); backbone learning-rate grid rescaled to {2.5e-5, 5e-5, 1e-4}. Hyperparameter search
+  uses the full 20-epoch schedule instead of 10 epochs (same GPU cost at the measured throughput).
+- **2026-12-20 — Compiled-training defect (no results affected).** Whole-backbone `torch.compile` (torch 2.11)
+  returned corrupted train-mode gradients for Swin V2-B, so the first tuning runs could not learn. They are
+  archived in `runs/invalid/` (with their GPU hours kept in the ledger) and rerun with per-block compilation,
+  which matches eager gradients; every run now aborts if its gradient norm explodes or validation AUROC stays
+  below 0.60 after two epochs (label-permutation sanity runs excepted).
+- **2026-12-21 — CUDA-graph training step (no results affected).** The CPU of this machine is thermally
+  limited, so per-block compiled training was CPU-bound (25–37% GPU). Each training step now runs as one
+  captured CUDA graph: forward, backward, clipping, fused AdamW with device-tensor learning rates, EMA and
+  loss accumulators. Equivalence with eager steps is tested in `tests/test_graph_step.py`. Throughput is now
+  ~270 img/s for Swin V2-B and ~340 img/s for ConvNeXt-B, at ~100% GPU utilisation. `hpo-bb-swin-lr0.0001`
+  was interrupted at epoch 7 by a reboot and resumed under this trainer.
+- **2026-12-21 — B-cos baseline recipe.** The official B-cos v2 `vitc_b_patch1_14` ImageNet weights are used
+  (sha256 prefix a13c46397b), fine-tuned with the B-cos recipe:
+  - Input [x, 1−x].
+  - BCE with uniform off-label targets 1/C.
+  - No weight decay or dropout.
+  - A new B-cos classifier and logit bias log(1/(C−1)).
+
+  As for every model, the loss is logit-adjusted with the training class prior. The learning rate gets the
+  same 3-point validation search as the black boxes (backbone {5e-5, 1e-4, 2e-4}, head 10×). Its explanation
+  is the dynamic-linear contribution map W(x)ᵀx. This map is not exactly complete: the fixed positional
+  embedding is not attributed (about 5–10% of the logit on random inputs).
+- **2026-12-21 — PIP-Net baseline recipe.** PIP-Net is re-implemented from the official code (commit 12c4da7,
+  `convnext_tiny_26`, 768 prototypes). The following are kept as in the official code:
+  - Two-stage training with alignment and tanh losses and the log1p(out²) class loss.
+  - Shrink-and-clamp class weights.
+  - Adam without weight decay, lr 0.05 for the classifier.
+  - The 0.1 inference threshold.
+
+  Deviations:
+  - Epochs are scaled from 10 pretrain + 60 train (3 classifier-only, backbone frozen to epoch 10) to
+    4 + 25 (2 classifier-only, frozen to epoch 5), to fit the budget.
+  - Batch is 32 pairs (64 images) instead of 64 pairs, for the 12 GB card.
+  - Geometric augmentation is the shared dermoscopy augmentation, applied identically to both views. Each
+    view gets its own colour jitter and a shift of up to 4 px (the official code uses TrivialAugment variants
+    and an 8 px crop).
+  - The class loss is logit-adjusted, as for every model.
+  - The epoch is selected on validation, as for every model.
+  - The backbone learning rate is chosen on validation from the two official values {1e-4, 5e-4}.

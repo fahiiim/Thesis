@@ -139,3 +139,14 @@ data/synthetic/
 !src/data/
 !src/data/**
 runs/synthetic/
+.toolchain/
+.cache/
+# src/data/** is re-included above; keep its bytecode out
+src/data/**/__pycache__/
+# run records are versioned, checkpoints and cached maps are not (GBs; regenerable from the run configs)
+runs/**/*.pth
+runs/**/*.pth.tmp
+runs/**/*.npz
+# Claude Code session files (the project skill under .claude/skills is versioned)
+.claude/*.lock
+.claude/settings.local.json
