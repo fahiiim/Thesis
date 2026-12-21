@@ -49,3 +49,43 @@ def test_near_duplicate_banding_finds_close_hashes():
     base = np.array([0x0F0F0F0F0F0F0F0F, 0x0F0F0F0F0F0F0F0E, 0x7000000000000000], dtype=np.int64)
     pairs, _ = near_duplicate_pairs(base, max_dist=2)
     assert (0, 1) in pairs and all(2 not in p for p in pairs)
+
+
+def test_ham_splits_unchanged_when_isic2019_is_added():
+    full = frame(2000, 3)
+    ham_only = full[full.dataset == "ham10000"].reset_index(drop=True)
+    a, _ = assign_groups(ham_only)
+    a = assign_splits(a, seed=5)
+    b, _ = assign_groups(full)
+    b = assign_splits(b, seed=5)
+    sa = a.set_index("image_id").split
+    sb = b[b.dataset == "ham10000"].set_index("image_id").split
+    assert (sa == sb.loc[sa.index]).all()
+
+
+def test_borrowed_concept_rows_are_label_free_and_not_external():
+    from src.data.protocols import PROTOCOLS, ProtocolSpec, build_protocol
+
+    full = frame(1500, 4)
+    rows, _ = assign_groups(full)
+    rows = assign_splits(rows, seed=5)
+    # pretend some ISIC 2019-only images carry ISIC 2018 attribute masks
+    extra = rows[rows.dataset == "isic2019"].head(300).copy()
+    extra["dataset"], extra["source"] = "isic2019", "msk"
+    extra["image_id"] = extra["canonical_id"] = [f"ISIC_8{i:06d}" for i in range(len(extra))]
+    extra["sha256"] = [f"x{i}" for i in range(len(extra))]
+    extra["lesion_id"] = [f"MSK_{i}" for i in range(len(extra))]
+    extra["has_attr_masks"] = True
+    rows = pd.concat([rows.assign(has_attr_masks=False), extra], ignore_index=True)
+    rows, _ = assign_groups(rows.drop(columns=["group_id"]))
+    rows = assign_splits(rows, seed=5)
+    base = PROTOCOLS["ham"]
+    for use in (True, False):
+        spec = ProtocolSpec(base.name, base.dataset, base.label_space, None, use_concept_train=use)
+        d = build_protocol(rows, spec)
+        ext = set(d.parts.get("ext_isic2019_msk", []))
+        borrowed = d.rows.index[d.rows.image_id.str.startswith("ISIC_8") & (d.rows.split == "train")]
+        assert not ext & set(borrowed)                      # never scored as external
+        if use:
+            assert set(borrowed) <= set(d.parts["concept_train"])
+            assert (d.rows.loc[d.parts["concept_train"], "y"] == -1).all()   # concept-only
