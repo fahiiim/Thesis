@@ -18,6 +18,25 @@ import torch
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def ensure_c_compiler() -> None:
+    """torch.compile (Triton) needs a C compiler. Without a system gcc/clang, use the user-space
+    zig-based toolchain that scripts/setup_env.sh builds in .toolchain/ (no root needed)."""
+    import shutil
+
+    if os.environ.get("CC") or any(shutil.which(c) for c in ("gcc", "cc", "clang")):
+        return
+    local = ROOT / ".toolchain" / "bin" / "cc"
+    if local.exists():
+        os.environ["CC"] = str(local)
+
+
+ensure_c_compiler()
+# Persistent compile caches (the defaults live in /tmp, which a reboot clears): a cache hit turns a
+# ~13 min Swin V2-B compile into well under a minute for every later run with the same graph.
+os.environ.setdefault("TORCHINDUCTOR_CACHE_DIR", str(ROOT / ".cache" / "inductor"))
+os.environ.setdefault("TRITON_CACHE_DIR", str(ROOT / ".cache" / "triton"))
 LEDGER = ROOT / "runs" / "ledger.csv"
 GPU_BUDGET_HOURS = 60.0
 
@@ -140,20 +159,28 @@ def concept_auroc(logits: np.ndarray, target: np.ndarray, weight: np.ndarray, na
 
 # ----------------------------------------------------------------------------- EMA
 class EMA:
-    """Float32 exponential moving average of parameters; buffers are copied."""
+    """Float32 exponential moving average of parameters; buffers are copied.
+
+    The update count lives on the device, so ``update`` has no host sync and can be captured in a CUDA graph.
+    Decay warms up as min(decay, (1 + n) / (10 + n)) after n updates.
+    """
 
     def __init__(self, model: torch.nn.Module, decay: float) -> None:
         self.decay = decay
         self.shadow = copy.deepcopy(model).float().eval()
         for p in self.shadow.parameters():
             p.requires_grad_(False)
+        self.num_updates = torch.zeros((), device=next(model.parameters()).device)
 
     @torch.no_grad()
-    def update(self, model: torch.nn.Module, step: int) -> None:
-        d = min(self.decay, (1 + step) / (10 + step))
-        ema_p = [p for p in self.shadow.parameters()]
+    def update(self, model: torch.nn.Module, step: int | None = None) -> None:
+        """``step`` is accepted for backward compatibility; the device-side counter is used."""
+        self.num_updates.add_(1)
+        d = torch.clamp((1 + self.num_updates) / (10 + self.num_updates), max=self.decay)
+        ema_p = list(self.shadow.parameters())
         src_p = [p.detach().float() for p in model.parameters()]
-        torch._foreach_lerp_(ema_p, src_p, 1 - d)
+        torch._foreach_mul_(ema_p, d)  # tensor-scalar foreach ops: capturable (lerp_ with a tensor weight syncs)
+        torch._foreach_add_(ema_p, torch._foreach_mul(src_p, 1 - d))
         for b_ema, b in zip(self.shadow.buffers(), model.buffers()):
             b_ema.copy_(b)
 

@@ -23,8 +23,6 @@ PENDING = {
     "attention_rollout": "Phase 8 (DINOv2 only; ill-defined for windowed Swin attention)",
     "chefer": "Phase 8 (DINOv2 only)",
     "attnlrp": "Phase 6: integrate the `lxt` AttnLRP package once its Swin V2 support is verified",
-    "bcos": "Phase 2 adapter: official B-cos v2 ViT weights",
-    "pipnet": "Phase 2 adapter: official PIP-Net code",
 }
 
 
@@ -125,32 +123,50 @@ def _input_grad(model, x, target):
     return g
 
 
+def _input_grads(model, points: list[torch.Tensor], target, per_call: int = 32) -> list[torch.Tensor]:
+    """Input gradients at several points of the same batch, stacked into calls of ~``per_call`` images
+    (one path step per image is GPU-inefficient). Gradients are identical to one call per point."""
+    b = points[0].shape[0]
+    k = max(1, per_call // b)
+    out: list[torch.Tensor] = []
+    for i in range(0, len(points), k):
+        group = points[i:i + k]
+        g = _input_grad(model, torch.cat(group), target.repeat(len(group)))
+        out.extend(g.split(b))
+    return out
+
+
 def integrated_gradients(model, x, target, steps: int = 32):
     base = torch.zeros_like(x)
-    total = torch.zeros_like(x)
-    for alpha in (torch.arange(steps, device=x.device) + 0.5) / steps:
-        total += _input_grad(model, base + alpha * (x - base), target)
+    alphas = (torch.arange(steps, device=x.device) + 0.5) / steps  # midpoint Riemann sum
+    grads = _input_grads(model, [base + a * (x - base) for a in alphas], target)
+    total = torch.stack(grads).sum(0)
     return minmax(((x - base) * total / steps).sum(1).abs())
 
 
 def smoothgrad(model, x, target, samples: int = 32, sigma: float = 0.15, seed: int = 0):
     gen = torch.Generator(x.device).manual_seed(seed)
     span = (x.amax((1, 2, 3), keepdim=True) - x.amin((1, 2, 3), keepdim=True))
-    total = torch.zeros_like(x)
-    for _ in range(samples):
-        noise = torch.randn(x.shape, generator=gen, device=x.device) * sigma * span
-        total += _input_grad(model, x + noise, target).abs()
+    noisy = [x + torch.randn(x.shape, generator=gen, device=x.device) * sigma * span for _ in range(samples)]
+    total = sum(g.abs() for g in _input_grads(model, noisy, target))
     return minmax((total / samples).sum(1))
 
 
 def gradient_shap(model, x, target, samples: int = 32, seed: int = 0):
     gen = torch.Generator(x.device).manual_seed(seed)
-    total = torch.zeros_like(x)
-    for _ in range(samples):
+    bases, points = [], []
+    for _ in range(samples):  # same draw order as before: base, then alpha
         base = torch.randn(x.shape, generator=gen, device=x.device) * 0.5
         alpha = torch.rand(x.shape[0], 1, 1, 1, generator=gen, device=x.device)
-        total += (x - base) * _input_grad(model, base + alpha * (x - base), target)
+        bases.append(base)
+        points.append(base + alpha * (x - base))
+    grads = _input_grads(model, points, target)
+    total = sum((x - base) * g for base, g in zip(bases, grads))
     return minmax((total / samples).sum(1).abs())
+
+
+# Methods that need only logits / input gradients (no module hooks): safe on the compiled FastModel.
+INPUT_GRADIENT = {"integrated_gradients", "smoothgrad", "gradient_shap"}
 
 
 @torch.no_grad()
@@ -227,6 +243,19 @@ def scope_intrinsic(model, x, target):
     return minmax(_up(F.relu(model.explanation(out, target)), x.shape[-2:]))
 
 
+def bcos_intrinsic(model, x, target):
+    if getattr(model, "kind", "") != "bcos":
+        raise ValueError("bcos_intrinsic needs a B-cos model")
+    return minmax(F.relu(model.contributions(x, target)))
+
+
+@torch.no_grad()
+def pipnet_intrinsic(model, x, target):
+    if getattr(model, "kind", "") != "pipnet":
+        raise ValueError("pipnet_intrinsic needs a PIP-Net model")
+    return minmax(_up(model.explain(x, target), x.shape[-2:]))
+
+
 @torch.no_grad()
 def center_gaussian(model, x, target, sigma: float = 0.25):
     h, w = x.shape[-2:]
@@ -250,9 +279,23 @@ METHODS: dict[str, Callable] = {
     "lime_grid": lime_grid,
     "scorecam": scorecam,
     "scope": scope_intrinsic,
+    "bcos": bcos_intrinsic,
+    "pipnet": pipnet_intrinsic,
     "center_gaussian": center_gaussian,
 }
 EXPENSIVE = {"rise", "lime_grid", "scorecam"}
+NEEDS_BACKBONE_TAPS = {"gradcam_post", "gradcam_pre", "gradcampp", "hirescam", "layercam_stage3", "swin_tcam",
+                       "scorecam"}  # need ``model.backbone`` feature taps (torchvision Swin / ConvNeXt)
+INTRINSIC = {"scope": "scope", "bcos": "bcos", "pipnet": "pipnet"}  # model kind -> its own explanation method
+
+
+def methods_for(model, requested) -> list[str]:
+    """Requested methods applicable to ``model`` plus the model's intrinsic explanation, if it has one."""
+    kind = getattr(model, "kind", "")
+    methods = [m for m in requested if not (kind in ("bcos", "pipnet") and m in NEEDS_BACKBONE_TAPS)]
+    if kind in INTRINSIC and INTRINSIC[kind] not in methods:
+        methods.append(INTRINSIC[kind])
+    return methods
 MULTIPASS = {"integrated_gradients", "smoothgrad", "gradient_shap"}
 
 

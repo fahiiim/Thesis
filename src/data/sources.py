@@ -70,6 +70,11 @@ def _finish(frame: pd.DataFrame, dataset: str) -> pd.DataFrame:
 def load_ham10000(root: Path) -> pd.DataFrame:
     meta = pd.read_csv(_find(root, ["HAM10000_metadata.csv", "HAM10000_metadata*"]))
     images = index_images(root)
+    if len(images) < len(meta) and (root.parent / "isic2019").exists():
+        # The ISIC 2019 training set contains all 10,015 HAM10000 images under the same ISIC ids, so the
+        # separate HAM10000 image archives are optional. Missing images are taken from data/raw/isic2019.
+        for stem, path in index_images(root.parent / "isic2019").items():
+            images.setdefault(stem, path)
     frame = meta.rename(columns={"dx": "dx_raw"})
     frame["dx"] = frame.dx_raw.str.lower()
     frame["path"] = frame.image_id.map(images)

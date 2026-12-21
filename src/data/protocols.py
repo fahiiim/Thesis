@@ -58,6 +58,14 @@ def build_protocol(manifest: pd.DataFrame, spec: ProtocolSpec) -> ProtocolData:
     for part in ("train", "val", "cal", "test"):
         parts[part] = trainable.index[(trainable.split == part) & (trainable.y >= 0)]
     fitted_groups = set(m.loc[parts["train"].union(parts["val"]).union(parts["cal"]), "group_id"])
+    # Concept supervision from outside this protocol's dataset: Derm7pt train/valid ("concept_train") and
+    # expert ISIC 2018 attribute masks on images that another training dataset puts in its *train* split
+    # (for HAM10000 these are ISIC 2019 MSK/archive images). Those groups are removed from the external
+    # sets for every model of the protocol, so black-box and SCOPE runs are scored on identical images.
+    attr = m.get("has_attr_masks", pd.Series(False, index=m.index)).fillna(False).astype(bool)
+    borrowed = m[attr & (m.split == "train") & (m.dataset != spec.dataset) & ~m.group_id.isin(fitted_groups)]
+    concept_rows = m.index[m.split == "concept_train"].union(borrowed.index)
+    concept_groups = set(m.loc[concept_rows, "group_id"])
     if spec.holdout_source:
         hold_rows = own[held & ~own.group_id.isin(fitted_groups) & (own.y >= 0)]
         parts[f"holdout_{spec.holdout_source}"] = hold_rows.index
@@ -65,7 +73,7 @@ def build_protocol(manifest: pd.DataFrame, spec: ProtocolSpec) -> ProtocolData:
     for dataset in EXTERNAL_DATASETS:
         if dataset == spec.dataset:
             continue
-        ext = m[(m.dataset == dataset) & ~m.group_id.isin(fitted_groups) & ~m.split.isin(["concept_train"])]
+        ext = m[(m.dataset == dataset) & ~m.group_id.isin(fitted_groups | concept_groups)]
         if dataset == "derm7pt":
             ext = ext[ext.official_split == "test"]
         if dataset == "isic2019" and spec.dataset == "ham10000":
@@ -78,9 +86,11 @@ def build_protocol(manifest: pd.DataFrame, spec: ProtocolSpec) -> ProtocolData:
         if len(ext):
             parts[f"ext_{dataset}"] = ext.index
     if spec.use_concept_train:
-        parts["concept_train"] = m.index[m.split == "concept_train"]
+        parts["concept_train"] = concept_rows
     used = pd.Index(sorted(set().union(*[set(v) for v in parts.values()])))
     rows = m.loc[used].copy()
+    if "concept_train" in parts:  # concept-only rows: never a class label for this protocol's classifier
+        rows.loc[rows.index.isin(parts["concept_train"]), "y"] = -1
     if spec.label_permutation_seed is not None:
         tr = rows.index.isin(parts["train"])
         rng = np.random.default_rng(spec.label_permutation_seed)

@@ -12,7 +12,7 @@ from src.data.schema import CONCEPT_INDEX, ISIC18_ATTR_TO_CONCEPT, ISIC18_ATTRIB
 
 @dataclass
 class LossConfig:
-    objective: str = "balanced_softmax"   # balanced_softmax | ce | weighted_ce
+    objective: str = "balanced_softmax"   # balanced_softmax | ce | weighted_ce | bcos_bce
     label_smoothing: float = 0.0
     concept: float = 0.5                  # image-level concept BCE
     concept_pixel: float = 0.5            # ISIC 2018 attribute-mask BCE on concept maps
@@ -23,43 +23,52 @@ class LossConfig:
     residual_l1: float = 1e-3             # L1 on V
 
 
+def _masked_mean(values: torch.Tensor, weight: torch.Tensor) -> torch.Tensor:
+    """Weighted mean that is 0 when all weights are 0. Sync-free (no .any() / boolean indexing)."""
+    weight = weight.float()
+    return (values * weight).sum() / weight.sum().clamp_min(1e-6)
+
+
 def class_loss(logits: torch.Tensor, y: torch.Tensor, cfg: LossConfig, log_prior: torch.Tensor | None,
                weights: torch.Tensor | None) -> torch.Tensor:
+    """Cross-entropy over labelled rows (y >= 0); rows with y = -1 (concept-only data) are ignored."""
     keep = y >= 0
-    if not keep.any():
-        return logits.sum() * 0
-    logits, y = logits[keep].float(), y[keep]
+    target = y.clamp_min(0)
+    logits = logits.float()
     if cfg.objective == "balanced_softmax":
-        logits = logits + log_prior
-        return F.cross_entropy(logits, y, label_smoothing=cfg.label_smoothing)
+        per = F.cross_entropy(logits + log_prior, target, reduction="none", label_smoothing=cfg.label_smoothing)
+        return _masked_mean(per, keep)
+    if cfg.objective == "bcos_bce":
+        # official B-cos recipe: BCE with off-label targets 1/C; logit adjustment (Menon et al.) for imbalance
+        c = logits.shape[1]
+        t = torch.full_like(logits, 1.0 / c).scatter_(1, target[:, None], 1.0)
+        per = F.binary_cross_entropy_with_logits(logits + log_prior, t, reduction="none").mean(1)
+        return _masked_mean(per, keep)
     if cfg.objective == "weighted_ce":
-        return F.cross_entropy(logits, y, weight=weights, label_smoothing=cfg.label_smoothing)
-    return F.cross_entropy(logits, y, label_smoothing=cfg.label_smoothing)
+        per = F.cross_entropy(logits, target, weight=weights, reduction="none", label_smoothing=cfg.label_smoothing)
+        return (per * keep).sum() / (weights[target] * keep).sum().clamp_min(1e-6)
+    per = F.cross_entropy(logits, target, reduction="none", label_smoothing=cfg.label_smoothing)
+    return _masked_mean(per, keep)
 
 
 def concept_loss(concept_logits: torch.Tensor, target: torch.Tensor, weight: torch.Tensor) -> torch.Tensor:
-    w = weight.float()
-    if w.sum() <= 0:
-        return concept_logits.sum() * 0
     bce = F.binary_cross_entropy_with_logits(concept_logits.float(), target.float(), reduction="none")
-    return (bce * w).sum() / w.sum()
+    return _masked_mean(bce, weight)
 
 
 def pixel_concept_loss(concept_maps: torch.Tensor, mask_bits: torch.Tensor, has_attr: torch.Tensor,
                        size: int = 56) -> torch.Tensor:
-    """BCE between upsampled concept logit maps and ISIC 2018 attribute masks (max-pooled to ``size``)."""
-    if not has_attr.any():
-        return concept_maps.sum() * 0
-    bits = mask_bits[has_attr]
-    a = concept_maps[has_attr].float()
+    """BCE between upsampled concept logit maps and ISIC 2018 attribute masks (max-pooled to ``size``),
+    averaged over images that have attribute masks."""
     losses = []
     for attribute, bit in ISIC18_ATTRIBUTES.items():
         k = CONCEPT_INDEX[ISIC18_ATTR_TO_CONCEPT[attribute]]
-        target = ((bits >> bit) & 1).float()[:, None]
+        target = ((mask_bits >> bit) & 1).float()[:, None]
         target = F.adaptive_max_pool2d(target, size)[:, 0]
-        logit = F.interpolate(a[:, k:k + 1], size=(size, size), mode="bilinear", align_corners=False)[:, 0]
-        losses.append(F.binary_cross_entropy_with_logits(logit, target))
-    return torch.stack(losses).mean()
+        logit = F.interpolate(concept_maps[:, k:k + 1].float(), size=(size, size), mode="bilinear",
+                              align_corners=False)[:, 0]
+        losses.append(F.binary_cross_entropy_with_logits(logit, target, reduction="none").mean((1, 2)))
+    return _masked_mean(torch.stack(losses, 1).mean(1), has_attr)
 
 
 def lesion_support(mask_bits: torch.Tensor, margin_px: int) -> tuple[torch.Tensor, torch.Tensor]:
@@ -86,15 +95,13 @@ def scope_regularisers(model, out, y: torch.Tensor, mask_bits: torch.Tensor, art
     terms: dict[str, torch.Tensor] = {}
     labelled = y >= 0
     zero = out.logits.sum() * 0
-    if (cfg.align > 0 or cfg.artifact > 0) and labelled.any():
+    if cfg.align > 0 or cfg.artifact > 0:
         e = model.explanation(out, y.clamp_min(0))
         if cfg.align > 0:
             support, avail = lesion_support(mask_bits, cfg.align_margin_px)
-            use = labelled & avail
-            terms["align"] = outside_mass(e[use], 1 - support[use]).mean() if use.any() else zero
+            terms["align"] = _masked_mean(outside_mass(e, 1 - support), labelled & avail)
         if cfg.artifact > 0:
-            has_art = labelled & art.flatten(1).any(1)
-            terms["artifact"] = outside_mass(e[has_art], art[has_art]).mean() if has_art.any() else zero
+            terms["artifact"] = _masked_mean(outside_mass(e, art), labelled & art.flatten(1).any(1))
     terms["sparsity"] = model.W.abs().mean()
     terms["residual_l1"] = model.v.abs().mean() if model.v is not None else zero
     return terms

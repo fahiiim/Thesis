@@ -87,44 +87,73 @@ def hash_files(paths: list[str], workers: int) -> list[str]:
         return list(pool.map(sha256_file, paths, chunksize=64))
 
 
-def build_cache(rows: pd.DataFrame, cache_dir: Path, size: int = CACHE_SIZE, workers: int | None = None) -> pd.DataFrame:
+def _with_mask_flags(out: pd.DataFrame) -> pd.DataFrame:
+    bits = out.mask_bits_provided.fillna(0).astype(int)
+    out["has_lesion_mask"] = (bits & (1 << MASK_BIT_LESION)) > 0
+    attr_bits = sum(1 << b for b in ISIC18_ATTRIBUTES.values())
+    out["has_attr_masks"] = (bits & attr_bits) == attr_bits
+    return out
+
+
+def build_cache(rows: pd.DataFrame, cache_dir: Path, size: int = CACHE_SIZE, workers: int | None = None,
+                rebuild: bool = False) -> pd.DataFrame:
     """``rows`` needs path, sha256, lesion_mask_path and attr_<name>_path columns.
 
+    Append-only: images already in the cache keep their ``cache_idx`` (and their CSM-v2 prior bit), new
+    images are written after them. So adding a dataset later (e.g. ISIC 2019 after HAM10000) never
+    renumbers or rewrites data that running jobs may be reading. ``rebuild=True`` starts from scratch.
     Returns rows with ``cache_idx``, ``phash`` and mask availability columns added.
     """
     workers = workers or max(1, (os.cpu_count() or 2) - 1)
     cache_dir.mkdir(parents=True, exist_ok=True)
+    image_file, mask_file = cache_dir / f"images_{size}.u8", cache_dir / f"masks_{size}.u8"
+    index_file = cache_dir / "cache_index.csv"
+    existing = pd.read_csv(index_file) if index_file.exists() and not rebuild else None
     unique = rows.drop_duplicates("sha256").reset_index(drop=True)[["sha256", "path"]]
-    unique["cache_idx"] = np.arange(len(unique))
+    if existing is not None:
+        unique = unique[~unique.sha256.isin(set(existing.sha256))].reset_index(drop=True)
+    n_old = 0 if existing is None else len(existing)
+    unique["cache_idx"] = n_old + np.arange(len(unique))
+    n = n_old + len(unique)
     # Masks for one image may come from several rows (HAM10000 + ISIC 2018 share ISIC ids).
     mask_cols = ["lesion_mask_path"] + [f"attr_{a}_path" for a in ISIC18_ATTRIBUTES]
     for col in mask_cols:
         if col not in rows:
             rows[col] = np.nan
-    first_mask = rows.groupby("sha256")[mask_cols].first()
-    n = len(unique)
-    image_file, mask_file = cache_dir / f"images_{size}.u8", cache_dir / f"masks_{size}.u8"
-    np.memmap(image_file, np.uint8, "w+", shape=(n, size, size, 3)).flush()
-    np.memmap(mask_file, np.uint8, "w+", shape=(n, size, size)).flush()
-    jobs = []
-    for rec in unique.itertuples(index=False):
-        m = first_mask.loc[rec.sha256]
-        mask_paths = {"lesion": m.lesion_mask_path, **{a: m[f"attr_{a}_path"] for a in ISIC18_ATTRIBUTES}}
-        jobs.append((rec.cache_idx, rec.path, mask_paths, str(image_file), str(mask_file), n, size))
-    results = []
-    with ProcessPoolExecutor(workers) as pool:
-        for i, res in enumerate(pool.map(_work, jobs, chunksize=16)):
-            results.append(res)
-            if (i + 1) % 2000 == 0 or i + 1 == n:
-                print(f"  cached {i + 1}/{n} images", flush=True)
-    index = unique.merge(pd.DataFrame(results), on="cache_idx")
-    index.to_csv(cache_dir / "cache_index.csv", index=False)
-    (cache_dir / "cache_meta.txt").write_text(f"n={n}\nsize={size}\n")
+    if len(unique):
+        print(f"  caching {len(unique)} new images (cache already holds {n_old})", flush=True)
+        if existing is None:
+            np.memmap(image_file, np.uint8, "w+", shape=(n, size, size, 3)).flush()
+            np.memmap(mask_file, np.uint8, "w+", shape=(n, size, size)).flush()
+        else:  # grow the files in place; existing bytes and open mappings stay valid
+            for f, per in ((image_file, size * size * 3), (mask_file, size * size)):
+                with open(f, "r+b") as fh:
+                    fh.truncate(n * per)
+        first_mask = rows.groupby("sha256")[mask_cols].first()
+        jobs = []
+        for rec in unique.itertuples(index=False):
+            m = first_mask.loc[rec.sha256]
+            mask_paths = {"lesion": m.lesion_mask_path, **{a: m[f"attr_{a}_path"] for a in ISIC18_ATTRIBUTES}}
+            jobs.append((rec.cache_idx, rec.path, mask_paths, str(image_file), str(mask_file), n, size))
+        results = []
+        with ProcessPoolExecutor(workers) as pool:
+            for i, res in enumerate(pool.map(_work, jobs, chunksize=16)):
+                results.append(res)
+                if (i + 1) % 2000 == 0 or i + 1 == len(jobs):
+                    print(f"  cached {i + 1}/{len(jobs)} images", flush=True)
+        added = unique.merge(pd.DataFrame(results), on="cache_idx")
+        index = added if existing is None else pd.concat([existing, added], ignore_index=True)
+        tmp = index_file.with_suffix(".tmp")
+        index.to_csv(tmp, index=False)
+        os.replace(tmp, index_file)
+        meta_tmp = cache_dir / "cache_meta.tmp"
+        meta_tmp.write_text(f"n={n}\nsize={size}\n")
+        os.replace(meta_tmp, cache_dir / "cache_meta.txt")  # readers see the new size only once complete
+    else:
+        print(f"  all {len(rows.sha256.unique())} images already cached", flush=True)
+        index = existing
     out = rows.merge(index.drop(columns=["path"]), on="sha256", how="left")
-    out["has_lesion_mask"] = (out.mask_bits_provided.fillna(0).astype(int) & (1 << MASK_BIT_LESION)) > 0
-    attr_bits = sum(1 << b for b in ISIC18_ATTRIBUTES.values())
-    out["has_attr_masks"] = (out.mask_bits_provided.fillna(0).astype(int) & attr_bits) == attr_bits
-    return out
+    return _with_mask_flags(out)
 
 
 def open_cache(cache_dir: Path, mode: str = "r") -> tuple[np.memmap, np.memmap]:

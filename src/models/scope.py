@@ -148,4 +148,12 @@ def build_model(cfg: dict, num_classes: int, num_concepts: int) -> nn.Module:
                      cfg.get("nonneg_head", True), cfg.get("lse_r", 5.0))
     if kind == "cbm":
         return JointCBM(backbone, num_classes, num_concepts, pretrained)
-    raise ValueError(f"Unknown model type {kind}; external baselines (bcos, pipnet) use their own adapters.")
+    if kind == "pipnet":
+        from src.models.pipnet import PIPNet  # local import: pipnet imports Output from this module
+
+        return PIPNet(num_classes, pretrained, cfg.get("arch", "convnext_tiny_26"))
+    if kind == "bcos":
+        from src.models.bcos_vit import BcosViT  # local import: bcos_vit imports Output from this module
+
+        return BcosViT(num_classes, pretrained, cfg.get("arch", "vitc_b_patch1_14"))
+    raise ValueError(f"Unknown model type {kind}.")

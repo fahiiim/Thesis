@@ -9,6 +9,8 @@ ISIC 2018 and ISIC 2019 receives one split everywhere.
 
 from __future__ import annotations
 
+import hashlib
+
 import json
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -122,41 +124,74 @@ def assign_groups(rows: pd.DataFrame, duplicate_pairs: pd.DataFrame | None = Non
     return rows, stats
 
 
-def assign_splits(rows: pd.DataFrame, seed: int, fractions: dict[str, float] = SPLIT_FRACTIONS) -> pd.DataFrame:
-    """Stratified group split over groups that contain a training-dataset image.
+def _stable_order(keys: list[str], seed: int) -> list[int]:
+    """Order that depends only on each group's own key, never on which other datasets are loaded."""
+    h = [hashlib.sha256(f"{seed}:{k}".encode()).hexdigest() for k in keys]
+    return sorted(range(len(keys)), key=lambda i: h[i])
 
-    Strata are the group's majority diagnosis. Within a stratum, groups are shuffled with
-    ``seed`` and assigned largest-first to the split with the greatest relative deficit.
-    Groups without training-dataset images become ``external`` (Derm7pt train/valid groups
-    become ``concept_train`` for SCOPE concept supervision).
-    """
-    rng = np.random.default_rng(seed)
-    rows = rows.copy()
-    trainable = rows.dataset.isin(TRAINING_DATASETS)
-    group_has_train = trainable.groupby(rows.group_id).transform("any")
-    rows["split"] = "external"
-    tg = rows[group_has_train]
-    group_dx = tg.groupby("group_id").dx.agg(lambda s: Counter(s.dropna()).most_common(1)[0][0] if s.notna().any() else "none")
-    group_size = tg.groupby("group_id").size()
+
+def _fill(groups: pd.DataFrame, fractions: dict[str, float], seed: int) -> dict:
+    """Stratified greedy deficit split. ``groups`` has columns key, dx, size (one row per group)."""
     names = list(fractions)
     target = np.array([fractions[n] for n in names])
-    split_of_group: dict[int, str] = {}
-    for dx in sorted(group_dx.unique()):
-        groups = group_dx.index[group_dx == dx].to_numpy()
-        groups = groups[rng.permutation(len(groups))]
-        groups = sorted(groups, key=lambda g: -group_size[g])  # stable: ties keep shuffled order
-        total = group_size[groups].sum()
+    out: dict = {}
+    for dx in sorted(groups.dx.unique()):
+        g = groups[groups.dx == dx]
+        order = [g.index[i] for i in _stable_order(g.key.tolist(), seed)]
+        order = sorted(order, key=lambda i: -g.at[i, "size"])  # stable sort: ties keep the hash order
+        total = g["size"].sum()
         filled = np.zeros(len(names))
-        for g in groups:
-            deficit = target * total - filled
-            k = int(np.argmax(deficit / target))
-            split_of_group[g] = names[k]
-            filled[k] += group_size[g]
-    rows.loc[group_has_train, "split"] = rows.loc[group_has_train, "group_id"].map(split_of_group)
+        for i in order:
+            k = int(np.argmax((target * total - filled) / target))
+            out[i] = names[k]
+            filled[k] += g.at[i, "size"]
+    return out
+
+
+def assign_splits(rows: pd.DataFrame, seed: int, fractions: dict[str, float] = SPLIT_FRACTIONS) -> pd.DataFrame:
+    """Stratified group split over groups that contain a training-dataset image, in dataset tiers.
+
+    Tier order follows TRAINING_DATASETS (HAM10000 first, then ISIC 2019). A group belongs to the first
+    tier whose dataset it contains, and is stratified and sized by that dataset's rows only. Within a
+    stratum, groups are ordered by a hash of (seed, smallest canonical id in the group) and assigned
+    largest-first to the split with the greatest relative deficit. So HAM10000 splits do not change when
+    ISIC 2019 (or any external dataset) is added later. Groups without training-dataset images become
+    ``external``; Derm7pt train/valid groups become ``concept_train`` for SCOPE concept supervision.
+    """
+    rows = rows.copy()
+    rows["split"] = "external"
+    assigned: set = set()
+    split_of_group: dict = {}
+    for dataset in TRAINING_DATASETS:
+        sub = rows[(rows.dataset == dataset) & ~rows.group_id.isin(assigned)]
+        if sub.empty:
+            continue
+        keyed = sub.assign(_key=sub.canonical_id.fillna(sub.image_id).astype(str))
+        groups = keyed.groupby("group_id").agg(
+            key=("_key", "min"), size=("_key", "size"),
+            dx=("dx", lambda s: Counter(s.dropna()).most_common(1)[0][0] if s.notna().any() else "none"))
+        split_of_group.update(_fill(groups, fractions, seed))
+        assigned |= set(groups.index)
+    has = rows.group_id.isin(assigned)
+    rows.loc[has, "split"] = rows.loc[has, "group_id"].map(split_of_group)
     d7 = (rows.dataset == "derm7pt") & rows.official_split.isin(["train", "valid"]) & (rows.split == "external")
     d7_groups = set(rows.loc[d7, "group_id"])
     rows.loc[rows.group_id.isin(d7_groups) & (rows.split == "external"), "split"] = "concept_train"
     return rows
+
+
+def split_stability(rows: pd.DataFrame, previous_csv: Path) -> dict:
+    """Compare split assignments with a previous build (by image key); write the current assignments."""
+    key = rows.dataset + ":" + rows.image_id.astype(str)
+    current = pd.DataFrame({"key": key, "split": rows.split})
+    report = {"previous_build": previous_csv.exists(), "compared": 0, "changed": 0, "examples": []}
+    if previous_csv.exists():
+        prev = pd.read_csv(previous_csv)
+        both = current.merge(prev, on="key", suffixes=("", "_prev"))
+        diff = both[both.split != both.split_prev]
+        report.update(compared=int(len(both)), changed=int(len(diff)), examples=diff.head(10).to_dict("records"))
+    current.to_csv(previous_csv, index=False)
+    return report
 
 
 def audit(rows: pd.DataFrame, group_stats: dict) -> dict:

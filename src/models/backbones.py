@@ -115,3 +115,41 @@ def build_backbone(name: str, pretrained: bool = True) -> nn.Module:
 
 def backbone_param_groups(backbone: nn.Module) -> list[nn.Parameter]:
     return [p for p in backbone.parameters() if p.requires_grad]
+
+
+# ----------------------------------------------------------------------------- compilation
+REPEATED_BLOCKS = ("SwinTransformerBlockV2", "SwinTransformerBlock", "CNBlock")
+
+
+def compile_blocks(backbone: nn.Module) -> list[nn.Module]:
+    """Regional compilation: compile every residual block (and the stem, merges and final norm) separately,
+    in place, so ``state_dict`` keys are unchanged.
+
+    Compiling the whole Swin V2-B backbone as one graph gave corrupted train-mode gradients with torch 2.11
+    (stage 1-2 attention gradients 10^3-10^6 x too large, eval-mode gradients and all forwards correct);
+    smaller graphs are exact. ``tests/test_compile_parity.py`` checks every backbone against eager.
+    """
+    import torch._dynamo
+
+    # all blocks share one forward code object and differ in shapes / stochastic-depth rate: allow a graph each
+    torch._dynamo.config.cache_size_limit = max(torch._dynamo.config.cache_size_limit, 64)
+    torch._dynamo.config.accumulated_cache_size_limit = max(torch._dynamo.config.accumulated_cache_size_limit, 512)
+    compiled = []
+    for stage in backbone.features.children():
+        children = list(stage.children()) if isinstance(stage, nn.Sequential) else []
+        if children and all(type(c).__name__ in REPEATED_BLOCKS for c in children):
+            compiled.extend(children)
+        else:
+            compiled.append(stage)
+    compiled.append(backbone.norm)
+    for module in compiled:
+        module.compile(dynamic=False)
+    return compiled
+
+
+def compile_model(model: nn.Module) -> list[nn.Module]:
+    """Regional compilation for any project model: its own ``compile_regions`` if it has one (adapters such as
+    B-cos), otherwise ``compile_blocks`` on the torchvision backbone."""
+    if hasattr(model, "compile_regions"):
+        return model.compile_regions()
+    return compile_blocks(model.backbone)
