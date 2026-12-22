@@ -25,3 +25,14 @@ timestamp,phase,job,gpu_hours,status
 2026-12-21T10:43:47+06:00,debug,pcbm_test-embed,0.0696,done
 2026-12-21T10:52:06+06:00,phase1,hpo-bb-convnext-lr5e-05,0.2676,done
 2026-12-21T11:09:39+06:00,phase1,hpo-bb-convnext-lr0.0001,0.2747,done
+2026-12-22T09:31:13+06:00,phase1,monet_pseudolabels,0.0334,done
+2026-12-22T09:31:38+06:00,phase1,smoke-scope-swin,0.0050,failed
+2026-12-22T09:32:06+06:00,phase1,smoke-scope-convnext,0.0064,failed
+2026-12-22T09:33:06+06:00,phase1,smoke-cbm-swin,0.0150,done
+2026-12-22T09:34:26+06:00,phase1,smoke-bcos-vit,0.0206,done
+2026-12-22T09:36:07+06:00,phase1,smoke-pipnet-convnext,0.0264,failed
+2026-12-22T09:36:25+06:00,phase1,hpo-scope-swin-default,0.0036,failed
+2026-12-22T09:36:43+06:00,phase1,hpo-scope-swin-align0.2,0.0034,failed
+2026-12-22T09:37:01+06:00,phase1,hpo-scope-swin-align0.05,0.0034,failed
+2026-12-22T09:37:18+06:00,phase1,hpo-scope-swin-concept1.0,0.0034,failed
+2026-12-22T09:37:36+06:00,phase1,hpo-scope-swin-res16,0.0036,failed
