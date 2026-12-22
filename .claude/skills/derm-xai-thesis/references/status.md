@@ -1,7 +1,7 @@
-# Status snapshot (2026-12-21, 11:10). Check `scripts.phase status` and `runs/ledger.csv` for live state.
+# Status snapshot (2026-12-22, 12:15). Check `scripts.phase status` and `runs/ledger.csv` for live state.
 
 ## Budget
-About 3.7 of 60 GPU-h used. This includes the archived invalid runs and the debug runs.
+6.54 of 60 GPU-h used (`runs/ledger.csv`), including the invalid, failed and debug runs.
 
 ## Done
 - **Phase 0: PASS.**
@@ -27,32 +27,34 @@ About 3.7 of 60 GPU-h used. This includes the archived invalid runs and the debu
   - Post-hoc CBM. It ran end to end on hpo-bb-swin-lr0.0001: val balanced accuracy 0.56 with only the 5
     ISIC 2018 concepts. MONET labels will add more.
 
-## Paused by the user (2026-12-21, about 11:00)
-The Phase 1 queue is held. The black-box learning-rate search is complete; the best values are Swin lr 1e-4 and ConvNeXt lr 1e-4. The GPU is idle. To resume:
+## Phase 1 finished (2026-12-22, 12:10). Waiting at the gate for the user's decisions
+26/26 jobs done. 6.54 of 60 GPU-h used. `reports/phase1.md` fails only on (a) the stale smoke-bb-swin
+throughput record (12-20, pre-CUDA-graph trainer) and (b) the preregistration not yet frozen.
 
-```bash
-.venv/bin/python -m scripts.phase run phase1 --keep-going
-```
+Best validation balanced accuracy (test in brackets; selection is on val only):
+- **Black boxes:** Swin lr 1e-4 0.818 (0.805); ConvNeXt lr 1e-4 0.807 (0.776). Both optima are at the top of
+  the grid {2.5e-5, 5e-5, 1e-4}.
+- **SCOPE Swin** (lr 1e-4): concept1.0 0.828 (0.761), res16 0.816, align0.05 0.814, align0.2 0.808, default
+  0.804; at lr 5e-5, default 0.802.
+  - Late-epoch val means are 0.78–0.80, so most of these differences are noise.
+  - residual_share ≈ 0.93 (align0.05: 0.85): the residual carries most of the logit.
+  - Test macro-AUROC equals the black box (0.964–0.968), but argmax leans to NV (melanoma test recall
+    0.50–0.69 vs 0.73).
+- **B-cos:** lr 1e-4 0.757 (0.719), an interior optimum.
+- **PIP-Net** (24 pairs): lr 5e-4 0.806 (0.737); lr 1e-4 0.776 (0.766).
+- **MONET:** held-out AUROC pigment_network 0.74, dots_globules 0.63, the other 3 at chance; 15 concepts are
+  uncalibrated (weight ≤ 0.2) until Derm7pt. concept_auroc is nan: no human concept labels on the test split.
 
-Remaining jobs, in order:
-1. monet-pseudolabels.
-2. smoke-scope-swin, smoke-scope-convnext, smoke-cbm-swin.
-3. smoke-bcos-vit and smoke-pipnet-convnext. These are the first GPU runs of those baselines: check that
-   the capture works and check peak memory.
-4. hpo-scope-swin: default, align0.2, align0.05, concept1.0, res16.
-5. hpo-bcos-vit, three learning rates.
-6. hpo-pipnet-convnext, two learning rates.
+Decisions to put to the user before the freeze:
+- the frozen values (base lr_backbone 1e-4 for black box / SCOPE / CBM);
+- black-box learning rate at the top of its grid;
+- SCOPE residual share;
+- a cal-split class-bias correction for all models;
+- MONET uncalibrated weights / Derm7pt.
 
-About 3.4 GPU-h estimated.
-
-Then:
-- run `scripts.phase report phase1`;
-- present the frozen hyperparameters to the user and get their decision;
-- set PREREGISTRATION `Status: FROZEN`;
-- start Phase 2.
+After approval: write the values into configs, set PREREGISTRATION `Status: FROZEN`, and start Phase 2.
 
 ## Open items
-- Run `RUN_GPU_TESTS=1 pytest tests/test_compile_parity.py` once the GPU is free (it has never run).
 - External cohorts (Derm7pt, PH2, DDI, PAD-UFES-20, BCN20000) need the user's manual access. They are
   needed by Phase 5, and Derm7pt also for concept labels.
 - Not implemented yet:
