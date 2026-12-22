@@ -17,6 +17,12 @@
   dispatches to it.
 - **Never compile a whole backbone again.** After touching compile code, run
   `RUN_GPU_TESTS=1 pytest tests/test_compile_parity.py`.
+- **Compare against eager fp32, never eager bf16.** Swin V2's cosine attention makes eager bf16 train
+  gradients noisy: cosine 0.91 to fp32, with the `logit_scale` gradient 4.7× off. So bf16-vs-bf16 parity
+  "fails" (0.897) even though per-block compile is exact in fp32 (cosine 1.0000) and closer to fp32 in bf16
+  (0.993). The whole-graph bug is bf16-only: whole-graph fp32 is exact, but whole-graph bf16 is at 0.67.
+  `fallback_random` does align the stochastic-depth masks (the forward and backward RNG offsets are
+  identical). The old "0.81 vs 0.75 eager-vs-eager" figures were measured with different masks.
 - The invalid runs are archived in `runs/invalid/` (see its README) and their hours are kept in the ledger.
 
 ## 2. The CPU is the bottleneck, so capture the whole step as a CUDA graph
