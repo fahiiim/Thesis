@@ -84,5 +84,6 @@ CPU tests cover:
 
 GPU tests need `RUN_GPU_TESTS=1`:
 - `test_graph_step.py`: captured step == eager step.
-- `test_compile_parity.py`: per-block compiled vs eager train gradients for Swin V2-B and ConvNeXt-B,
-  cosine > 0.98.
+- `test_compile_parity.py`: per-block compiled train gradients for Swin V2-B and ConvNeXt-B against an
+  eager **fp32** reference: fp32 parity cosine > 0.999, bf16 cosine > 0.98 with per-tensor norm ratios
+  0.5–2. Passed 2026-12-22.
