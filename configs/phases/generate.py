@@ -39,6 +39,8 @@ phases["phase1"] = {"title": "Tests, smoke runs, throughput, MONET pseudo-labels
   + [train(f"hpo-scope-swin-{tag}", "scope_swin.yaml", 0.2, {"optim.lr_backbone": 1.0e-4, **s}) for tag, s in [
       ("default", {}), ("align0.2", {"loss.align": 0.2}), ("align0.05", {"loss.align": 0.05}),
       ("concept1.0", {"loss.concept": 1.0}), ("res16", {"model.residual": 16})]]
+  # the default SCOPE config at the untuned base lr 5e-5 (run first, 2026-12-22): kept as an lr-sensitivity point
+  + [train("hpo-scope-swin-lr5e-05", "scope_swin.yaml", 0.2, {"optim.lr_backbone": 5.0e-5})]
   + [train(f"hpo-bb-convnext-lr{lr}", "blackbox_convnext.yaml", 0.15, {"optim.lr_backbone": lr})
      for lr in (2.5e-5, 5.0e-5, 1.0e-4)]
   # B-cos baseline gets the same 3-point learning-rate search as the black boxes (head lr = 10x backbone)

@@ -130,6 +130,12 @@ jobs:
   set:
     optim.lr_backbone: 0.0001
     model.residual: 16
+- name: hpo-scope-swin-lr5e-05
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.2
+  set:
+    optim.lr_backbone: 5.0e-05
 - name: hpo-bb-convnext-lr2.5e-05
   kind: train
   config: configs/models/blackbox_convnext.yaml
