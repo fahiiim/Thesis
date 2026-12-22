@@ -1,0 +1,40 @@
+data:
+  registry: data/registry
+  cache: data/cache
+  protocol: ham
+  holdout_source: null
+  concept_train: true
+  use_pseudo: true
+model:
+  type: pipnet
+  backbone: convnext_tiny_26
+  pretrained: true
+  dropout: 0.2
+  arch: convnext_tiny_26
+optim:
+  epochs: 3
+  batch_size: 32
+  lr_backbone: 5.0e-05
+  lr_head: 0.0003
+  weight_decay: 0.0
+  warmup_epochs: 1
+  ema_decay: 0.999
+  grad_clip: 1.0
+  lr_net: 0.0005
+  lr_block: 0.0005
+  lr_classifier: 0.05
+loss:
+  objective: balanced_softmax
+  label_smoothing: 0.0
+aug:
+  scale_min: 0.65
+  color_constancy: true
+  artifact_prob: 0.0
+runtime:
+  seed: 1
+  compile: true
+pipnet:
+  pretrain_epochs: 1
+  finetune_epochs: 1
+  freeze_epochs: 2
+  logit_adjust: true
