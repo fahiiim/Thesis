@@ -57,8 +57,9 @@
 - **Eager vs compiled.** Eager Swin at batch 48 runs out of memory; use batch 24 for eager controls.
 - **Running two GPU jobs at once.** Check `nvidia-smi` first. A second process can OOM a running
   training job.
-- **PIP-Net.** Batch 32 pairs (64 images at a 26×26 grid) is not yet verified on the GPU. Measure
-  `peak_mem_mib` in the smoke run and lower `optim.batch_size` if it is above about 11 GB.
+- **PIP-Net.** 32 pairs ran out of memory in stage 4 (whole backbone trainable). 24 pairs peaks at
+  8.7 GiB reserved (measured 2026-12-22), so the config uses 24. Stages 1–3 need only 3–4 GiB, so check
+  memory at the *full* stage.
 - **Eager code outside the graph shares what the graph pool leaves.** SCOPE's artifact augmentation
   made (B, 20, H, W) temporaries (~1 GB) and ran out of memory beside the 7.65 GiB Swin graph pool. Keep
   per-step eager work chunked.
