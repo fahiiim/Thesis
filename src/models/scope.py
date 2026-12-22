@@ -15,6 +15,8 @@ affected by the final LayerNorm Jacobian. W >= 0 when ``nonneg_head`` is set.
 
 from __future__ import annotations
 
+import math
+
 from dataclasses import dataclass
 
 import torch
@@ -96,8 +98,8 @@ class SCOPE(nn.Module):
             evidence = torch.cat(maps, 1)                       # (B, K+J, h, w)
             logits = evidence.mean((2, 3)) @ self.head_matrix().T + self.bias
             flat = a.flatten(2)
-            n = torch.tensor(float(flat.shape[-1]), device=flat.device)
-            concept_logits = (torch.logsumexp(self.lse_r * flat, -1) - torch.log(n)) / self.lse_r
+            # log(h*w) as a Python constant: a host tensor here would be a CPU->GPU copy, illegal in a CUDA graph
+            concept_logits = (torch.logsumexp(self.lse_r * flat, -1) - math.log(flat.shape[-1])) / self.lse_r
         return Output(logits, grid, concept_logits, a, evidence)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
