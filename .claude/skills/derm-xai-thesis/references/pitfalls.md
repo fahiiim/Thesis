@@ -59,6 +59,9 @@
   training job.
 - **PIP-Net.** Batch 32 pairs (64 images at a 26×26 grid) is not yet verified on the GPU. Measure
   `peak_mem_mib` in the smoke run and lower `optim.batch_size` if it is above about 11 GB.
+- **Eager code outside the graph shares what the graph pool leaves.** SCOPE's artifact augmentation
+  made (B, 20, H, W) temporaries (~1 GB) and ran out of memory beside the 7.65 GiB Swin graph pool. Keep
+  per-step eager work chunked.
 
 ## 4. Data gotchas
 - The ISIC 2018 Task 2 masks belong to ISIC_0000000–0016072 (2,593 of them are in ISIC 2019), not to
