@@ -100,29 +100,35 @@ jobs:
   kind: train
   config: configs/models/scope_swin.yaml
   est_hours: 0.2
+  set:
+    optim.lr_backbone: 0.0001
 - name: hpo-scope-swin-align0.2
   kind: train
   config: configs/models/scope_swin.yaml
   est_hours: 0.2
   set:
+    optim.lr_backbone: 0.0001
     loss.align: 0.2
 - name: hpo-scope-swin-align0.05
   kind: train
   config: configs/models/scope_swin.yaml
   est_hours: 0.2
   set:
+    optim.lr_backbone: 0.0001
     loss.align: 0.05
 - name: hpo-scope-swin-concept1.0
   kind: train
   config: configs/models/scope_swin.yaml
   est_hours: 0.2
   set:
+    optim.lr_backbone: 0.0001
     loss.concept: 1.0
 - name: hpo-scope-swin-res16
   kind: train
   config: configs/models/scope_swin.yaml
   est_hours: 0.2
   set:
+    optim.lr_backbone: 0.0001
     model.residual: 16
 - name: hpo-bb-convnext-lr2.5e-05
   kind: train

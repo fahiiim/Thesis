@@ -35,7 +35,8 @@ phases["phase1"] = {"title": "Tests, smoke runs, throughput, MONET pseudo-labels
           ["--max-steps", "40", "--limit", "4000"]),
 ] + [train(f"hpo-bb-swin-lr{lr}", "blackbox_swin.yaml", 0.17, {"optim.lr_backbone": lr})
      for lr in (2.5e-5, 5.0e-5, 1.0e-4)]
-  + [train(f"hpo-scope-swin-{tag}", "scope_swin.yaml", 0.2, dict(s)) for tag, s in [
+  # SCOPE terms are tuned on the shared recipe's tuned backbone lr (1e-4, best for both black boxes)
+  + [train(f"hpo-scope-swin-{tag}", "scope_swin.yaml", 0.2, {"optim.lr_backbone": 1.0e-4, **s}) for tag, s in [
       ("default", {}), ("align0.2", {"loss.align": 0.2}), ("align0.05", {"loss.align": 0.05}),
       ("concept1.0", {"loss.concept": 1.0}), ("res16", {"model.residual": 16})]]
   + [train(f"hpo-bb-convnext-lr{lr}", "blackbox_convnext.yaml", 0.15, {"optim.lr_backbone": lr})
