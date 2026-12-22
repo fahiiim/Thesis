@@ -114,3 +114,8 @@ Record every deviation from this document here with its date and reason.
   fp32 parity (cosine > 0.999) and bf16 training precision (cosine > 0.98, every tensor's norm ratio within
   0.5–2). As a negative control, the whole-backbone compile that caused the 2026-12-20 defect fails the bf16
   check (cosine 0.67). Per-block training code is unchanged.
+- **2026-12-22 — PIP-Net batch 24 image pairs (48 images per step) instead of 32.** The first GPU smoke run
+  ran out of memory when the whole backbone became trainable (stage 4): at 32 pairs that stage needs more
+  than 9 GiB live, plus the CUDA-graph pool, on a 12 GB card. Measured at 24 pairs through every stage, the
+  peak is 8.7 GiB reserved; 28 pairs would leave under 1 GiB of headroom. 24 pairs gives the same 48 images
+  per step as every other model. The backbone learning-rate search {1e-4, 5e-4} is unchanged.
