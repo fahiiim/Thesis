@@ -105,3 +105,12 @@ Record every deviation from this document here with its date and reason.
   - The class loss is logit-adjusted, as for every model.
   - The epoch is selected on validation, as for every model.
   - The backbone learning rate is chosen on validation from the two official values {1e-4, 5e-4}.
+- **2026-12-22 — Compile-parity check uses an fp32 reference (no results affected).** The first GPU run of
+  `tests/test_compile_parity.py` failed for Swin V2-B (gradient cosine 0.897 between eager bf16 and
+  per-block compiled bf16). Diagnosis: with identical stochastic-depth masks, per-block compiled fp32
+  gradients equal eager fp32 gradients exactly (cosine 1.0000, per-tensor norm ratios 0.998–1.001), and
+  compiled bf16 is closer to the fp32 reference (cosine 0.993) than eager bf16 is (0.910; Swin V2's cosine
+  attention makes bf16 `logit_scale` gradients noisy). The test now compares against eager fp32: exact
+  fp32 parity (cosine > 0.999) and bf16 training precision (cosine > 0.98, every tensor's norm ratio within
+  0.5–2). As a negative control, the whole-backbone compile that caused the 2026-12-20 defect fails the bf16
+  check (cosine 0.67). Per-block training code is unchanged.
