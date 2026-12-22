@@ -34,6 +34,9 @@
   freezes values.
   - No `.item()`, `float(t)`, `.any()`/`.all()` in Python control flow, boolean-mask indexing, `nonzero`,
     or `.cpu()`.
+  - No `torch.tensor(value, device=cuda)` inside the step. It is a host-to-device copy, and capture fails
+    with "Cannot copy between CPU and CUDA tensors". Use Python constants (`math.log`) or cached device
+    buffers. CPU tests never capture, so they miss this; only a GPU smoke run catches it.
   - Use masked means (`_masked_mean`) instead of filtering rows.
   - Learning rates are device tensors changed with `fill_()`. Python-float loss weights are baked into the
     graph, so use a tensor for anything that changes (for example PIP-Net's `align_w`).
