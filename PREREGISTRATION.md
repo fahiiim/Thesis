@@ -125,3 +125,10 @@ Record every deviation from this document here with its date and reason.
     value is illegal inside CUDA-graph capture.
   - The hair-artifact distance is reduced over 4 segments at a time (bit-identical), so its temporaries fit
     next to the CUDA-graph pool.
+- **2026-12-22 — SCOPE tuning uses the tuned shared backbone learning rate (1e-4).** The shared recipe
+  takes its backbone learning rate from the black-box search, where 1e-4 was best for both Swin V2-B and
+  ConvNeXt-B. Because `base.yaml` is only updated at the freeze, the first SCOPE tuning run (default terms)
+  trained at the untuned 5e-5 (best val balanced accuracy 0.802). It is kept as a learning-rate sensitivity
+  point (`hpo-scope-swin-lr5e-05`). All SCOPE tuning runs (default, align, concept, residual) now use 1e-4,
+  so the SCOPE terms are chosen at the learning rate SCOPE trains with. SCOPE gets no learning-rate search
+  of its own; it inherits the black-box value, which is conservative for the non-inferiority endpoint.
