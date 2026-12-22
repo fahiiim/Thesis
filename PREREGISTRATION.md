@@ -119,3 +119,9 @@ Record every deviation from this document here with its date and reason.
   than 9 GiB live, plus the CUDA-graph pool, on a 12 GB card. Measured at 24 pairs through every stage, the
   peak is 8.7 GiB reserved; 28 pairs would leave under 1 GiB of headroom. 24 pairs gives the same 48 images
   per step as every other model. The backbone learning-rate search {1e-4, 5e-4} is unchanged.
+- **2026-12-22 — Two memory and capture fixes for SCOPE (no results affected; outputs are identical).** Both
+  were found in the first SCOPE GPU runs, which failed and are archived in `runs/failed/phase1-2026-12-22/`:
+  - `log(h·w)` in the concept-logit pooling is now a Python constant. A device tensor built from a host
+    value is illegal inside CUDA-graph capture.
+  - The hair-artifact distance is reduced over 4 segments at a time (bit-identical), so its temporaries fit
+    next to the CUDA-graph pool.
