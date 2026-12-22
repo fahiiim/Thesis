@@ -36,3 +36,8 @@ timestamp,phase,job,gpu_hours,status
 2026-12-22T09:37:01+06:00,phase1,hpo-scope-swin-align0.05,0.0034,failed
 2026-12-22T09:37:18+06:00,phase1,hpo-scope-swin-concept1.0,0.0034,failed
 2026-12-22T09:37:36+06:00,phase1,hpo-scope-swin-res16,0.0036,failed
+2026-12-22T09:39:56+06:00,phase1,hpo-bcos-vit-lr5e-05,0.0289,interrupted
+2026-12-22T09:41:58+06:00,adhoc,pipnet-mem-bs24,0.0292,done
+2026-12-22T09:43:30+06:00,phase1,smoke-scope-swin,0.0161,done
+2026-12-22T09:44:33+06:00,phase1,smoke-scope-convnext,0.0156,done
+2026-12-22T09:45:42+06:00,phase1,smoke-pipnet-convnext,0.0178,done
