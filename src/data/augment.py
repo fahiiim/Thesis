@@ -49,13 +49,21 @@ def _grid(n: int, size: int, device) -> tuple[torch.Tensor, torch.Tensor]:
     return xx.expand(n, size, size), yy.expand(n, size, size)
 
 
-def _segment_distance(xx, yy, p0, p1):
-    """Distance from each pixel to segments p0->p1. p0, p1: (B, M, 2); xx, yy: (B, H, W)."""
+def _segment_distance(xx, yy, p0, p1, chunk: int = 4):
+    """Distance from each pixel to segments p0->p1. p0, p1: (B, M, 2); xx, yy: (B, H, W).
+
+    The minimum is taken over ``chunk`` segments at a time: identical values, but the (B, M, H, W)
+    temporaries (~184 MiB each at B=48, M=20, 224 px) no longer sit next to the CUDA-graph pool."""
     px, py = xx[:, None], yy[:, None]
-    ax, ay = p0[..., 0, None, None], p0[..., 1, None, None]
-    dx, dy = (p1 - p0)[..., 0, None, None], (p1 - p0)[..., 1, None, None]
-    t = (((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy + 1e-9)).clamp(0, 1)
-    return torch.sqrt((px - ax - t * dx) ** 2 + (py - ay - t * dy) ** 2).amin(dim=1)
+    out = None
+    for s in range(0, p0.shape[1], chunk):
+        a, b = p0[:, s:s + chunk], p1[:, s:s + chunk]
+        ax, ay = a[..., 0, None, None], a[..., 1, None, None]
+        dx, dy = (b - a)[..., 0, None, None], (b - a)[..., 1, None, None]
+        t = (((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy + 1e-9)).clamp(0, 1)
+        d = torch.sqrt((px - ax - t * dx) ** 2 + (py - ay - t * dy) ** 2).amin(dim=1)
+        out = d if out is None else torch.minimum(out, d)
+    return out
 
 
 _CONST: dict = {}
