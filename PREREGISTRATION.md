@@ -4,6 +4,30 @@
 `configs/models/*.yaml`, change this line to `Status: FROZEN (<date>, <git commit>)` and commit before
 running Phase 2. The Phase 1 gate checks for the word FROZEN.
 
+## Frozen values (Phase 1 gate, 2026-12-23, chosen on HAM10000 validation only)
+
+| Model | Backbone lr | Other frozen settings |
+|---|---|---|
+| Black box Swin V2-B / ConvNeXt-B | 2e-4 | head lr 3e-4, wd 0.05, 20 epochs, batch 48, EMA 0.999 |
+| SCOPE (Swin V2-B, ConvNeXt-B) | 1e-4 | J = 32, concept 1.0, pixel 0.5, align 0.1 (16 px), artifact 0.2, sparsity 1e-4, residual_l1 1e-3, **concept_path 1.0, residual_logit 0.1**, lr_additive 3e-3 |
+| SCOPE sensitivity (HAM, seed 1) | 1e-4 | as SCOPE, residual_logit 0 |
+| Joint CBM (Swin V2-B) | 1e-4 | concept 0.5, lr_additive 1e-2 |
+| B-cos ViT-c-B | 1e-4 | head lr 1e-3, wd 0, bcos_bce |
+| PIP-Net ConvNeXt-T | 5e-4 (net) | classifier lr 0.05, 24 pairs, 4 + 25 epochs |
+
+All models: balanced-softmax / logit-adjusted class loss. Checkpoint chosen by the lowest class-balanced
+validation NLL. Decisions use balanced BCTS fitted on `cal`.
+
+Tuning evidence for SCOPE (val bal-acc after balanced BCTS / decision residual share):
+- Selected (concept_path + residual_logit 0.1): 0.804 / 0.22.
+- Without the penalty: 0.824 / 0.59.
+- With the defective head: 0.831 / 0.999.
+- Black box Swin at 2e-4: 0.824.
+
+The selected setting gives up about 2 points of validation accuracy so that the named concepts carry most of
+the decision. E3 (non-inferiority) is tested as preregistered and reported whatever the outcome. The
+no-penalty sensitivity run shows the other end of the trade-off.
+
 ## Hypotheses and primary endpoints
 
 All comparisons use the same backbone, the same images, and the same target class (the model's
@@ -31,7 +55,10 @@ fraction of certified maps), and the change in AM-IoU vs. its neural input at SR
 - Global registry with groups linked by lesion id, patient id, ISIC id, SHA-256, listed duplicates and
   pHash distance ≤ 2. Split seed 20261219; fractions train 0.65, val 0.10, cal 0.10, test 0.15 over
   groups containing HAM10000 or ISIC 2019 images, stratified by majority diagnosis.
-- Model selection: validation balanced accuracy only. Calibration and thresholds: `cal` only.
+- Model selection: validation only. The checkpoint is the (epoch, raw/EMA) pair with the lowest
+  class-balanced validation NLL (frozen 2026-12-23; the Phase 1 tuning runs used balanced accuracy).
+  Hyperparameters are chosen by validation balanced accuracy after balanced BCTS. Calibration and
+  thresholds: `cal` only.
   Test and external cohorts are scored once per final model.
 - External cohorts: any image whose group never touched a protocol's fitted splits. Derm7pt uses its
   official test indexes; its train/valid rows supply concept labels only.
@@ -183,3 +210,13 @@ Record every deviation from this document here with its date and reason.
     - Together with `loss.residual_logit`, the concept path must classify on its own, and the residual is
       charged for anything it adds.
     - Runs: concept_path 1.0 at lr_additive 3e-3 with residual_logit {0, 0.1, 0.3}. About 0.65 GPU-h.
+- **2026-12-23 — Freeze decisions (user).**
+  - SCOPE = concept_path 1.0 + residual_logit 0.1. The selection rule written above (lowest share within 1.5
+    points of the best SCOPE run) would have picked the no-penalty run. The user chose the setting where
+    concepts carry about 78% of the decision, and added the no-penalty variant at one seed in Phase 2 as a
+    sensitivity analysis.
+  - Checkpoints are chosen by the lowest class-balanced validation NLL. The split-half validation analysis
+    over 15 runs (`scripts/selection_analysis.py`) measured how much each rule overstates its own score:
+    best balanced accuracy 2.6 points, balanced NLL 0.5 points. Balanced NLL also scored best on held-out
+    halves (0.759 vs 0.757).
+  - Backbone learning rates are per model: each model uses its own validation-best value.
