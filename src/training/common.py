@@ -109,6 +109,18 @@ def file_sha256(path: Path) -> str:
 
 
 # ----------------------------------------------------------------------------- metrics
+SELECT_SIGN = {"balanced_nll": -1.0, "balanced_accuracy": 1.0}  # selection maximises sign * metric
+
+
+def selection_score(metrics: dict, metric: str) -> float:
+    """Checkpoint-selection score, higher is better; NaN scores lose. Frozen rule (2026-12-23): the lowest
+    class-balanced validation NLL over epochs x {raw, EMA}; Phase 1 tuning runs used balanced accuracy."""
+    value = metrics.get(metric)
+    if value is None or not np.isfinite(value):
+        return -np.inf
+    return SELECT_SIGN[metric] * float(value)
+
+
 def classification_metrics(logits: np.ndarray, y: np.ndarray, classes: list[str]) -> dict:
     from sklearn.metrics import accuracy_score, balanced_accuracy_score, f1_score, roc_auc_score
 
