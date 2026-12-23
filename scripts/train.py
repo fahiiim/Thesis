@@ -117,16 +117,23 @@ def save_predictions(path: Path, rows: pd.DataFrame, idx: np.ndarray, pred: dict
 
 
 def param_groups(model, cfg):
+    """Backbone and head groups (decay on matrices only). Models with an additive concept head (SCOPE, CBM)
+    put its few evidence->logit weights in their own group at ``optim.lr_additive`` without weight decay."""
+    o = cfg["optim"]
     backbone_ids = {id(p) for p in model.backbone.parameters()}
-    groups = {("bb", True): [], ("bb", False): [], ("head", True): [], ("head", False): []}
+    additive_ids = {id(p) for p in model.additive_head()} if hasattr(model, "additive_head") else set()
+    groups = {("bb", True): [], ("bb", False): [], ("head", True): [], ("head", False): [], ("additive", False): []}
     for p in model.parameters():
         if not p.requires_grad:
             continue
+        if id(p) in additive_ids:
+            groups[("additive", False)].append(p)
+            continue
         part = "bb" if id(p) in backbone_ids else "head"
         groups[(part, p.ndim > 1)].append(p)
-    o = cfg["optim"]
-    return [{"params": ps, "lr": o["lr_backbone"] if part == "bb" else o["lr_head"],
-             "weight_decay": o["weight_decay"] if decay else 0.0, "name": f"{part}_{'decay' if decay else 'nodecay'}"}
+    lr = {"bb": o["lr_backbone"], "head": o["lr_head"], "additive": o.get("lr_additive", o["lr_head"])}
+    return [{"params": ps, "lr": lr[part], "weight_decay": o["weight_decay"] if decay else 0.0,
+             "name": f"{part}_{'decay' if decay else 'nodecay'}"}
             for (part, decay), ps in groups.items() if ps]
 
 
