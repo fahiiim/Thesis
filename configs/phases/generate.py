@@ -75,6 +75,21 @@ phases["phase1"] = {"title": "Tests, smoke runs, throughput, MONET pseudo-labels
   + [train(f"hpo-scope-swin-cpath1.0{tag}", "scope_swin.yaml", 0.22,
            {"optim.lr_backbone": 1.0e-4, "loss.concept": 1.0, "optim.lr_additive": 3.0e-3, "loss.concept_path": 1.0, **s})
      for tag, s in [("", {}), ("-rlogit0.1", {"loss.residual_logit": 0.1}), ("-rlogit0.3", {"loss.residual_logit": 0.3})]]}
+# Pin Phase 1 runs to the settings they ran with, so they regenerate as run after the freeze changed the defaults:
+# W/V/b (and the CBM head) at lr_head 3e-4 before the head-lr fix, selection by balanced accuracy, the pre-freeze
+# SCOPE loss weights, and the pre-freeze shared backbone lr 5e-5 for jobs that did not set one.
+for j in phases["phase1"]["jobs"]:
+    if j["kind"] != "train":
+        continue
+    pins = {"runtime.select_metric": "balanced_accuracy", "optim.lr_backbone": 5.0e-5}
+    if any(k in j["config"] for k in ("/scope_", "/cbm_")):
+        pins["optim.lr_additive"] = 3.0e-4
+    if "/scope_" in j["config"]:
+        pins.update({"loss.concept": 0.5, "loss.residual_logit": 0.0, "loss.concept_path": 0.0})
+    if "/pipnet_" in j["config"] or "/bcos_" in j["config"]:
+        pins.pop("optim.lr_backbone")  # their configs set their own learning rates, unchanged by the freeze
+    for k, v in pins.items():
+        j.setdefault("set", {}).setdefault(k, v)
 
 def pcbm(protocol):  # post-hoc CBM on the seed-1 Swin black box: one embedding pass on the GPU, then CPU
     return script(f"posthoc-cbm-swin-{protocol}", ["python", "-m", "scripts.posthoc_cbm", "--phase", "{phase}",
@@ -89,6 +104,9 @@ def matrix(protocol, est):
         jobs.append(train(f"scope-swin-{tag}-s{s}", "scope_swin.yaml", est["scope"], {"runtime.seed": s, "data.protocol": protocol}))
     jobs.append(train(f"bb-convnext-{tag}-s1", "blackbox_convnext.yaml", est["bb"], {"runtime.seed": 1, "data.protocol": protocol}))
     jobs.append(train(f"scope-convnext-{tag}-s1", "scope_convnext.yaml", est["scope"], {"runtime.seed": 1, "data.protocol": protocol}))
+    if protocol == "ham":  # frozen-choice sensitivity (user, 2026-12-23): SCOPE without the residual-logit penalty
+        jobs.append(train(f"scope-swin-{tag}-nopen-s1", "scope_swin.yaml", est["scope"],
+                          {"runtime.seed": 1, "data.protocol": protocol, "loss.residual_logit": 0.0}))
     cbm_seeds = (1, 2, 3) if protocol == "ham" else (1,)
     for s in cbm_seeds:
         jobs.append(train(f"cbm-swin-{tag}-s{s}", "cbm_swin.yaml", est["bb"] * 1.1, {"runtime.seed": s, "data.protocol": protocol}))
