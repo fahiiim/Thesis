@@ -2,5 +2,5 @@ inherit: base.yaml
 # Official B-cos v2 ViT-c-B (ImageNet), fine-tuned with its own recipe: [x, 1-x] input, BCE with uniform
 # off-labels (logit-adjusted for class imbalance like the other models), no weight decay, no dropout.
 model: {type: bcos, backbone: bcos_vitc_b, arch: vitc_b_patch1_14}
-optim: {weight_decay: 0.0, lr_backbone: 1.0e-4, lr_head: 1.0e-3}
+optim: {weight_decay: 0.0, lr_backbone: 1.0e-4, lr_head: 1.0e-3}   # FROZEN 2026-12-23: val-best of {5e-5, 1e-4, 2e-4}
 loss: {objective: bcos_bce}
