@@ -35,11 +35,15 @@ def _train_rows(phase: str, spec: dict) -> list[dict]:
         val = done.get("val_best", float("nan"))
         test = metrics.get("test", {})
         last = hist[-1] if isinstance(hist, list) and hist else {}
+        cal = _json(d / "calibration.json").get("metrics", {})  # scripts.calibrate_runs (balanced BCTS on cal)
+        bcts = {part: (cal.get(part) or {}).get("bcts_bal", {}).get("balanced_accuracy") for part in ("val", "test")}
         rows.append({"job": job["name"], "done": bool(done), "epochs_run": len(hist) if isinstance(hist, list) else 0,
                      "val_bal_acc": val, "test_bal_acc": test.get("balanced_accuracy"),
+                     "val_bal_acc_bcts": bcts["val"], "test_bal_acc_bcts": bcts["test"],
                      "test_macro_auroc": test.get("macro_auroc_ovr"), "test_mel_sens": test.get("mel_sensitivity"),
                      "concept_auroc": (test.get("concept_auroc_human") or {}).get("mean"),
                      "residual_share": test.get("residual_share_mean"),
+                     "decision_res_share": test.get("decision_residual_share_mean"),
                      "img_per_s": last.get("img_per_s"), "util_mean": (done.get("telemetry") or {}).get("util_mean"),
                      "gpu_h": done.get("gpu_hours_this_attempt")})
     return rows
