@@ -24,6 +24,8 @@ jobs:
   est_hours: 0.05
   set:
     optim.epochs: 1
+    runtime.select_metric: balanced_accuracy
+    optim.lr_backbone: 5.0e-05
   args: &id001
   - --max-steps
   - '120'
@@ -35,6 +37,12 @@ jobs:
   est_hours: 0.05
   set:
     optim.epochs: 1
+    runtime.select_metric: balanced_accuracy
+    optim.lr_backbone: 5.0e-05
+    optim.lr_additive: 0.0003
+    loss.concept: 0.5
+    loss.residual_logit: 0.0
+    loss.concept_path: 0.0
   args: *id001
 - name: smoke-bb-convnext
   kind: train
@@ -42,6 +50,8 @@ jobs:
   est_hours: 0.05
   set:
     optim.epochs: 1
+    runtime.select_metric: balanced_accuracy
+    optim.lr_backbone: 5.0e-05
   args: *id001
 - name: smoke-scope-convnext
   kind: train
@@ -49,6 +59,12 @@ jobs:
   est_hours: 0.05
   set:
     optim.epochs: 1
+    runtime.select_metric: balanced_accuracy
+    optim.lr_backbone: 5.0e-05
+    optim.lr_additive: 0.0003
+    loss.concept: 0.5
+    loss.residual_logit: 0.0
+    loss.concept_path: 0.0
   args: *id001
 - name: smoke-cbm-swin
   kind: train
@@ -56,6 +72,9 @@ jobs:
   est_hours: 0.05
   set:
     optim.epochs: 1
+    runtime.select_metric: balanced_accuracy
+    optim.lr_backbone: 5.0e-05
+    optim.lr_additive: 0.0003
   args: *id001
 - name: smoke-bcos-vit
   kind: train
@@ -63,6 +82,7 @@ jobs:
   est_hours: 0.05
   set:
     optim.epochs: 1
+    runtime.select_metric: balanced_accuracy
   args: *id001
 - name: smoke-pipnet-convnext
   kind: train
@@ -73,6 +93,7 @@ jobs:
     pipnet.pretrain_epochs: 1
     pipnet.finetune_epochs: 1
     pipnet.freeze_epochs: 2
+    runtime.select_metric: balanced_accuracy
   args:
   - --max-steps
   - '40'
@@ -84,24 +105,32 @@ jobs:
   est_hours: 0.17
   set:
     optim.lr_backbone: 2.5e-05
+    runtime.select_metric: balanced_accuracy
 - name: hpo-bb-swin-lr5e-05
   kind: train
   config: configs/models/blackbox_swin.yaml
   est_hours: 0.17
   set:
     optim.lr_backbone: 5.0e-05
+    runtime.select_metric: balanced_accuracy
 - name: hpo-bb-swin-lr0.0001
   kind: train
   config: configs/models/blackbox_swin.yaml
   est_hours: 0.17
   set:
     optim.lr_backbone: 0.0001
+    runtime.select_metric: balanced_accuracy
 - name: hpo-scope-swin-default
   kind: train
   config: configs/models/scope_swin.yaml
   est_hours: 0.2
   set:
     optim.lr_backbone: 0.0001
+    runtime.select_metric: balanced_accuracy
+    optim.lr_additive: 0.0003
+    loss.concept: 0.5
+    loss.residual_logit: 0.0
+    loss.concept_path: 0.0
 - name: hpo-scope-swin-align0.2
   kind: train
   config: configs/models/scope_swin.yaml
@@ -109,6 +138,11 @@ jobs:
   set:
     optim.lr_backbone: 0.0001
     loss.align: 0.2
+    runtime.select_metric: balanced_accuracy
+    optim.lr_additive: 0.0003
+    loss.concept: 0.5
+    loss.residual_logit: 0.0
+    loss.concept_path: 0.0
 - name: hpo-scope-swin-align0.05
   kind: train
   config: configs/models/scope_swin.yaml
@@ -116,6 +150,11 @@ jobs:
   set:
     optim.lr_backbone: 0.0001
     loss.align: 0.05
+    runtime.select_metric: balanced_accuracy
+    optim.lr_additive: 0.0003
+    loss.concept: 0.5
+    loss.residual_logit: 0.0
+    loss.concept_path: 0.0
 - name: hpo-scope-swin-concept1.0
   kind: train
   config: configs/models/scope_swin.yaml
@@ -123,6 +162,10 @@ jobs:
   set:
     optim.lr_backbone: 0.0001
     loss.concept: 1.0
+    runtime.select_metric: balanced_accuracy
+    optim.lr_additive: 0.0003
+    loss.residual_logit: 0.0
+    loss.concept_path: 0.0
 - name: hpo-scope-swin-res16
   kind: train
   config: configs/models/scope_swin.yaml
@@ -130,30 +173,43 @@ jobs:
   set:
     optim.lr_backbone: 0.0001
     model.residual: 16
+    runtime.select_metric: balanced_accuracy
+    optim.lr_additive: 0.0003
+    loss.concept: 0.5
+    loss.residual_logit: 0.0
+    loss.concept_path: 0.0
 - name: hpo-scope-swin-lr5e-05
   kind: train
   config: configs/models/scope_swin.yaml
   est_hours: 0.2
   set:
     optim.lr_backbone: 5.0e-05
+    runtime.select_metric: balanced_accuracy
+    optim.lr_additive: 0.0003
+    loss.concept: 0.5
+    loss.residual_logit: 0.0
+    loss.concept_path: 0.0
 - name: hpo-bb-convnext-lr2.5e-05
   kind: train
   config: configs/models/blackbox_convnext.yaml
   est_hours: 0.15
   set:
     optim.lr_backbone: 2.5e-05
+    runtime.select_metric: balanced_accuracy
 - name: hpo-bb-convnext-lr5e-05
   kind: train
   config: configs/models/blackbox_convnext.yaml
   est_hours: 0.15
   set:
     optim.lr_backbone: 5.0e-05
+    runtime.select_metric: balanced_accuracy
 - name: hpo-bb-convnext-lr0.0001
   kind: train
   config: configs/models/blackbox_convnext.yaml
   est_hours: 0.15
   set:
     optim.lr_backbone: 0.0001
+    runtime.select_metric: balanced_accuracy
 - name: hpo-bcos-vit-lr5e-05
   kind: train
   config: configs/models/bcos_vit.yaml
@@ -161,6 +217,7 @@ jobs:
   set:
     optim.lr_backbone: 5.0e-05
     optim.lr_head: 0.0005
+    runtime.select_metric: balanced_accuracy
 - name: hpo-bcos-vit-lr0.0001
   kind: train
   config: configs/models/bcos_vit.yaml
@@ -168,6 +225,7 @@ jobs:
   set:
     optim.lr_backbone: 0.0001
     optim.lr_head: 0.001
+    runtime.select_metric: balanced_accuracy
 - name: hpo-bcos-vit-lr0.0002
   kind: train
   config: configs/models/bcos_vit.yaml
@@ -175,6 +233,7 @@ jobs:
   set:
     optim.lr_backbone: 0.0002
     optim.lr_head: 0.002
+    runtime.select_metric: balanced_accuracy
 - name: hpo-pipnet-convnext-lr0.0001
   kind: train
   config: configs/models/pipnet_convnext.yaml
@@ -182,6 +241,7 @@ jobs:
   set:
     optim.lr_net: 0.0001
     optim.lr_block: 0.0001
+    runtime.select_metric: balanced_accuracy
 - name: hpo-pipnet-convnext-lr0.0005
   kind: train
   config: configs/models/pipnet_convnext.yaml
@@ -189,3 +249,171 @@ jobs:
   set:
     optim.lr_net: 0.0005
     optim.lr_block: 0.0005
+    runtime.select_metric: balanced_accuracy
+- name: hpo-bb-swin-lr0.0002
+  kind: train
+  config: configs/models/blackbox_swin.yaml
+  est_hours: 0.17
+  set:
+    optim.lr_backbone: 0.0002
+    runtime.select_metric: balanced_accuracy
+- name: hpo-bb-convnext-lr0.0002
+  kind: train
+  config: configs/models/blackbox_convnext.yaml
+  est_hours: 0.15
+  set:
+    optim.lr_backbone: 0.0002
+    runtime.select_metric: balanced_accuracy
+- name: hpo-scope-swin-concept1.0-lr0.0002
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.2
+  set:
+    optim.lr_backbone: 0.0002
+    loss.concept: 1.0
+    runtime.select_metric: balanced_accuracy
+    optim.lr_additive: 0.0003
+    loss.residual_logit: 0.0
+    loss.concept_path: 0.0
+- name: hpo-scope-swin-res0
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.2
+  set:
+    optim.lr_backbone: 0.0001
+    loss.concept: 1.0
+    model.residual: 0
+    runtime.select_metric: balanced_accuracy
+    optim.lr_additive: 0.0003
+    loss.residual_logit: 0.0
+    loss.concept_path: 0.0
+- name: hpo-scope-swin-rlogit0.03
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.2
+  set:
+    optim.lr_backbone: 0.0001
+    loss.concept: 1.0
+    loss.residual_logit: 0.03
+    runtime.select_metric: balanced_accuracy
+    optim.lr_additive: 0.0003
+    loss.concept_path: 0.0
+- name: hpo-scope-swin-rlogit0.1
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.2
+  set:
+    optim.lr_backbone: 0.0001
+    loss.concept: 1.0
+    loss.residual_logit: 0.1
+    runtime.select_metric: balanced_accuracy
+    optim.lr_additive: 0.0003
+    loss.concept_path: 0.0
+- name: hpo-scope-swin-rlogit0.3
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.2
+  set:
+    optim.lr_backbone: 0.0001
+    loss.concept: 1.0
+    loss.residual_logit: 0.3
+    runtime.select_metric: balanced_accuracy
+    optim.lr_additive: 0.0003
+    loss.concept_path: 0.0
+- name: hpo-scope-swin-hlr0.003
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.22
+  set:
+    optim.lr_backbone: 0.0001
+    loss.concept: 1.0
+    optim.lr_additive: 0.003
+    runtime.select_metric: balanced_accuracy
+    loss.residual_logit: 0.0
+    loss.concept_path: 0.0
+- name: hpo-scope-swin-hlr0.01
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.22
+  set:
+    optim.lr_backbone: 0.0001
+    loss.concept: 1.0
+    optim.lr_additive: 0.01
+    runtime.select_metric: balanced_accuracy
+    loss.residual_logit: 0.0
+    loss.concept_path: 0.0
+- name: hpo-scope-swin-hlr0.03
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.22
+  set:
+    optim.lr_backbone: 0.0001
+    loss.concept: 1.0
+    optim.lr_additive: 0.03
+    runtime.select_metric: balanced_accuracy
+    loss.residual_logit: 0.0
+    loss.concept_path: 0.0
+- name: hpo-scope-swin-hlr0.01-res0
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.22
+  set:
+    optim.lr_backbone: 0.0001
+    loss.concept: 1.0
+    optim.lr_additive: 0.01
+    model.residual: 0
+    runtime.select_metric: balanced_accuracy
+    loss.residual_logit: 0.0
+    loss.concept_path: 0.0
+- name: hpo-scope-swin-hlr0.01-rlogit0.1
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.22
+  set:
+    optim.lr_backbone: 0.0001
+    loss.concept: 1.0
+    optim.lr_additive: 0.01
+    loss.residual_logit: 0.1
+    runtime.select_metric: balanced_accuracy
+    loss.concept_path: 0.0
+- name: hpo-cbm-swin-hlr0.01
+  kind: train
+  config: configs/models/cbm_swin.yaml
+  est_hours: 0.2
+  set:
+    optim.lr_backbone: 0.0001
+    optim.lr_additive: 0.01
+    runtime.select_metric: balanced_accuracy
+- name: hpo-scope-swin-cpath1.0
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.22
+  set:
+    optim.lr_backbone: 0.0001
+    loss.concept: 1.0
+    optim.lr_additive: 0.003
+    loss.concept_path: 1.0
+    runtime.select_metric: balanced_accuracy
+    loss.residual_logit: 0.0
+- name: hpo-scope-swin-cpath1.0-rlogit0.1
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.22
+  set:
+    optim.lr_backbone: 0.0001
+    loss.concept: 1.0
+    optim.lr_additive: 0.003
+    loss.concept_path: 1.0
+    loss.residual_logit: 0.1
+    runtime.select_metric: balanced_accuracy
+- name: hpo-scope-swin-cpath1.0-rlogit0.3
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.22
+  set:
+    optim.lr_backbone: 0.0001
+    loss.concept: 1.0
+    optim.lr_additive: 0.003
+    loss.concept_path: 1.0
+    loss.residual_logit: 0.3
+    runtime.select_metric: balanced_accuracy
