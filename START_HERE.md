@@ -37,8 +37,8 @@ python -m scripts.phase status          # what is done, pending, and GPU hours l
 | Phase | Command | GPU h | What to check in the report |
 |---|---|---|---|
 | 0 | `phase run phase0` | 0 | Audit PASS: official counts, no decode errors, one split per group, no shared ids across splits |
-| 1 | `phase run phase1` | ~4.5 | Tests pass; ≥ 140 img/s at ≥ 90% utilisation; MONET AUROCs; HPO validation table (black boxes, SCOPE, B-cos, PIP-Net). Then freeze `PREREGISTRATION.md` |
-| 2 | `phase run phase2` | ~4.7 | Stable curves; SCOPE within 1.5 pts of its black-box twin on validation; concept AUROC; B-cos, PIP-Net and post-hoc CBM baselines |
+| 1 | `phase run phase1` | ~4.5 (9.9 used: lr-2e-4 checks, SCOPE head fix and residual sweeps) | Tests pass; ≥ 140 img/s at ≥ 90% utilisation; MONET AUROCs; HPO validation table (black boxes, SCOPE, B-cos, PIP-Net). Then freeze `PREREGISTRATION.md` (frozen 2026-12-23) |
+| 2 | `phase run phase2` | ~5.1 | Stable curves; SCOPE vs its black-box twin on validation (balanced BCTS); decision residual share; concept AUROC; B-cos, PIP-Net and post-hoc CBM baselines |
 | 3 | `phase run phase3` | ~13 | Per-source and leave-one-source-out metrics; no diverged runs |
 | 4 | `phase run phase4` | ~4.6 | All ablations finished; shortcut models flip ≥ 90% |
 | 5 | `phase run phase5` | ~1.2 | Frozen external predictions for every model; excluded labels logged |
@@ -68,7 +68,9 @@ Their recipes and deviations are in `PREREGISTRATION.md`.
 | `src/models/scope.py` | black-box, SCOPE and joint CBM heads; `losses.py` objectives |
 | `src/xai/methods.py` | attribution methods; `egahf_v3.py` nested rank anchoring and learned gate |
 | `src/evaluation/suite.py` | localization, faithfulness (SRG, ROAD), concept IoU, max-sensitivity |
-| `scripts/train.py` | resumable trainer (EMA, BF16, `torch.compile`, telemetry, ledger) |
+| `scripts/train.py` | resumable trainer (EMA, BF16, per-block compile, CUDA graphs, telemetry, ledger; checkpoint = lowest balanced val NLL) |
+| `scripts/calibrate_runs.py` | balanced BCTS on each run's `cal` split (decision rule for E3) and plain BCTS (ECE/NLL) |
+| `scripts/selection_analysis.py`, `scripts/scope_shares.py` | split-half comparison of checkpoint-selection rules; SCOPE residual and decision shares |
 | `scripts/run_xai_suite.py` | resumable XAI benchmark (main, sanity, robustness, shortcut modes) |
 | `configs/models/`, `configs/phases/` | model configs; generated job lists (`configs/phases/generate.py`) |
 | `legacy/` | original CG-HAF runners and Kaggle notebooks (provenance only) |
