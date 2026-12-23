@@ -51,3 +51,28 @@ def test_residual_share_in_unit_interval(model):
     out = model.forward_all(torch.randn(2, 3, 224, 224))
     share = model.residual_share(out, out.logits.argmax(1))
     assert ((share >= 0) & (share <= 1)).all()
+
+
+def test_residual_logit_penalty_is_scale_free_and_shift_invariant(model):
+    """The residual-logit penalty must not drop when U grows and V shrinks by the same factor, must
+    ignore a class-constant residual offset (softmax cannot see it), and must be 0 without a residual."""
+    from src.models.losses import LossConfig, scope_regularisers
+
+    x = torch.randn(3, 3, 224, 224)
+    y = torch.tensor([0, 3, 6])
+    mbits = torch.zeros(3, 256, 256, dtype=torch.uint8)
+    art = torch.zeros(3, 256, 256)
+    cfg = LossConfig(align=0, artifact=0)
+    out = model.forward_all(x)
+    base = scope_regularisers(model, out, y, mbits, art, cfg)["residual_logit"]
+    assert base > 0
+    import dataclasses
+    ev = out.evidence.clone()
+    ev[:, model.k:] *= 4.0
+    scaled = dataclasses.replace(out, evidence=ev)
+    with torch.no_grad():
+        model.v /= 4.0
+    torch.testing.assert_close(scope_regularisers(model, scaled, y, mbits, art, cfg)["residual_logit"], base)
+    with torch.no_grad():
+        model.v.copy_(model.v.mean(0, keepdim=True).expand_as(model.v))  # every class gets the same residual
+    assert scope_regularisers(model, model.forward_all(x), y, mbits, art, cfg)["residual_logit"] < 1e-5
