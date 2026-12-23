@@ -111,6 +111,11 @@ class SCOPE(nn.Module):
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         return self.forward_all(x).logits
 
+    def concept_logits_only(self, out: Output) -> torch.Tensor:
+        """Logits from the named concepts alone, (mean_p A) W^T + b: (B, Y). Trained by ``loss.concept_path``
+        so the concept path is as predictive as it can be on its own; the residual then has to earn its share."""
+        return out.evidence[:, :self.k].float().mean((2, 3)) @ self.W.T + self.bias
+
     def explanation(self, out: Output, target: torch.Tensor) -> torch.Tensor:
         """E_y(p) for the given class per sample: (B, h, w). mean_p E + b_y == logit_y."""
         h = self.head_matrix()[target]                          # (B, K+J)
