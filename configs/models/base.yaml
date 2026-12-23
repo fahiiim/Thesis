@@ -14,8 +14,9 @@ model:
 optim:
   epochs: 20
   batch_size: 48           # measured on the RTX 5070: 268 img/s compiled, 9.3 GiB peak (Swin V2-B, 224 px)
-  lr_backbone: 5.0e-5      # HPO {2.5e-5, 5e-5, 1e-4} (sqrt-scaled from 3e-5 at batch 24)
+  lr_backbone: 1.0e-4      # FROZEN 2026-12-23 (HPO {2.5e-5, 5e-5, 1e-4, 2e-4}); each model config sets its own value
   lr_head: 3.0e-4
+  lr_additive: 1.0e-2      # SCOPE W/V/b and CBM concept->class head (HPO {3e-3, 1e-2, 3e-2}); SCOPE uses 3e-3
   weight_decay: 0.05
   warmup_epochs: 1
   ema_decay: 0.999
@@ -30,3 +31,4 @@ aug:
 runtime:
   seed: 1
   compile: true
+  select_metric: balanced_nll   # FROZEN 2026-12-23: checkpoint = lowest class-balanced val NLL (Phase 1 used balanced_accuracy)
