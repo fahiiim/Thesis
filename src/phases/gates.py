@@ -56,10 +56,15 @@ def _noninferiority(rows: list[dict]) -> list[tuple[str, bool, str]]:
         if not name.startswith("scope-"):
             continue
         twin = "bb-" + name[len("scope-"):]
-        if twin in by and r["val_bal_acc"] is not None and by[twin]["val_bal_acc"] is not None:
-            gap = 100 * (by[twin]["val_bal_acc"] - r["val_bal_acc"])
+        if twin not in by:
+            continue
+        # balanced-BCTS accuracy (the primary decision rule) when both runs are calibrated, raw otherwise
+        key = "val_bal_acc_bcts" if r.get("val_bal_acc_bcts") is not None and by[twin].get("val_bal_acc_bcts") is not None \
+            else "val_bal_acc"
+        if r[key] is not None and by[twin][key] is not None:
+            gap = 100 * (by[twin][key] - r[key])
             checks.append((f"SCOPE non-inferior on validation: {name} vs {twin}", gap <= NONINFERIORITY_PTS,
-                           f"black-box minus SCOPE = {gap:+.2f} pts (margin {NONINFERIORITY_PTS})"))
+                           f"black-box minus SCOPE = {gap:+.2f} pts on {key} (margin {NONINFERIORITY_PTS})"))
     return checks
 
 
