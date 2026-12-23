@@ -74,6 +74,15 @@ jobs:
   - --run-dir
   - '{run:phase2/scope-convnext-ham-s1}'
   est_hours: 0.04
+- name: infer-scope-swin-ham-nopen-s1
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.infer
+  - --run-dir
+  - '{run:phase2/scope-swin-ham-nopen-s1}'
+  est_hours: 0.04
 - name: infer-cbm-swin-ham-s1
   kind: script
   cmd:
@@ -272,3 +281,15 @@ jobs:
   - --run-dir
   - '{run:phase3/scope-swin-isic19-loso-msk}'
   est_hours: 0.04
+- name: calibrate-runs-external
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.calibrate_runs
+  - --phase
+  - phase2
+  - --phase
+  - phase3
+  - --force
+  est_hours: 0
