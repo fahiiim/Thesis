@@ -263,7 +263,9 @@ def main(argv=None) -> int:
         g["lr"] = torch.tensor(float(g["lr"]), device=DEVICE)
     optim = torch.optim.AdamW(groups, betas=(0.9, 0.999), fused=True, capturable=True)
     bs, epochs = int(o["batch_size"]), int(o["epochs"])
-    eval_bs = int(rt.get("eval_batch", bs))
+    # eval batch defaults to 32: the training graph pool stays resident, and with ~0.7 GiB taken by the
+    # desktop a batch-48 Swin eval ran out of memory (2026-12-23)
+    eval_bs = int(rt.get("eval_batch", min(bs, 32)))
     steps_per_epoch = len(train_rows) // bs
     if args.max_steps:
         steps_per_epoch = min(steps_per_epoch, args.max_steps)
@@ -387,6 +389,7 @@ def main(argv=None) -> int:
                        "cuda_graph": step_fn.captured,
                        "peak_mem_mib": torch.cuda.max_memory_reserved() / 2**20}
                 t_eval = Stopwatch()
+                torch.cuda.empty_cache()  # return fragmented cached blocks; the graph pool is not touched
                 for tag, net in (("raw", model), ("ema", ema.shadow)):
                     pred = predict(net, loader, parts["val"], eval_bs, aug_cfg)
                     row[f"val_{tag}"] = classification_metrics(pred["logits"], rows.y.to_numpy()[parts["val"]], classes)
@@ -416,6 +419,7 @@ def main(argv=None) -> int:
                 check_training_health(row, epoch, permuted=cfg["data"].get("label_permutation_seed") is not None)
 
             # -------------------------------------------------------------- final evaluation
+            torch.cuda.empty_cache()
             results = evaluate_selected(model, run_dir, d, eval_bs, aug_cfg)
         status = "done"
     except KeyboardInterrupt:
