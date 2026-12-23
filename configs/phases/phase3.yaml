@@ -156,3 +156,12 @@ jobs:
   - --out
   - '{runs}/{phase}/posthoc-cbm-swin-isic19'
   est_hours: 0.02
+- name: calibrate-runs
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.calibrate_runs
+  - --phase
+  - '{phase}'
+  est_hours: 0
