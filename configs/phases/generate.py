@@ -81,8 +81,12 @@ def matrix(protocol, est):
     jobs.append(train(f"pipnet-convnext-{tag}-s1", "pipnet_convnext.yaml", est["bb"] * 1.7, {"runtime.seed": 1, "data.protocol": protocol}))
     return jobs
 
+def calib(name, *phs, force=False):  # balanced BCTS on each run's cal split (CPU): the primary decision rule
+    return script(name, ["python", "-m", "scripts.calibrate_runs"] + [a for ph in phs for a in ("--phase", ph)]
+                  + (["--force"] if force else []), 0)
+
 phases["phase2"] = {"title": "HAM10000 training matrix", "budget_hours": 6.5, "jobs": matrix("ham", {"bb": 0.3, "scope": 0.4})
-    + [pcbm("ham")]}
+    + [pcbm("ham"), calib("calibrate-runs", "{phase}")]}
 p3 = matrix("isic19", {"bb": 0.7, "scope": 0.9})
 for src in ("ham", "bcn", "msk"):
     p3.append(train(f"bb-swin-isic19-loso-{src}", "blackbox_swin.yaml", 0.5, {"data.protocol": "isic19", "data.holdout_source": src}))
@@ -91,6 +95,7 @@ p3.append(pcbm("isic19"))
 p3 = [script("prepare-data-full", ["python", "-m", "scripts.prepare_data", "--allow-missing"], 0),
       script("prior-masks-full", ["python", "-m", "scripts.build_prior_masks"], 0),
       script("monet-pseudolabels-full", ["python", "-m", "scripts.pseudolabel_monet"], 0.3)] + p3
+p3.append(calib("calibrate-runs", "{phase}"))
 phases["phase3"] = {"title": "ISIC 2019 training matrix and leave-one-source-out", "budget_hours": 12.5, "jobs": p3}
 p4 = [train(f"abl-scope-swin-ham-{tag}", "scope_swin.yaml", 0.4, s) for tag, s in [
     ("no-residual", {"model.residual": 0}), ("no-align", {"loss.align": 0.0}),
@@ -103,12 +108,14 @@ for art in ("ink", "ruler"):
     for m, cfgf in (("bb", "blackbox_swin.yaml"), ("scope", "scope_swin.yaml")):
         p4.append(train(f"shortcut-{art}-{m}-swin-ham", cfgf, 0.3,
                         {"shortcut": {"kind": art, "class": "mel", "prob": 1.0}, "aug.artifact_prob": 0.0, "loss.artifact": 0.0}))
+p4.append(calib("calibrate-runs", "{phase}"))
 phases["phase4"] = {"title": "Ablations, label-randomisation and planted shortcuts", "budget_hours": 4, "jobs": p4}
 
 runs = [j["name"] for j in phases["phase2"]["jobs"] if j["kind"] == "train"]
 runs3 = [j["name"] for j in phases["phase3"]["jobs"] if j["kind"] == "train"]
 p5 = [script(f"infer-{r}", ["python", "-m", "scripts.infer", "--run-dir", f"{{run:phase2/{r}}}"], 0.04) for r in runs]
 p5 += [script(f"infer-{r}", ["python", "-m", "scripts.infer", "--run-dir", f"{{run:phase3/{r}}}"], 0.04) for r in runs3]
+p5.append(calib("calibrate-runs-external", "phase2", "phase3", force=True))  # refit to score the external preds
 phases["phase5"] = {"title": "Frozen external inference and calibration", "budget_hours": 1, "jobs": p5}
 
 ext = ["test", "ext_ph2", "ext_derm7pt", "ext_isic2019_bcn", "ext_isic2019_msk", "ext_bcn20000", "ext_pad_ufes20", "ext_ddi"]
