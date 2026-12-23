@@ -103,3 +103,13 @@ def test_additive_head_gets_its_own_learning_rate(model):
     assert {id(p) for p in add["params"]} == {id(model.w_raw), id(model.v), id(model.bias)}
     total = sum(len(g["params"]) for g in groups.values())
     assert total == sum(1 for p in model.parameters() if p.requires_grad)
+
+
+def test_concept_only_logits_drop_the_residual(model):
+    """Concept-only logits equal the full logits minus the residual part; their gradient never reaches V."""
+    out = model.forward_all(torch.randn(2, 3, 224, 224))
+    res = out.evidence[:, model.k:].mean((2, 3)) @ model.v.T
+    torch.testing.assert_close(model.concept_logits_only(out) + res, out.logits, rtol=0, atol=1e-5)
+    model.concept_logits_only(out).sum().backward()
+    assert model.v.grad is None or model.v.grad.abs().max() == 0
+    assert model.w_raw.grad.abs().max() > 0
