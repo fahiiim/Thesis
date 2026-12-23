@@ -124,6 +124,13 @@ class SCOPE(nn.Module):
         contrib = self.concept_contributions(out, target).abs()
         return contrib[:, self.k:].sum(1) / contrib.sum(1).clamp_min(1e-8)
 
+    def decision_residual_share(self, out: Output, target: torch.Tensor) -> torch.Tensor:
+        """Residual share of the class-centred contributions: (B,). Evidence that adds the same amount to
+        every class cannot change the softmax, so it is removed before the shares are taken."""
+        contrib = self.head_matrix()[None] * out.evidence.mean((2, 3))[:, None]    # (B, Y, K+J)
+        centred = (contrib - contrib.mean(1, keepdim=True))[torch.arange(len(target)), target].abs()
+        return centred[:, self.k:].sum(1) / centred.sum(1).clamp_min(1e-8)
+
 
 class JointCBM(nn.Module):
     """Concept bottleneck model (Koh et al., 2020), joint training: pooled features -> concepts -> class."""
