@@ -6,5 +6,6 @@ inherit: base.yaml
 model: {type: pipnet, backbone: convnext_tiny_26, arch: convnext_tiny_26}
 # Batch 24 pairs (48 images per step, like every other model): measured 2026-12-22, the whole-backbone stage peaks
 # at 8.7 GiB reserved at 24 pairs; 32 pairs ran out of memory on the 12 GB card.
+# FROZEN 2026-12-23: lr_net 5e-4 (val-best of the official {1e-4, 5e-4})
 optim: {epochs: 25, batch_size: 24, lr_net: 5.0e-4, lr_block: 5.0e-4, lr_classifier: 0.05, weight_decay: 0.0}
 pipnet: {pretrain_epochs: 4, finetune_epochs: 2, freeze_epochs: 5, logit_adjust: true}
