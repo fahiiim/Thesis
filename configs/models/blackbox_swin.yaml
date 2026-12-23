@@ -1,2 +1,3 @@
 inherit: base.yaml
 model: {type: blackbox, backbone: swinv2_b}
+optim: {lr_backbone: 2.0e-4}   # FROZEN 2026-12-23: val-best of {2.5e-5, 5e-5, 1e-4, 2e-4}
