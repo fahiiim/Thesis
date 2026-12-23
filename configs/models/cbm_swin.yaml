@@ -1,3 +1,4 @@
 inherit: base.yaml
 model: {type: cbm, backbone: swinv2_b}
 loss: {concept: 0.5}
+optim: {lr_backbone: 1.0e-4, lr_additive: 1.0e-2}   # FROZEN 2026-12-23 (hpo-cbm-swin-hlr0.01)
