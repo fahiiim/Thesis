@@ -59,7 +59,7 @@ def fit_pipnet(args, cfg: dict, run_dir, log) -> int:
     pparts = model.param_parts()
     use_graph = bool(rt.get("cuda_graph", True))
     bs = int(o["batch_size"])  # image pairs per step: the network sees 2 * bs images
-    eval_bs = int(rt.get("eval_batch", bs))
+    eval_bs = int(rt.get("eval_batch", min(bs, 32)))
     spe = len(d.train_rows) // bs
     if args.max_steps:
         spe = min(spe, args.max_steps)
