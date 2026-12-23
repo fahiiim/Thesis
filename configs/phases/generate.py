@@ -59,7 +59,16 @@ phases["phase1"] = {"title": "Tests, smoke runs, throughput, MONET pseudo-labels
   # concept head; the residual-logit penalty (scale-free, class-centred) traces accuracy vs residual share.
   + [train(f"hpo-scope-swin-{tag}", "scope_swin.yaml", 0.2, {"optim.lr_backbone": 1.0e-4, "loss.concept": 1.0, **s})
      for tag, s in [("res0", {"model.residual": 0}), ("rlogit0.03", {"loss.residual_logit": 0.03}),
-                    ("rlogit0.1", {"loss.residual_logit": 0.1}), ("rlogit0.3", {"loss.residual_logit": 0.3})]]}
+                    ("rlogit0.1", {"loss.residual_logit": 0.1}), ("rlogit0.3", {"loss.residual_logit": 0.3})]]
+  # (c) Head learning-rate fix (2026-12-23). Every run above trained W, V and b at the shared head lr 3e-4:
+  # W stayed at its init (0.127-0.137) and the decision residual share was 0.97-0.999. The additive head now
+  # has its own lr (optim.lr_additive); runs above set it explicitly to 3e-4 to stay reproducible.
+  + [train(f"hpo-scope-swin-{tag}", "scope_swin.yaml", 0.22, {"optim.lr_backbone": 1.0e-4, "loss.concept": 1.0, **s})
+     for tag, s in [("hlr0.003", {"optim.lr_additive": 3.0e-3}), ("hlr0.01", {"optim.lr_additive": 1.0e-2}),
+                    ("hlr0.03", {"optim.lr_additive": 3.0e-2}),
+                    ("hlr0.01-res0", {"optim.lr_additive": 1.0e-2, "model.residual": 0}),
+                    ("hlr0.01-rlogit0.1", {"optim.lr_additive": 1.0e-2, "loss.residual_logit": 0.1})]]
+  + [train("hpo-cbm-swin-hlr0.01", "cbm_swin.yaml", 0.2, {"optim.lr_backbone": 1.0e-4, "optim.lr_additive": 1.0e-2})]}
 
 def pcbm(protocol):  # post-hoc CBM on the seed-1 Swin black box: one embedding pass on the GPU, then CPU
     return script(f"posthoc-cbm-swin-{protocol}", ["python", "-m", "scripts.posthoc_cbm", "--phase", "{phase}",
