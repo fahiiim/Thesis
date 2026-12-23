@@ -34,7 +34,7 @@ from src.models.scope import build_model
 from src.training.graph_step import CapturedStep
 from src.training.common import (EMA, ROOT, Stopwatch, Telemetry, atomic_torch_save, classification_metrics,
                                  concept_auroc, config_hash, env_info, file_sha256, ledger_append, load_config,
-                                 seed_everything, set_dotted, telemetry_summary, write_json)
+                                 seed_everything, selection_score, set_dotted, telemetry_summary, write_json)
 
 DEVICE = torch.device("cuda:0")
 
@@ -219,14 +219,14 @@ def evaluate_selected(model, run_dir: Path, d: SimpleNamespace, eval_bs: int, au
 
 
 def finish_run(run_dir: Path, args, seconds: float, status: str, results: dict, best: float,
-               log: logging.Logger) -> None:
+               log: logging.Logger, select: dict | None = None) -> None:
     """Charge the attempt to the GPU ledger; for a finished run write done.json and the summary line."""
     ledger_append(run_dir.name, args.phase, seconds, status)
     if status == "done":
         write_json(run_dir / "done.json", {
             "gpu_hours_this_attempt": seconds / 3600, "telemetry": telemetry_summary(run_dir / "gpu_telemetry.csv"),
             "best_sha256": file_sha256(run_dir / "best.pth"), "env": env_info(),
-            "test": results.get("test", {}), "val_best": best,
+            "test": results.get("test", {}), "val_best": best, "selection": select or {},
             "smoke": bool(args.max_steps or args.limit),
         })
         log.info(f"Done in {seconds / 3600:.3f} GPU h. Test: bal-acc "
@@ -297,7 +297,8 @@ def main(argv=None) -> int:
     loss_cfg = LossConfig(**cfg.get("loss", {}))
     shortcut = cfg.get("shortcut")  # Phase 4: {kind: ink, class: mel, prob: 1.0}
 
-    start_epoch, best, history, step = 1, -1.0, [], 0
+    select = rt.get("select_metric", "balanced_accuracy")  # frozen: balanced_nll (base.yaml)
+    start_epoch, best, best_bal, history, step = 1, -np.inf, float("nan"), [], 0
     last = run_dir / "last.pth"
     if last.exists():
         state = torch.load(last, map_location="cpu", weights_only=False)
@@ -315,9 +316,10 @@ def main(argv=None) -> int:
         ema.num_updates.fill_(step)  # the schedule is a function of ``step``; nothing else to restore
         if (run_dir / "best.pth").exists():  # best.pth may be newer than last.pth (checkpoints are time-throttled)
             saved = torch.load(run_dir / "best.pth", map_location="cpu", weights_only=False)
-            best = max(best, float(saved["val"]["balanced_accuracy"]))
+            best = max(best, selection_score(saved["val"], select))
+            best_bal = float(saved["val"]["balanced_accuracy"])
         torch.set_rng_state(state["rng_cpu"])
-        log.info(f"Resumed from epoch {state['epoch']} (best val balanced accuracy {best:.4f}).")
+        log.info(f"Resumed from epoch {state['epoch']} (best {select} score {best:.4f}).")
 
     # Per-epoch validation logits of both candidates (raw, EMA): lets checkpoint-selection rules be compared on
     # split halves of val without touching test. Written every epoch, so it survives an interruption.
@@ -419,12 +421,12 @@ def main(argv=None) -> int:
                 np.savez(run_dir / "val_epochs.tmp.npz", **val_logits)
                 (run_dir / "val_epochs.tmp.npz").replace(val_epochs_path)
                 row["eval_seconds"] = t_eval.seconds()
-                chosen = max(("raw", "ema"), key=lambda t: np.nan_to_num(row[f"val_{t}"]["balanced_accuracy"], nan=-1))
-                score = row[f"val_{chosen}"]["balanced_accuracy"]
+                chosen = max(("raw", "ema"), key=lambda t: selection_score(row[f"val_{t}"], select))
+                score = selection_score(row[f"val_{chosen}"], select)
                 row["selected_candidate"] = chosen
                 history.append(row)
                 if score > best:
-                    best = score
+                    best, best_bal = score, row[f"val_{chosen}"]["balanced_accuracy"]
                     src = model if chosen == "raw" else ema.shadow
                     atomic_torch_save({"model": src.state_dict(), "epoch": epoch, "weights": chosen,
                                        "val": row[f"val_{chosen}"], "classes": classes, "concepts": CONCEPTS,
@@ -439,7 +441,7 @@ def main(argv=None) -> int:
                 write_json(run_dir / "history.json", history)
                 log.info(f"epoch {epoch}/{epochs} | {row['img_per_s']:.1f} img/s | eval {row['eval_seconds']:.0f}s | val bal-acc raw "
                          f"{row['val_raw']['balanced_accuracy']:.4f} ema {row['val_ema']['balanced_accuracy']:.4f} "
-                         f"| best {best:.4f} | mem {row['peak_mem_mib']:.0f} MiB")
+                         f"| best ({select}) bal-acc {best_bal:.4f} | mem {row['peak_mem_mib']:.0f} MiB")
                 torch.cuda.reset_peak_memory_stats()
                 check_training_health(row, epoch, permuted=cfg["data"].get("label_permutation_seed") is not None)
 
@@ -455,7 +457,8 @@ def main(argv=None) -> int:
         log.exception("Training failed")
         raise
     finally:
-        finish_run(run_dir, args, clock.seconds(), status, results, best, log)
+        finish_run(run_dir, args, clock.seconds(), status, results, best_bal, log,
+                   {"metric": select, "score": best})
     return 0
 
 
