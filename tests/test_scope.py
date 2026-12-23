@@ -90,3 +90,16 @@ def test_decision_residual_share_ignores_class_constant_evidence(model):
     target = out.logits.argmax(1)
     assert (model.residual_share(out, target) > 0.01).all()
     assert (model.decision_residual_share(out, target) < 1e-5).all()
+
+
+def test_additive_head_gets_its_own_learning_rate(model):
+    """W, V and b sit in one no-decay group at optim.lr_additive; nothing else does."""
+    from scripts.train import param_groups
+
+    cfg = {"optim": {"lr_backbone": 1e-4, "lr_head": 3e-4, "lr_additive": 1e-2, "weight_decay": 0.05}}
+    groups = {g["name"]: g for g in param_groups(model, cfg)}
+    add = groups["additive_nodecay"]
+    assert add["lr"] == 1e-2 and add["weight_decay"] == 0.0
+    assert {id(p) for p in add["params"]} == {id(model.w_raw), id(model.v), id(model.bias)}
+    total = sum(len(g["params"]) for g in groups.values())
+    assert total == sum(1 for p in model.parameters() if p.requires_grad)
