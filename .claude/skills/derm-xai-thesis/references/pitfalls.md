@@ -63,6 +63,9 @@
 - **Eager code outside the graph shares what the graph pool leaves.** SCOPE's artifact augmentation
   made (B, 20, H, W) temporaries (~1 GB) and ran out of memory beside the 7.65 GiB Swin graph pool. Keep
   per-step eager work chunked.
+- **Desktop apps share the card.** Xorg, a browser and Teams can hold about 0.7 GiB. A Swin run (10.5 GiB
+  peak) then ran out of memory in its first evaluation at batch 48 (2026-12-23). The trainer now calls
+  `torch.cuda.empty_cache()` before every evaluation and defaults `runtime.eval_batch` to min(batch, 32).
 
 ## 4. Data gotchas
 - The ISIC 2018 Task 2 masks belong to ISIC_0000000–0016072 (2,593 of them are in ISIC 2019), not to
@@ -74,6 +77,18 @@
   oversubscribes.
 - scikit-learn 1.10 `LogisticRegression` has no `penalty` or `C` (they are deprecated or removed). Use
   `alpha` and `l1_ratio`.
+
+## 4b. Analysis gotchas
+- **SCOPE head learning rate (the big one).** Until 2026-12-23, W/V/b trained at lr_head 3e-4: W never
+  left its init (0.127→0.137), and the **decision** residual share (class-centred) was 0.97–0.999. The plain
+  share (0.85–0.93) hid this, because class-constant concept evidence inflates it. Fix: a separate no-decay
+  group at `optim.lr_additive` (`model.additive_head()`, also for CBM's head). Always report
+  `decision_residual_share`, and check W's spread across classes after any head change.
+- **SCOPE residual share.** L1 on V is not scale-free: U grows while V shrinks. `loss.residual_logit`
+  penalises the class-centred residual logits instead.
+- **BCTS for balanced accuracy must be fitted with class-balanced NLL.** Plain NLL on the imbalanced `cal`
+  split learns roughly log-prior biases, which pull argmax back to NV. `scripts/calibrate_runs.py` fits both
+  versions: `bcts_bal` (decisions, endpoint E3) and `bcts` (ECE/NLL).
 
 ## 5. Process hygiene
 - Long queues should use `phase run ... --keep-going`, so one failed baseline cannot stall the GPU.
