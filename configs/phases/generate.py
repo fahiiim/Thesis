@@ -68,7 +68,13 @@ phases["phase1"] = {"title": "Tests, smoke runs, throughput, MONET pseudo-labels
                     ("hlr0.03", {"optim.lr_additive": 3.0e-2}),
                     ("hlr0.01-res0", {"optim.lr_additive": 1.0e-2, "model.residual": 0}),
                     ("hlr0.01-rlogit0.1", {"optim.lr_additive": 1.0e-2, "loss.residual_logit": 0.1})]]
-  + [train("hpo-cbm-swin-hlr0.01", "cbm_swin.yaml", 0.2, {"optim.lr_backbone": 1.0e-4, "optim.lr_additive": 1.0e-2})]}
+  + [train("hpo-cbm-swin-hlr0.01", "cbm_swin.yaml", 0.2, {"optim.lr_backbone": 1.0e-4, "optim.lr_additive": 1.0e-2})]
+  # (d) A faster head alone left the decision share at 0.98-0.99 (lr_additive 3e-3: 0.994; 1e-2: 0.982): once the
+  # residual solves the task, W gets no consistent gradient. The concept-path loss trains the concept-only
+  # logits as a classifier; the residual-logit penalty then charges the residual for duplicating them.
+  + [train(f"hpo-scope-swin-cpath1.0{tag}", "scope_swin.yaml", 0.22,
+           {"optim.lr_backbone": 1.0e-4, "loss.concept": 1.0, "optim.lr_additive": 3.0e-3, "loss.concept_path": 1.0, **s})
+     for tag, s in [("", {}), ("-rlogit0.1", {"loss.residual_logit": 0.1}), ("-rlogit0.3", {"loss.residual_logit": 0.3})]]}
 
 def pcbm(protocol):  # post-hoc CBM on the seed-1 Swin black box: one embedding pass on the GPU, then CPU
     return script(f"posthoc-cbm-swin-{protocol}", ["python", "-m", "scripts.posthoc_cbm", "--phase", "{phase}",
