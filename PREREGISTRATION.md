@@ -158,3 +158,28 @@ Record every deviation from this document here with its date and reason.
   - **Smoke records refreshed.** The 2026-12-20 `smoke-bb-swin` and `smoke-bb-convnext` records predate the
     CUDA-graph trainer (5–11 img/s). They are moved to `runs/superseded/phase1/` and re-run with the current
     trainer so the throughput check measures it. Their GPU hours stay in the ledger.
+- **2026-12-23 — SCOPE/CBM head learning-rate defect found and fixed; SCOPE re-tuned.**
+  - **Finding.** A new metric, the *decision* residual share, measures the residual's share of the
+    class-centred contributions; evidence equal for every class cannot change the softmax. It was 0.97–0.999
+    in every SCOPE tuning run (plain share 0.73–0.93). The learned W was still at its initialisation
+    (0.127–0.137, init 0.127), and the class biases stayed at about 0.
+  - **Cause.** W, V and b trained at the shared head lr 3e-4. With Adam, 3,000 steps cannot move w_raw the
+    O(1) it needs, while the 32×1024 residual conv takes over the decision. With J = 0 the same head reached
+    only 0.47 val balanced accuracy (balanced BCTS). CBM's 20→7 concept→class layer has the same exposure.
+  - **Fix.** These few weights now form their own no-decay group at `optim.lr_additive`, for SCOPE (W, V, b)
+    and CBM (head). Sparsity is still the explicit L1 on W. This follows PIP-Net's official recipe, which
+    trains its classifier at lr 0.05 for the same reason. Earlier runs are pinned to 3e-4 in the job list,
+    so they regenerate as they ran.
+  - **Re-tuning** at concept 1.0 and lr 1e-4: `lr_additive` {3e-3, 1e-2, 3e-2}; at 1e-2 also J = 0 and
+    residual_logit 0.1; plus one CBM check at 1e-2. About 1.3 GPU-h.
+  - **What it changes.** All earlier SCOPE tuning results describe a model whose concept head did not learn.
+    They stay in the record as the defective-head reference. The frozen SCOPE setting will be chosen from
+    the fixed-head runs by the rule above, with the decision residual share as the share criterion.
+  - **Head-lr results and the concept-path loss (same day).** A faster head alone did not move the decision
+    share: lr_additive 3e-3 gave 0.994, 1e-2 gave 0.982, and accuracy fell at 1e-2. Once the residual has
+    solved the task, W gets no consistent gradient.
+    - New option `loss.concept_path`: the class loss (same balanced softmax) is also applied to the
+      concept-only logits (mean_p A)·Wᵀ + b.
+    - Together with `loss.residual_logit`, the concept path must classify on its own, and the residual is
+      charged for anything it adds.
+    - Runs: concept_path 1.0 at lr_additive 3e-3 with residual_logit {0, 0.1, 0.3}. About 0.65 GPU-h.
