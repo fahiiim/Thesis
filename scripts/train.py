@@ -330,7 +330,8 @@ def main(argv=None) -> int:
                 terms["pixel"] = loss_cfg.concept_pixel * pixel_concept_loss(out.concept_maps, mbits, has_attr)
             reg = scope_regularisers(model, out, y, mbits, art, loss_cfg)
             for name, w in (("align", loss_cfg.align), ("artifact", loss_cfg.artifact),
-                            ("sparsity", loss_cfg.sparsity), ("residual_l1", loss_cfg.residual_l1)):
+                            ("sparsity", loss_cfg.sparsity), ("residual_l1", loss_cfg.residual_l1),
+                            ("residual_logit", loss_cfg.residual_logit)):
                 if name in reg and w > 0:
                     terms[name] = w * reg[name]
         loss = sum(terms.values())
