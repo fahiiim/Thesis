@@ -1,0 +1,8 @@
+{
+ "part": "val",
+ "n": 1005,
+ "residual_share_mean": 0.9328234791755676,
+ "decision_residual_share_mean": 0.9994791746139526,
+ "residual_share_median": 0.9390712380409241,
+ "decision_residual_share_median": 0.9995931386947632
+}
