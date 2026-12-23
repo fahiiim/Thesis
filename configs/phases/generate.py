@@ -48,7 +48,18 @@ phases["phase1"] = {"title": "Tests, smoke runs, throughput, MONET pseudo-labels
      for lr in (5.0e-5, 1.0e-4, 2.0e-4)]
   # PIP-Net: the two backbone learning rates of the official configurations (CUB/CARS 5e-4, PETS 1e-4)
   + [train(f"hpo-pipnet-convnext-lr{lr}", "pipnet_convnext.yaml", 0.4, {"optim.lr_net": lr, "optim.lr_block": lr})
-     for lr in (1.0e-4, 5.0e-4)]}
+     for lr in (1.0e-4, 5.0e-4)]
+  # Gate follow-up (user decision, 2026-12-23). (a) Every backbone-lr optimum was at the top of the grid, so
+  # the grid is extended to 2e-4 for both black boxes and for the best SCOPE setting (concept 1.0).
+  + [train("hpo-bb-swin-lr0.0002", "blackbox_swin.yaml", 0.17, {"optim.lr_backbone": 2.0e-4}),
+     train("hpo-bb-convnext-lr0.0002", "blackbox_convnext.yaml", 0.15, {"optim.lr_backbone": 2.0e-4}),
+     train("hpo-scope-swin-concept1.0-lr0.0002", "scope_swin.yaml", 0.2,
+           {"optim.lr_backbone": 2.0e-4, "loss.concept": 1.0})]
+  # (b) Residual sweep: the residual carried 85-93% of the logit in every SCOPE run. J = 0 is the pure
+  # concept head; the residual-logit penalty (scale-free, class-centred) traces accuracy vs residual share.
+  + [train(f"hpo-scope-swin-{tag}", "scope_swin.yaml", 0.2, {"optim.lr_backbone": 1.0e-4, "loss.concept": 1.0, **s})
+     for tag, s in [("res0", {"model.residual": 0}), ("rlogit0.03", {"loss.residual_logit": 0.03}),
+                    ("rlogit0.1", {"loss.residual_logit": 0.1}), ("rlogit0.3", {"loss.residual_logit": 0.3})]]}
 
 def pcbm(protocol):  # post-hoc CBM on the seed-1 Swin black box: one embedding pass on the GPU, then CPU
     return script(f"posthoc-cbm-swin-{protocol}", ["python", "-m", "scripts.posthoc_cbm", "--phase", "{phase}",
