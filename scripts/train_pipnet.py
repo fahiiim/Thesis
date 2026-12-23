@@ -38,7 +38,8 @@ from src.data.schema import CONCEPTS
 from src.models.backbones import compile_model
 from src.models.pipnet import pipnet_losses
 from src.models.scope import build_model
-from src.training.common import Stopwatch, Telemetry, atomic_torch_save, classification_metrics, write_json
+from src.training.common import (Stopwatch, Telemetry, atomic_torch_save, classification_metrics, selection_score,
+                                 write_json)
 from src.training.graph_step import CapturedStep
 
 # trainable parameter parts per stage (official ``requires_grad`` settings, ConvNeXt branch)
@@ -150,7 +151,8 @@ def fit_pipnet(args, cfg: dict, run_dir, log) -> int:
 
         return CapturedStep(step, warmup=3, enabled=use_graph)
 
-    start_epoch, best, history = 1, -1.0, []
+    select = rt.get("select_metric", "balanced_accuracy")  # frozen: balanced_nll (base.yaml)
+    start_epoch, best, best_bal, history = 1, -np.inf, float("nan"), []
     optims = make_optimizers(pretrain=n_pre > 0)
     last = run_dir / "last.pth"
     if last.exists():
@@ -168,7 +170,8 @@ def fit_pipnet(args, cfg: dict, run_dir, log) -> int:
                     if torch.is_tensor(st.get("step")):
                         st["step"] = st["step"].to(DEVICE, torch.float32)
         torch.set_rng_state(state["rng_cpu"])
-        log.info(f"Resumed from epoch {state['epoch']} (best val balanced accuracy {best:.4f}).")
+        best_bal = state.get("best_bal", best)
+        log.info(f"Resumed from epoch {state['epoch']} (best {select} score {best:.4f}).")
     log.info(f"PIP-Net: {model.num_prototypes} prototypes, {n_pre} pretrain + {n_train} train epochs "
              f"(classifier-only {n_ft}, frozen backbone to {n_freeze}), {spe} steps of {bs} pairs, cuda_graph={use_graph}")
 
@@ -226,9 +229,9 @@ def fit_pipnet(args, cfg: dict, run_dir, log) -> int:
                     row["val_raw"] = classification_metrics(pred["logits"], rows.y.to_numpy()[parts["val"]], classes)
                     row["val_ema"] = row["val_raw"]  # no EMA in the official recipe
                     row["eval_seconds"] = t_eval.seconds()
-                    score = row["val_raw"]["balanced_accuracy"]
+                    score = selection_score(row["val_raw"], select)
                     if score > best:
-                        best = score
+                        best, best_bal = score, row["val_raw"]["balanced_accuracy"]
                         atomic_torch_save({"model": model.state_dict(), "epoch": epoch, "weights": "raw",
                                            "val": row["val_raw"], "classes": classes, "concepts": CONCEPTS,
                                            "config": cfg}, run_dir / "best.pth")
@@ -236,11 +239,12 @@ def fit_pipnet(args, cfg: dict, run_dir, log) -> int:
                 if epoch == total_epochs or stage_of(epoch + 1) != stage or last_saved.seconds() >= checkpoint_every:
                     atomic_torch_save({"model": model.state_dict(), "stage": stage,
                                        "optim": {k: opt.state_dict() for k, opt in optims.items()},
-                                       "epoch": epoch, "best": best, "history": history,
+                                       "epoch": epoch, "best": best, "best_bal": best_bal, "history": history,
                                        "rng_cpu": torch.get_rng_state()}, last)
                     last_saved = Stopwatch()
                 write_json(run_dir / "history.json", history)
-                val = f"val bal-acc {row['val_raw']['balanced_accuracy']:.4f} | best {best:.4f}" if "val_raw" in row else "pretraining"
+                val = (f"val bal-acc {row['val_raw']['balanced_accuracy']:.4f} | best ({select}) bal-acc {best_bal:.4f}"
+                       if "val_raw" in row else "pretraining")
                 log.info(f"epoch {epoch}/{total_epochs} [{stage}] | {row['img_per_s']:.1f} img/s | "
                          f"align {row['loss_terms']['align']:.3f} tanh {row['loss_terms']['tanh']:.3f} "
                          f"cls {row['loss_terms']['cls']:.3f} | prototypes used {row['prototypes_used']} | {val} "
@@ -258,5 +262,5 @@ def fit_pipnet(args, cfg: dict, run_dir, log) -> int:
         log.exception("Training failed")
         raise
     finally:
-        finish_run(run_dir, args, clock.seconds(), status, results, best, log)
+        finish_run(run_dir, args, clock.seconds(), status, results, best_bal, log, {"metric": select, "score": best})
     return 0
