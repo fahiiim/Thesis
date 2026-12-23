@@ -308,6 +308,13 @@ def main(argv=None) -> int:
         torch.set_rng_state(state["rng_cpu"])
         log.info(f"Resumed from epoch {state['epoch']} (best val balanced accuracy {best:.4f}).")
 
+    # Per-epoch validation logits of both candidates (raw, EMA): lets checkpoint-selection rules be compared on
+    # split halves of val without touching test. Written every epoch, so it survives an interruption.
+    val_epochs_path = run_dir / "val_epochs.npz"
+    val_logits = dict(np.load(val_epochs_path)) if val_epochs_path.exists() else {}
+    val_logits["y"] = rows.y.to_numpy()[parts["val"]]
+    val_logits["group"] = pd.factorize(rows.group_id.to_numpy()[parts["val"]])[0]
+
     # ------------------------------------------------------------------ one training step (CUDA-graph capturable)
     acc = {"_gsum": torch.zeros((), device=DEVICE), "_gmax": torch.zeros((), device=DEVICE)}
 
@@ -393,6 +400,9 @@ def main(argv=None) -> int:
                 for tag, net in (("raw", model), ("ema", ema.shadow)):
                     pred = predict(net, loader, parts["val"], eval_bs, aug_cfg)
                     row[f"val_{tag}"] = classification_metrics(pred["logits"], rows.y.to_numpy()[parts["val"]], classes)
+                    val_logits[f"{tag}_e{epoch:03d}"] = np.asarray(pred["logits"], np.float32)
+                np.savez(run_dir / "val_epochs.tmp.npz", **val_logits)
+                (run_dir / "val_epochs.tmp.npz").replace(val_epochs_path)
                 row["eval_seconds"] = t_eval.seconds()
                 chosen = max(("raw", "ema"), key=lambda t: np.nan_to_num(row[f"val_{t}"]["balanced_accuracy"], nan=-1))
                 score = row[f"val_{chosen}"]["balanced_accuracy"]
