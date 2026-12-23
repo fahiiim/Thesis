@@ -62,14 +62,18 @@ def fit_scaler(
     labels: np.ndarray,
     l2_bias: float = 1e-3,
     max_iter: int = 500,
+    class_weight: Optional[np.ndarray] = None,
 ) -> _Scaler:
+    """LBFGS fit by NLL. ``class_weight`` (one weight per class) gives a class-weighted NLL: with weights
+    n / (C n_c) the scaler targets the class-balanced posterior, whose argmax suits balanced accuracy."""
     z = torch.as_tensor(logits, dtype=torch.float32)
     y = torch.as_tensor(labels, dtype=torch.long)
+    w = None if class_weight is None else torch.as_tensor(class_weight, dtype=torch.float32)
     opt = torch.optim.LBFGS(scaler.parameters(), lr=0.1, max_iter=max_iter, line_search_fn="strong_wolfe")
 
     def closure() -> torch.Tensor:
         opt.zero_grad()
-        loss = F.cross_entropy(scaler(z), y)
+        loss = F.cross_entropy(scaler(z), y, weight=w)
         for name, p in scaler.named_parameters():
             if "bias" in name:
                 loss = loss + l2_bias * (p ** 2).sum()
