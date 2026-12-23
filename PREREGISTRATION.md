@@ -1,8 +1,7 @@
 # Preregistration: SCOPE and EG-HAF v3 for dermatology
 
-**Status: DRAFT.** After Phase 1, choose the hyperparameter values from `reports/phase1.md`, write them into
-`configs/models/*.yaml`, change this line to `Status: FROZEN (<date>, <git commit>)` and commit before
-running Phase 2. The Phase 1 gate checks for the word FROZEN.
+**Status: FROZEN (2026-12-23, b97370f).** The hyperparameters chosen at the Phase 1 gate are in the table
+below and in `configs/models/*.yaml`. Any later change is recorded as a dated deviation at the end of this file.
 
 ## Frozen values (Phase 1 gate, 2026-12-23, chosen on HAM10000 validation only)
 
