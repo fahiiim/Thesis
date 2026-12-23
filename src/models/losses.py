@@ -22,6 +22,7 @@ class LossConfig:
     sparsity: float = 1e-4                # L1 on W
     residual_l1: float = 1e-3             # L1 on V
     residual_logit: float = 0.0           # L1 on the class-centred residual logits (mean_p U) V^T
+    concept_path: float = 0.0             # class loss on the concept-only logits (mean_p A) W^T + b
 
 
 def _masked_mean(values: torch.Tensor, weight: torch.Tensor) -> torch.Tensor:
