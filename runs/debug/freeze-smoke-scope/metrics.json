@@ -1,0 +1,176 @@
+{
+  "selected_epoch": 2,
+  "selected_weights": "raw",
+  "train": {
+    "n": 4000,
+    "accuracy": 0.3875,
+    "balanced_accuracy": 0.2151121290292142,
+    "macro_f1": 0.1503241990486095,
+    "per_class_recall": {
+      "akiec": 0.0,
+      "bcc": 0.0,
+      "bkl": 0.9045454545454545,
+      "df": 0.0,
+      "mel": 0.20408163265306123,
+      "nv": 0.39715781600598354,
+      "vasc": 0.0
+    },
+    "per_class_n": {
+      "akiec": 130,
+      "bcc": 213,
+      "bkl": 440,
+      "df": 45,
+      "mel": 441,
+      "nv": 2674,
+      "vasc": 57
+    },
+    "per_class_auroc": {
+      "akiec": 0.8695746372490558,
+      "bcc": 0.8956288563172008,
+      "bkl": 0.7860144279877427,
+      "df": 0.7630509903076275,
+      "mel": 0.6529713880494598,
+      "nv": 0.8071697063843661,
+      "vasc": 0.8354490080133126
+    },
+    "balanced_nll": 1.911664685666358,
+    "macro_auroc_ovr": 0.8014084306155379,
+    "mel_sensitivity": 0.20408163265306123,
+    "mel_specificity": 0.9230120820455184,
+    "ece15": 0.22725177106347552,
+    "concept_auroc_human": {
+      "mean": NaN
+    },
+    "residual_share_mean": 0.27725109457969666,
+    "decision_residual_share_mean": 0.961496889591217
+  },
+  "val": {
+    "n": 1005,
+    "accuracy": 0.41393034825870645,
+    "balanced_accuracy": 0.22798594847775178,
+    "macro_f1": 0.16192968816179862,
+    "per_class_recall": {
+      "akiec": 0.0,
+      "bcc": 0.0,
+      "bkl": 0.9181818181818182,
+      "df": 0.0,
+      "mel": 0.25,
+      "nv": 0.4277198211624441,
+      "vasc": 0.0
+    },
+    "per_class_n": {
+      "akiec": 33,
+      "bcc": 52,
+      "bkl": 110,
+      "df": 12,
+      "mel": 112,
+      "nv": 671,
+      "vasc": 15
+    },
+    "per_class_auroc": {
+      "akiec": 0.8786943509165731,
+      "bcc": 0.8652231818548712,
+      "bkl": 0.8081361097003555,
+      "df": 0.8387042631755622,
+      "mel": 0.6676931690929451,
+      "nv": 0.8182442863899623,
+      "vasc": 0.842020202020202
+    },
+    "balanced_nll": 1.909585056507591,
+    "macro_auroc_ovr": 0.816959366164353,
+    "mel_sensitivity": 0.25,
+    "mel_specificity": 0.9137737961926092,
+    "ece15": 0.2539309446879493,
+    "concept_auroc_human": {
+      "mean": NaN
+    },
+    "residual_share_mean": 0.27531713247299194,
+    "decision_residual_share_mean": 0.9599762558937073
+  },
+  "cal": {
+    "n": 1005,
+    "accuracy": 0.3691542288557214,
+    "balanced_accuracy": 0.2194911645731318,
+    "macro_f1": 0.1491432265189036,
+    "per_class_recall": {
+      "akiec": 0.0,
+      "bcc": 0.0,
+      "bkl": 0.9272727272727272,
+      "df": 0.0,
+      "mel": 0.25,
+      "nv": 0.3591654247391952,
+      "vasc": 0.0
+    },
+    "per_class_n": {
+      "akiec": 33,
+      "bcc": 52,
+      "bkl": 110,
+      "df": 12,
+      "mel": 112,
+      "nv": 671,
+      "vasc": 15
+    },
+    "per_class_auroc": {
+      "akiec": 0.870993889512408,
+      "bcc": 0.8638711760432642,
+      "bkl": 0.8411681056373794,
+      "df": 0.9180933199060087,
+      "mel": 0.6911294192929132,
+      "nv": 0.8093827248632393,
+      "vasc": 0.8625589225589225
+    },
+    "balanced_nll": 1.9099197825614957,
+    "macro_auroc_ovr": 0.8367425082591621,
+    "mel_sensitivity": 0.25,
+    "mel_specificity": 0.9070548712206047,
+    "ece15": 0.20885841023194499,
+    "concept_auroc_human": {
+      "mean": NaN
+    },
+    "residual_share_mean": 0.2749789357185364,
+    "decision_residual_share_mean": 0.961668074131012
+  },
+  "test": {
+    "n": 1502,
+    "accuracy": 0.39347536617842876,
+    "balanced_accuracy": 0.21892228555720658,
+    "macro_f1": 0.15168771852753918,
+    "per_class_recall": {
+      "akiec": 0.0,
+      "bcc": 0.0,
+      "bkl": 0.9272727272727272,
+      "df": 0.0,
+      "mel": 0.20359281437125748,
+      "nv": 0.40159045725646125,
+      "vasc": 0.0
+    },
+    "per_class_n": {
+      "akiec": 49,
+      "bcc": 77,
+      "bkl": 165,
+      "df": 17,
+      "mel": 167,
+      "nv": 1006,
+      "vasc": 21
+    },
+    "per_class_auroc": {
+      "akiec": 0.8831411435875107,
+      "bcc": 0.8610252904989748,
+      "bkl": 0.8058248906416446,
+      "df": 0.9006139829669242,
+      "mel": 0.6271412231716342,
+      "nv": 0.8229013018662219,
+      "vasc": 0.8316131314105657
+    },
+    "balanced_nll": 1.9102950649331425,
+    "macro_auroc_ovr": 0.818894423449068,
+    "mel_sensitivity": 0.20359281437125748,
+    "mel_specificity": 0.9168539325842696,
+    "ece15": 0.2330297059370871,
+    "concept_auroc_human": {
+      "mean": NaN
+    },
+    "residual_share_mean": 0.2766866385936737,
+    "decision_residual_share_mean": 0.9610902667045593
+  }
+}
