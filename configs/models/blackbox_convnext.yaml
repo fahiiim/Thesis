@@ -1,3 +1,4 @@
 inherit: base.yaml
 model: {type: blackbox, backbone: convnext_b}
-# batch 48 like Swin (measured 315 img/s, 6.8 GiB; batch 64 is not faster); lr tuned in Phase 1
+# batch 48 like Swin (measured 315 img/s, 6.8 GiB; batch 64 is not faster)
+optim: {lr_backbone: 2.0e-4}   # FROZEN 2026-12-23: val-best of {2.5e-5, 5e-5, 1e-4, 2e-4}
