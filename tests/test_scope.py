@@ -76,3 +76,17 @@ def test_residual_logit_penalty_is_scale_free_and_shift_invariant(model):
     with torch.no_grad():
         model.v.copy_(model.v.mean(0, keepdim=True).expand_as(model.v))  # every class gets the same residual
     assert scope_regularisers(model, model.forward_all(x), y, mbits, art, cfg)["residual_logit"] < 1e-5
+
+
+def test_decision_residual_share_ignores_class_constant_evidence(model):
+    """A residual that adds the same amount to every class has decision share 0 (plain share > 0)."""
+    out = model.forward_all(torch.randn(2, 3, 224, 224))
+    target = out.logits.argmax(1)
+    d = model.decision_residual_share(out, target)
+    assert ((d >= 0) & (d <= 1)).all()
+    with torch.no_grad():
+        model.v.copy_(model.v.mean(0, keepdim=True).expand_as(model.v))
+    out = model.forward_all(torch.randn(2, 3, 224, 224))
+    target = out.logits.argmax(1)
+    assert (model.residual_share(out, target) > 0.01).all()
+    assert (model.decision_residual_share(out, target) < 1e-5).all()
