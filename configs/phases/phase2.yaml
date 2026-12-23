@@ -58,6 +58,14 @@ jobs:
   set:
     runtime.seed: 1
     data.protocol: ham
+- name: scope-swin-ham-nopen-s1
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.4
+  set:
+    runtime.seed: 1
+    data.protocol: ham
+    loss.residual_logit: 0.0
 - name: cbm-swin-ham-s1
   kind: train
   config: configs/models/cbm_swin.yaml
@@ -106,3 +114,12 @@ jobs:
   - --out
   - '{runs}/{phase}/posthoc-cbm-swin-ham'
   est_hours: 0.02
+- name: calibrate-runs
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.calibrate_runs
+  - --phase
+  - '{phase}'
+  est_hours: 0
