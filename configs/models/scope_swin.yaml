@@ -1,17 +1,21 @@
 inherit: base.yaml
+# FROZEN 2026-12-23 (Phase 1 gate): hpo-scope-swin-cpath1.0-rlogit0.1
+optim: {lr_backbone: 1.0e-4, lr_additive: 3.0e-3}
 model:
   type: scope
   backbone: swinv2_b
-  residual: 32             # HPO {16, 32}
+  residual: 32             # HPO {0, 16, 32}
   nonneg_head: true
   lse_r: 5.0
 loss:
-  concept: 0.5             # HPO {0.25, 0.5, 1.0}
+  concept: 1.0             # FROZEN (HPO {0.5, 1.0})
   concept_pixel: 0.5
-  align: 0.1               # HPO {0.05, 0.1, 0.2}
+  align: 0.1               # FROZEN (HPO {0.05, 0.1, 0.2})
   align_margin_px: 16
   artifact: 0.2
   sparsity: 1.0e-4
   residual_l1: 1.0e-3
+  residual_logit: 0.1      # FROZEN (HPO {0, 0.03, 0.1, 0.3}): with concept_path, decision residual share 0.22
+  concept_path: 1.0        # FROZEN: class loss on the concept-only logits (mean_p A) W^T + b
 aug:
   artifact_prob: 0.3
