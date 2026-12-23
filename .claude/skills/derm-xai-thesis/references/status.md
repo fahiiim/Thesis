@@ -1,7 +1,7 @@
-# Status snapshot (2026-12-22, 12:15). Check `scripts.phase status` and `runs/ledger.csv` for live state.
+# Status snapshot (2026-12-23, 13:00). Check `scripts.phase status` and `runs/ledger.csv` for live state.
 
 ## Budget
-6.54 of 60 GPU-h used (`runs/ledger.csv`), including the invalid, failed and debug runs.
+9.9 of 60 GPU-h used on 2026-12-23 (`runs/ledger.csv`), including invalid, failed and debug runs.
 
 ## Done
 - **Phase 0: PASS.**
@@ -27,32 +27,27 @@
   - Post-hoc CBM. It ran end to end on hpo-bb-swin-lr0.0001: val balanced accuracy 0.56 with only the 5
     ISIC 2018 concepts. MONET labels will add more.
 
-## Phase 1 finished (2026-12-22, 12:10). Waiting at the gate for the user's decisions
-26/26 jobs done. 6.54 of 60 GPU-h used. `reports/phase1.md` fails only on (a) the stale smoke-bb-swin
-throughput record (12-20, pre-CUDA-graph trainer) and (b) the preregistration not yet frozen.
+## Phase 1: FROZEN on 2026-12-23. Phase 2 is ready but waits for the user's go-ahead
+42/42 Phase 1 jobs are done; 9.9 of 60 GPU-h used. Frozen values are in the PREREGISTRATION table:
+- black boxes: lr 2e-4;
+- SCOPE: lr 1e-4, concept 1.0, concept_path 1.0, residual_logit 0.1, lr_additive 3e-3;
+- CBM: lr 1e-4, lr_additive 1e-2;
+- B-cos: lr 1e-4;
+- PIP-Net: lr 5e-4.
+All models select the checkpoint with the lowest balanced validation NLL, and make decisions with balanced
+BCTS (`calibrate_runs`, the last job of phases 2–5).
 
-Best validation balanced accuracy (test in brackets; selection is on val only):
-- **Black boxes:** Swin lr 1e-4 0.818 (0.805); ConvNeXt lr 1e-4 0.807 (0.776). Both optima are at the top of
-  the grid {2.5e-5, 5e-5, 1e-4}.
-- **SCOPE Swin** (lr 1e-4): concept1.0 0.828 (0.761), res16 0.816, align0.05 0.814, align0.2 0.808, default
-  0.804; at lr 5e-5, default 0.802.
-  - Late-epoch val means are 0.78–0.80, so most of these differences are noise.
-  - residual_share ≈ 0.93 (align0.05: 0.85): the residual carries most of the logit.
-  - Test macro-AUROC equals the black box (0.964–0.968), but argmax leans to NV (melanoma test recall
-    0.50–0.69 vs 0.73).
-- **B-cos:** lr 1e-4 0.757 (0.719), an interior optimum.
-- **PIP-Net** (24 pairs): lr 5e-4 0.806 (0.737); lr 1e-4 0.776 (0.766).
-- **MONET:** held-out AUROC pigment_network 0.74, dots_globules 0.63, the other 3 at chance; 15 concepts are
-  uncalibrated (weight ≤ 0.2) until Derm7pt. concept_auroc is nan: no human concept labels on the test split.
+Key Phase 1 findings:
+- **SCOPE head-lr defect.** The concept weights W never learned at lr 3e-4: decision share 0.97–0.999. It is
+  fixed with `lr_additive` plus the concept-path loss.
+- **Selected SCOPE.** Val 0.804 (balanced BCTS), decision share 0.22. The no-penalty variant reaches 0.824
+  with share 0.59; it is the Phase 2 sensitivity run `scope-swin-ham-nopen-s1`.
+- **Selection noise.** Best-balanced-accuracy selection overstated its own score by 2.6 points; balanced NLL
+  by 0.5 points.
+- **Concepts alone (J = 0) with the fixed head:** val 0.78. Before the fix: 0.29.
 
-Decisions to put to the user before the freeze:
-- the frozen values (base lr_backbone 1e-4 for black box / SCOPE / CBM);
-- black-box learning rate at the top of its grid;
-- SCOPE residual share;
-- a cal-split class-bias correction for all models;
-- MONET uncalibrated weights / Derm7pt.
-
-After approval: write the values into configs, set PREREGISTRATION `Status: FROZEN`, and start Phase 2.
+The user asked to hold after the commits and to ask before starting Phase 2
+(`phase run phase2 --keep-going`, about 5.1 GPU-h, about 5 h of wall time).
 
 ## Open items
 - External cohorts (Derm7pt, PH2, DDI, PAD-UFES-20, BCN20000) need the user's manual access. They are
@@ -61,5 +56,5 @@ After approval: write the values into configs, set PREREGISTRATION `Status: FROZ
   - AttnLRP neural map (Phase 6; check `lxt` Swin V2 support).
   - `scripts/make_paper_tables.py` (Phase 7).
 - The user was told to check the CPU cooler or fan. Throttling costs about 3–4 minutes of start-up per run.
-- Nothing is committed since `133f382`. Many files are modified or new. Commit only when asked, one commit
-  per folder, with no co-author line.
+- The 2026-12-23 work is committed and pushed: 80 commits, at the user's request, with no co-author line.
+  Commit only when asked. The default is one commit per folder unless the user names a count.
