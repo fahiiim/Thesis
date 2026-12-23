@@ -127,6 +127,9 @@ def classification_metrics(logits: np.ndarray, y: np.ndarray, classes: list[str]
         if 0 < (y == c).sum() < len(y):
             aucs[classes[c]] = float(roc_auc_score(y == c, probs[:, c]))
     out["per_class_auroc"] = aucs
+    # class-balanced NLL: mean over classes of the per-class mean NLL (the checkpoint-selection score)
+    logp = np.log(np.clip(probs[np.arange(len(y)), y], 1e-12, 1.0))
+    out["balanced_nll"] = float(-np.mean([logp[y == c].mean() for c in present])) if len(y) else float("nan")
     out["macro_auroc_ovr"] = float(np.mean(list(aucs.values()))) if aucs else float("nan")
     if "mel" in classes and classes.index("mel") in present:
         m = classes.index("mel")
