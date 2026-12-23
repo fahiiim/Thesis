@@ -79,7 +79,7 @@ def predict(model, loader, rows_idx, batch_size, aug_cfg, seed=0):
     """Inference over rows. Every batch is padded to ``batch_size`` so a compiled backbone sees one shape
     (a short last batch would otherwise trigger a recompile); outputs stay on the GPU until the end."""
     model.eval()
-    logits, concepts, shares = [], [], []
+    logits, concepts, shares, dshares = [], [], [], []
     gen = torch.Generator(DEVICE).manual_seed(seed)
     for batch in loader.iterate(rows_idx, batch_size):
         x, _, _ = prepare(batch.images, batch.masks, False, aug_cfg, gen)
@@ -93,11 +93,13 @@ def predict(model, loader, rows_idx, batch_size, aug_cfg, seed=0):
             concepts.append(out.concept_logits[:n].float())
         if getattr(model, "kind", "") == "scope":
             shares.append(model.residual_share(out, out.logits.argmax(1))[:n].float())
+            dshares.append(model.decision_residual_share(out, out.logits.argmax(1))[:n].float())
     res = {"logits": torch.cat(logits).cpu().numpy()}
     if concepts:
         res["concept_logits"] = torch.cat(concepts).cpu().numpy()
     if shares:
         res["residual_share"] = torch.cat(shares).cpu().numpy()
+        res["decision_residual_share"] = torch.cat(dshares).cpu().numpy()
     return res
 
 
@@ -111,8 +113,9 @@ def save_predictions(path: Path, rows: pd.DataFrame, idx: np.ndarray, pred: dict
     if "concept_logits" in pred:
         for k, c in enumerate(CONCEPTS):
             frame[f"clogit_{c}"] = pred["concept_logits"][:, k]
-    if "residual_share" in pred:
-        frame["residual_share"] = pred["residual_share"]
+    for key in ("residual_share", "decision_residual_share"):
+        if key in pred:
+            frame[key] = pred[key]
     frame.to_parquet(path, index=False)
 
 
@@ -208,8 +211,9 @@ def evaluate_selected(model, run_dir: Path, d: SimpleNamespace, eval_bs: int, au
         if "concept_logits" in pred:
             results[part]["concept_auroc_human"] = concept_auroc(
                 pred["concept_logits"], ctarget[idx], cweight[idx], CONCEPTS, human[idx])
-        if "residual_share" in pred:
-            results[part]["residual_share_mean"] = float(pred["residual_share"].mean())
+        for key in ("residual_share", "decision_residual_share"):
+            if key in pred:
+                results[part][f"{key}_mean"] = float(pred[key].mean())
     write_json(run_dir / "metrics.json", results)
     return results
 
