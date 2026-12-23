@@ -339,6 +339,9 @@ def main(argv=None) -> int:
         if kind == "scope":
             if loss_cfg.concept_pixel > 0:
                 terms["pixel"] = loss_cfg.concept_pixel * pixel_concept_loss(out.concept_maps, mbits, has_attr)
+            if loss_cfg.concept_path > 0:
+                terms["concept_path"] = loss_cfg.concept_path * class_loss(
+                    model.concept_logits_only(out), y, loss_cfg, log_prior, weights)
             reg = scope_regularisers(model, out, y, mbits, art, loss_cfg)
             for name, w in (("align", loss_cfg.align), ("artifact", loss_cfg.artifact),
                             ("sparsity", loss_cfg.sparsity), ("residual_l1", loss_cfg.residual_l1),
