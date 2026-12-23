@@ -103,6 +103,15 @@ jobs:
       prob: 1.0
     aug.artifact_prob: 0.0
     loss.artifact: 0.0
+- name: calibrate-runs
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.calibrate_runs
+  - --phase
+  - '{phase}'
+  est_hours: 0
 - name: xai-shortcut-ink-bb-swin-ham
   kind: script
   cmd:
