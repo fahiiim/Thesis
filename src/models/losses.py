@@ -21,6 +21,7 @@ class LossConfig:
     artifact: float = 0.2                 # explanation mass on synthetic artifacts
     sparsity: float = 1e-4                # L1 on W
     residual_l1: float = 1e-3             # L1 on V
+    residual_logit: float = 0.0           # L1 on the class-centred residual logits (mean_p U) V^T
 
 
 def _masked_mean(values: torch.Tensor, weight: torch.Tensor) -> torch.Tensor:
@@ -104,4 +105,12 @@ def scope_regularisers(model, out, y: torch.Tensor, mask_bits: torch.Tensor, art
             terms["artifact"] = _masked_mean(outside_mass(e, art), labelled & art.flatten(1).any(1))
     terms["sparsity"] = model.W.abs().mean()
     terms["residual_l1"] = model.v.abs().mean() if model.v is not None else zero
+    if model.v is not None:
+        # L1 on V alone is not scale-free: U can grow while V shrinks. The residual logits r = (mean_p U) V^T
+        # are invariant to that trade, and centring over classes drops the part softmax ignores, so the
+        # penalty acts only on how far the residual moves the decision.
+        r = out.evidence[:, model.k:].float().mean((2, 3)) @ model.v.T
+        terms["residual_logit"] = _masked_mean((r - r.mean(1, keepdim=True)).abs().mean(1), labelled)
+    else:
+        terms["residual_logit"] = zero
     return terms
