@@ -77,6 +77,12 @@ class SCOPE(nn.Module):
             nn.init.zeros_(self.residual.bias)
             nn.init.normal_(self.v, std=0.01)
 
+    def additive_head(self) -> list[nn.Parameter]:
+        """The few weights that map pooled evidence to logits (W, V, b). They get their own, larger learning
+        rate (``optim.lr_additive``): at the shared head lr (3e-4) Adam moved W by < 0.1 in 20 epochs while
+        the 32x1024 residual conv took over the decision (2026-12-23)."""
+        return [self.w_raw, self.bias] + ([self.v] if self.v is not None else [])
+
     @property
     def W(self) -> torch.Tensor:  # noqa: N802
         return F.softplus(self.w_raw) if self.nonneg_head else self.w_raw
@@ -129,6 +135,10 @@ class JointCBM(nn.Module):
         self.backbone = build_backbone(backbone, pretrained)
         self.concept = nn.Linear(self.backbone.num_features, num_concepts)
         self.head = nn.Linear(num_concepts, num_classes)
+
+    def additive_head(self) -> list[nn.Parameter]:
+        """Concept -> class layer; same learning-rate treatment as SCOPE's W (see SCOPE.additive_head)."""
+        return list(self.head.parameters())
 
     def forward_all(self, x: torch.Tensor) -> Output:
         grid = self.backbone(x)
