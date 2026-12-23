@@ -13,7 +13,7 @@ predicted class) for every attribution method. The test unit is the lesion group
 |---|---|---|---|
 | E1 | Faithfulness: ROAD gap and blur SRG (16 px grid, 14 steps) | SCOPE intrinsic map vs. the best post-hoc method on the same SCOPE model and on the black-box twin | Superiority: lower 95% bound of the paired difference > 0 |
 | E2 | Clinical alignment: concept-map AM-IoU vs. ISIC 2018 attribute masks; concept AUROC on Derm7pt test, PH2 and DDI (SkinCon) | SCOPE vs. joint CBM and post-hoc CBM | Superiority as in E1 |
-| E3 | Balanced accuracy | SCOPE vs. black-box, same backbone and seed | Non-inferiority margin 1.5 percentage points (lower 95% bound of SCOPE − black-box > −1.5) on HAM test and ISIC 2019 test |
+| E3 | Balanced accuracy of the balanced-BCTS argmax (temperature + class bias fitted on `cal` by class-balanced NLL; raw argmax secondary) | SCOPE vs. black-box, same backbone and seed | Non-inferiority margin 1.5 percentage points (lower 95% bound of SCOPE − black-box > −1.5) on HAM test and ISIC 2019 test |
 | E4 | Shortcut detection: attribution energy on a planted artifact (ink, ruler) | All methods on the shortcut-trained models | Descriptive ranking plus paired differences vs. Grad-CAM |
 
 Secondary endpoints: AM-IoU, saliency AUPRC, energy-in-mask and pointing against expert lesion masks
@@ -132,3 +132,29 @@ Record every deviation from this document here with its date and reason.
   point (`hpo-scope-swin-lr5e-05`). All SCOPE tuning runs (default, align, concept, residual) now use 1e-4,
   so the SCOPE terms are chosen at the learning rate SCOPE trains with. SCOPE gets no learning-rate search
   of its own; it inherits the black-box value, which is conservative for the non-inferiority endpoint.
+- **2026-12-23 — Phase 1 gate decisions (user, before the freeze).**
+  - **Learning-rate grid extended to 2e-4.** The best backbone learning rate was 1e-4, the top of the grid
+    {2.5e-5, 5e-5, 1e-4}, for both black boxes and for SCOPE. Before freezing, 2e-4 is run for both black
+    boxes and for the best SCOPE setting (concept weight 1.0): `hpo-bb-swin-lr0.0002`,
+    `hpo-bb-convnext-lr0.0002`, `hpo-scope-swin-concept1.0-lr0.0002`.
+  - **SCOPE residual sweep.** The residual channels carried 85–93% of the target logit in every SCOPE tuning
+    run, so most of each explanation was not concept-based. L1 on V cannot fix this, because U can grow
+    while V shrinks. A new penalty, `loss.residual_logit`, is added: L1 on the class-centred residual logits
+    (mean_p U)·Vᵀ. It is invariant to that rescaling and to class-constant offsets that softmax ignores.
+    At concept weight 1.0 and lr 1e-4 the sweep runs J = 0 (no residual) and penalty weights
+    {0.03, 0.1, 0.3}. Selection rule for the frozen SCOPE setting: the lowest test-free residual share whose
+    validation balanced accuracy (balanced BCTS) is within 1.5 points of the best SCOPE run, aiming for a
+    share ≤ 0.5. If no setting reaches 0.5, the residual share is reported as a limitation.
+  - **Class-bias correction for every model (primary decision rule for E3).** SCOPE and some baselines lean
+    towards NV (melanoma test recall 0.50–0.69 against 0.73 for the Swin black box). Every model now gets
+    the same correction: BCTS (temperature + per-class bias) fitted on the `cal` split by **class-balanced**
+    NLL (class weights n / (C·n_c)), whose argmax suits balanced accuracy. A plain-NLL BCTS on the
+    imbalanced `cal` split would move decisions back towards NV. Plain-NLL BCTS is kept for the calibration
+    metrics (ECE, NLL). Raw-argmax results are reported as secondary. Implemented in
+    `scripts/calibrate_runs.py`, run as the last job of phases 2–5.
+  - **Training eval batch 32 and a cache release before each evaluation (no results affected).** The
+    re-run of `smoke-bb-swin` ran out of memory in its first evaluation, because desktop applications held
+    about 0.7 GiB next to a 10.5 GiB training peak. Per-image evaluation outputs do not depend on the batch.
+  - **Smoke records refreshed.** The 2026-12-20 `smoke-bb-swin` and `smoke-bb-convnext` records predate the
+    CUDA-graph trainer (5–11 img/s). They are moved to `runs/superseded/phase1/` and re-run with the current
+    trainer so the throughput check measures it. Their GPU hours stay in the ledger.
