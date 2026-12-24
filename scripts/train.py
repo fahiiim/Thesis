@@ -301,6 +301,9 @@ def main(argv=None) -> int:
 
     select = rt.get("select_metric", "balanced_accuracy")  # frozen: balanced_nll (base.yaml)
     start_epoch, best, best_bal, history, step = 1, -np.inf, float("nan"), [], 0
+    # Secondary rule (sensitivity analysis, 2026-12-24): best validation balanced accuracy over (epoch, raw/EMA),
+    # kept in best_alt.pth and scored at the end into *_alt files. The primary rule above is unchanged.
+    best_alt = -np.inf
     last = run_dir / "last.pth"
     if last.exists():
         state = torch.load(last, map_location="cpu", weights_only=False)
@@ -433,6 +436,12 @@ def main(argv=None) -> int:
                     atomic_torch_save({"model": src.state_dict(), "epoch": epoch, "weights": chosen,
                                        "val": row[f"val_{chosen}"], "classes": classes, "concepts": CONCEPTS,
                                        "config": cfg}, run_dir / "best.pth")
+                alt = max(("raw", "ema"), key=lambda t: selection_score(row[f"val_{t}"], "balanced_accuracy"))
+                if selection_score(row[f"val_{alt}"], "balanced_accuracy") > best_alt:
+                    best_alt = row[f"val_{alt}"]["balanced_accuracy"]
+                    atomic_torch_save({"model": (model if alt == "raw" else ema.shadow).state_dict(), "epoch": epoch,
+                                       "weights": alt, "rule": "balanced_accuracy", "val": row[f"val_{alt}"],
+                                       "classes": classes, "concepts": CONCEPTS, "config": cfg}, run_dir / "best_alt.pth")
                 if epoch == epochs or last_saved.seconds() >= checkpoint_every:
                     t_save = Stopwatch()
                     atomic_torch_save({"model": model.state_dict(), "ema": ema.shadow.state_dict(),
