@@ -120,8 +120,18 @@ def calib(name, *phs, force=False):  # balanced BCTS on each run's cal split (CP
     return script(name, ["python", "-m", "scripts.calibrate_runs"] + [a for ph in phs for a in ("--phase", ph)]
                   + (["--force"] if force else []), 0)
 
+# Phase 2 gate follow-up (user, 2026-12-24): SCOPE on ConvNeXt inherited the Swin settings and failed the gate (val
+# 9.6 pts below its black box). Its two learning rates are re-tuned on HAM validation: a 2x2 grid whose fourth cell is
+# the frozen run. The winner sets scope_convnext.yaml from Phase 3 on; the frozen HAM run stays the reported HAM result.
+retune_convnext = [train(f"hpo-scope-convnext-{tag}", "scope_convnext.yaml", 0.2, {"runtime.seed": 1, "data.protocol": "ham", **s})
+                   for tag, s in [("lr0.0002", {"optim.lr_backbone": 2.0e-4, "optim.lr_additive": 3.0e-3}),
+                                  ("lr0.0002-hlr0.01", {"optim.lr_backbone": 2.0e-4, "optim.lr_additive": 1.0e-2}),
+                                  ("hlr0.01", {"optim.lr_backbone": 1.0e-4, "optim.lr_additive": 1.0e-2})]]
 phases["phase2"] = {"title": "HAM10000 training matrix", "budget_hours": 6.5, "jobs": matrix("ham", {"bb": 0.3, "scope": 0.4})
-    + [pcbm("ham"), calib("calibrate-runs", "{phase}")]}
+    + [pcbm("ham"), calib("calibrate-runs", "{phase}")] + retune_convnext + [calib("calibrate-runs-followup", "{phase}")]}
+for j in phases["phase2"]["jobs"]:  # ran with the Swin settings, before the re-tune changed scope_convnext.yaml
+    if j["name"] == "scope-convnext-ham-s1":
+        j.setdefault("set", {}).update({"optim.lr_backbone": 1.0e-4, "optim.lr_additive": 3.0e-3})
 p3 = matrix("isic19", {"bb": 0.7, "scope": 0.9})
 for src in ("ham", "bcn", "msk"):
     p3.append(train(f"bb-swin-isic19-loso-{src}", "blackbox_swin.yaml", 0.5, {"data.protocol": "isic19", "data.holdout_source": src}))
