@@ -128,6 +128,24 @@ jobs:
   - --run-dir
   - '{run:phase2/pipnet-convnext-ham-s1}'
   est_hours: 0.04
+- name: infer-pipnet-convnext-ham-s2
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.infer
+  - --run-dir
+  - '{run:phase2/pipnet-convnext-ham-s2}'
+  est_hours: 0.04
+- name: infer-pipnet-convnext-ham-s3
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.infer
+  - --run-dir
+  - '{run:phase2/pipnet-convnext-ham-s3}'
+  est_hours: 0.04
 - name: infer-bb-swin-isic19-s1
   kind: script
   cmd:
