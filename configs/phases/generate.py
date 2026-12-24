@@ -116,9 +116,9 @@ def matrix(protocol, est):
         jobs.append(train(f"pipnet-convnext-{tag}-s{s}", "pipnet_convnext.yaml", est["bb"] * 1.7, {"runtime.seed": s, "data.protocol": protocol}))
     return jobs
 
-def calib(name, *phs, force=False):  # balanced BCTS on each run's cal split (CPU): the primary decision rule
+def calib(name, *phs, force=False, suffix=""):  # balanced BCTS on each run's cal split (CPU): the primary decision rule
     return script(name, ["python", "-m", "scripts.calibrate_runs"] + [a for ph in phs for a in ("--phase", ph)]
-                  + (["--force"] if force else []), 0)
+                  + (["--force"] if force else []) + (["--suffix", suffix] if suffix else []), 0)
 
 # Phase 2 gate follow-up (user, 2026-12-24): SCOPE on ConvNeXt inherited the Swin settings and failed the gate (val
 # 9.6 pts below its black box). Its two learning rates are re-tuned on HAM validation: a 2x2 grid whose fourth cell is
@@ -141,6 +141,7 @@ p3 = [script("prepare-data-full", ["python", "-m", "scripts.prepare_data", "--al
       script("prior-masks-full", ["python", "-m", "scripts.build_prior_masks"], 0),
       script("monet-pseudolabels-full", ["python", "-m", "scripts.pseudolabel_monet"], 0.3)] + p3
 p3.append(calib("calibrate-runs", "{phase}"))
+p3.append(calib("calibrate-runs-alt", "{phase}", suffix="_alt"))  # secondary checkpoint rule (2026-12-24)
 phases["phase3"] = {"title": "ISIC 2019 training matrix and leave-one-source-out", "budget_hours": 12.5, "jobs": p3}
 p4 = [train(f"abl-scope-swin-ham-{tag}", "scope_swin.yaml", 0.4, s) for tag, s in [
     ("no-residual", {"model.residual": 0}), ("no-align", {"loss.align": 0.0}),
