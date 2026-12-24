@@ -241,3 +241,14 @@ Record every deviation from this document here with its date and reason.
     GPU (they diverge within the first 100 steps), and PIP-Net's validation curve swings 3-5 points per epoch.
   - Concept AUROC against human labels is not available on HAM10000 (no human concept labels). It is computed on
     Derm7pt and PH2 in Phase 5.
+- **2026-12-24 — Secondary checkpoint rule (sensitivity analysis), declared after 2 of 17 ISIC 2019 runs.** On
+  ISIC 2019 the validation NLL of both first runs rises from epoch 4 (training loss 0.03 by epoch 15), so the
+  frozen rule (lowest balanced validation NLL) picked epoch 3 for both. On validation this costs the black box
+  1 point against its best epoch (0.70 vs 0.71) and SCOPE 5 points (0.64 vs 0.69), because SCOPE learns more
+  slowly. On HAM10000 the rule picked epochs 6–11.
+  - The primary rule stays as frozen; E3 is decided by it.
+  - From `scope-swin-isic19-s2` on, `scripts/train.py` also keeps the checkpoint with the best validation
+    balanced accuracy (`best_alt.pth`, over epochs x {raw, EMA}) and scores it into `preds_<part>_alt.parquet` /
+    `metrics_alt.json`. E3 under this rule is reported as a secondary sensitivity analysis. The Phase 1 split-half
+    analysis is reported alongside: this rule overstates its own validation score by about 2.6 points.
+  - PIP-Net (`train_pipnet.py`) is not covered; it is not part of E3.
