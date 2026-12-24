@@ -461,6 +461,13 @@ def main(argv=None) -> int:
             # -------------------------------------------------------------- final evaluation
             torch.cuda.empty_cache()
             results = evaluate_selected(model, run_dir, d, eval_bs, aug_cfg)
+            if (run_dir / "best_alt.pth").exists():
+                try:  # secondary analysis only: a failure here must not cost the run
+                    alt_res = evaluate_selected(model, run_dir, d, eval_bs, aug_cfg, "best_alt.pth", "_alt")
+                    log.info(f"Secondary rule (best val bal-acc): epoch {alt_res['selected_epoch']} "
+                             f"{alt_res['selected_weights']}, test bal-acc {alt_res['test']['balanced_accuracy']:.4f}")
+                except Exception:
+                    log.exception("Secondary-rule evaluation failed (primary results are unaffected)")
         status = "done"
     except KeyboardInterrupt:
         log.info("Interrupted; rerun the same command to resume from the last completed epoch.")
