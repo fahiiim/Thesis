@@ -8,6 +8,7 @@ Sections (each skipped with a note when its inputs do not exist yet):
                    difference, non-inferiority margin 1.5 points; Swin pooled over seeds 1-3 (mean of the
                    per-seed differences within each draw); Holm across protocols and backbones.
   e3_alt           E3 under the secondary checkpoint rule (best validation balanced accuracy), sensitivity only.
+  loso             ISIC 2019 leave-one-source-out: internal test vs held-out source, SCOPE minus black box.
   e1               ROAD gap and blur SRG (16 px): SCOPE's intrinsic map minus the best post-hoc map, on the same
                    SCOPE model and on the black-box twin, per XAI set (seed 1); superiority; Holm over the family.
 
@@ -32,7 +33,7 @@ from sklearn.metrics import roc_auc_score
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from src.evaluation.stats import (N_BOOT, balanced_accuracy, bootstrap_weights, holm, noninferiority, superiority, weighted_mean)  # noqa: E402
+from src.evaluation.stats import (N_BOOT, balanced_accuracy, bootstrap_weights, holm, interval, noninferiority, superiority, weighted_mean)  # noqa: E402
 from src.utils.calibration import ece  # noqa: E402
 
 RUNS = ROOT / "runs"
@@ -289,12 +290,53 @@ def write(frame: pd.DataFrame, stem: Path, caption: str) -> None:
     stem.with_suffix(".md").write_text(f"{caption}\n\n{frame.to_markdown(index=False)}\n")
 
 
+LOSO_SOURCES = ("ham", "bcn", "msk")
+
+
+def loso(inputs: dict, numbers: dict, out_dir: Path, n_boot: int) -> list[str]:
+    """ISIC 2019 leave-one-source-out (Swin, seed 1): balanced accuracy (balanced BCTS) on the internal test
+    split and on the held-out source; SCOPE minus black box on the held-out source with a paired grouped
+    bootstrap interval (descriptive; not a preregistered endpoint)."""
+    rows, notes, results = [], [], {}
+    for src in LOSO_SOURCES:
+        runs = {m: RUNS / "phase3" / f"{m}-swin-isic19-loso-{src}" for m in ("bb", "scope")}
+        if not all((d / "calibration.json").exists() and (d / f"preds_holdout_{src}.parquet").exists()
+                   for d in runs.values()):
+            notes.append(f"loso: {src} not finished")
+            continue
+        test = {m: Run(d, inputs) for m, d in runs.items()}
+        held = {m: Run(d, inputs, part=f"holdout_{src}") for m, d in runs.items()}
+        assert (held["bb"].image_id == held["scope"].image_id).all()
+        k = len(held["bb"].classes)
+        acc = {(m, where): balanced_accuracy(r.bal.argmax(1) == r.y, r.y, k)
+               for where, runs_ in (("test", test), ("held-out", held)) for m, r in runs_.items()}
+        y = held["bb"].y
+        w = bootstrap_weights(held["bb"].group, n_boot, seed=0)
+        cs, cb = held["scope"].bal.argmax(1) == y, held["bb"].bal.argmax(1) == y
+        boot = balanced_accuracy(cs, y, k, w) - balanced_accuracy(cb, y, k, w)
+        lo, hi = interval(boot)
+        diff = acc[("scope", "held-out")] - acc[("bb", "held-out")]
+        results[src] = {"acc": {f"{m}/{where}": v for (m, where), v in acc.items()},
+                        "scope_minus_bb_heldout": {"diff": diff, "lo": lo, "hi": hi}, "n_heldout": int(len(y))}
+        for m, label in (("bb", "Black box"), ("scope", "SCOPE")):
+            rows.append({"source left out": src, "model": label, "internal test": f"{100 * acc[(m, 'test')]:.1f}",
+                         "on held-out source": f"{100 * acc[(m, 'held-out')]:.1f}",
+                         "drop": f"{100 * (acc[(m, 'held-out')] - acc[(m, 'test')]):+.1f}",
+                         "SCOPE - black box (held-out)": f"{100 * diff:+.2f} [{100 * lo:+.2f}, {100 * hi:+.2f}]"
+                         if m == "scope" else ""})
+    numbers["loso"] = {"n_boot": n_boot, "results": results}
+    write(pd.DataFrame(rows), out_dir / "loso", "ISIC 2019 leave-one-source-out (Swin V2-B, seed 1): balanced accuracy "
+          "(balanced-BCTS argmax, %) on the internal test split and on the source left out of training; "
+          "95% grouped paired bootstrap interval for SCOPE minus black box on the held-out source.")
+    return notes
+
+
 def e3_alt(inputs: dict, numbers: dict, out_dir: Path, n_boot: int) -> list[str]:
     return e3(inputs, numbers, out_dir, n_boot, suffix="_alt")
 
 
-SECTIONS = {"classification": classification, "e3": e3, "e3_alt": e3_alt, "e1": e1}
-NEEDS_BOOT = {"e3", "e3_alt", "e1"}
+SECTIONS = {"classification": classification, "e3": e3, "e3_alt": e3_alt, "loso": loso, "e1": e1}
+NEEDS_BOOT = {"e3", "e3_alt", "loso", "e1"}
 
 
 def main(argv=None) -> int:
