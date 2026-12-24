@@ -1,0 +1,364 @@
+{
+  "classifier_alpha": 30.0,
+  "concepts_used": [
+    "pigment_network",
+    "atypical_pigment_network",
+    "negative_network",
+    "streaks",
+    "irregular_streaks",
+    "dots_globules",
+    "irregular_dots_globules",
+    "milia_like_cysts",
+    "blue_whitish_veil",
+    "regression_structures",
+    "irregular_pigmentation",
+    "vascular_structures",
+    "atypical_vascular",
+    "arborizing_vessels",
+    "color_white",
+    "color_red",
+    "color_light_brown",
+    "color_dark_brown",
+    "color_blue_gray",
+    "color_black"
+  ],
+  "nonzero_weights": 106,
+  "cavs": {
+    "pigment_network": {
+      "C": 0.01,
+      "selection_auroc": 0.8862413362093721,
+      "selected_on": "val",
+      "n_train": 16453,
+      "n_pos": 15537
+    },
+    "atypical_pigment_network": {
+      "C": 0.1,
+      "selection_auroc": 0.9936268849329851,
+      "selected_on": "val",
+      "n_train": 16453,
+      "n_pos": 8523
+    },
+    "negative_network": {
+      "C": 0.001,
+      "selection_auroc": 0.7797411098671163,
+      "selected_on": "val",
+      "n_train": 16453,
+      "n_pos": 130
+    },
+    "streaks": {
+      "C": 0.001,
+      "selection_auroc": 0.9565972222222223,
+      "selected_on": "val",
+      "n_train": 1694,
+      "n_pos": 57
+    },
+    "irregular_streaks": {
+      "C": 0.1,
+      "selection_auroc": 0.9569758426301795,
+      "selected_on": "val",
+      "n_train": 16453,
+      "n_pos": 8107
+    },
+    "dots_globules": {
+      "C": 0.01,
+      "selection_auroc": 0.8505911118458038,
+      "selected_on": "val",
+      "n_train": 16453,
+      "n_pos": 399
+    },
+    "irregular_dots_globules": {
+      "C": 0.1,
+      "selection_auroc": 0.9752181646483854,
+      "selected_on": "val",
+      "n_train": 16453,
+      "n_pos": 8076
+    },
+    "milia_like_cysts": {
+      "C": 0.001,
+      "selection_auroc": 0.707301968551751,
+      "selected_on": "val",
+      "n_train": 16453,
+      "n_pos": 444
+    },
+    "blue_whitish_veil": {
+      "C": 0.1,
+      "selection_auroc": 0.9517076752113787,
+      "selected_on": "val",
+      "n_train": 16453,
+      "n_pos": 7619
+    },
+    "regression_structures": {
+      "C": 0.1,
+      "selection_auroc": 0.9870622670195893,
+      "selected_on": "val",
+      "n_train": 16453,
+      "n_pos": 7933
+    },
+    "irregular_pigmentation": {
+      "C": 0.1,
+      "selection_auroc": 0.9802830842100352,
+      "selected_on": "val",
+      "n_train": 16453,
+      "n_pos": 8415
+    },
+    "vascular_structures": {
+      "C": 0.1,
+      "selection_auroc": 0.9731486310402945,
+      "selected_on": "val",
+      "n_train": 16453,
+      "n_pos": 7336
+    },
+    "atypical_vascular": {
+      "C": 0.1,
+      "selection_auroc": 0.9852731385097547,
+      "selected_on": "val",
+      "n_train": 16453,
+      "n_pos": 7650
+    },
+    "arborizing_vessels": {
+      "C": 0.1,
+      "selection_auroc": 0.982920547635018,
+      "selected_on": "val",
+      "n_train": 16453,
+      "n_pos": 7785
+    },
+    "color_white": {
+      "C": 0.1,
+      "selection_auroc": 0.9547627845318639,
+      "selected_on": "val",
+      "n_train": 16453,
+      "n_pos": 8409
+    },
+    "color_red": {
+      "C": 0.1,
+      "selection_auroc": 0.9795700138991069,
+      "selected_on": "val",
+      "n_train": 16453,
+      "n_pos": 7320
+    },
+    "color_light_brown": {
+      "C": 0.1,
+      "selection_auroc": 0.954276011059737,
+      "selected_on": "val",
+      "n_train": 16453,
+      "n_pos": 8343
+    },
+    "color_dark_brown": {
+      "C": 0.1,
+      "selection_auroc": 0.9817227346494981,
+      "selected_on": "val",
+      "n_train": 16453,
+      "n_pos": 8815
+    },
+    "color_blue_gray": {
+      "C": 0.1,
+      "selection_auroc": 0.9503730449918633,
+      "selected_on": "val",
+      "n_train": 16453,
+      "n_pos": 8342
+    },
+    "color_black": {
+      "C": 0.1,
+      "selection_auroc": 0.9809691336069055,
+      "selected_on": "val",
+      "n_train": 16453,
+      "n_pos": 8565
+    }
+  },
+  "train": {
+    "n": 16453,
+    "accuracy": 0.6597580988269617,
+    "balanced_accuracy": 0.6745821390648719,
+    "macro_f1": 0.5281344766358388,
+    "per_class_recall": {
+      "akiec": 0.5813953488372093,
+      "bcc": 0.6941612604263206,
+      "bkl": 0.5985915492957746,
+      "df": 0.7581699346405228,
+      "mel": 0.6158557332425996,
+      "nv": 0.6821659096342338,
+      "vasc": 0.901840490797546,
+      "scc": 0.5644768856447688
+    },
+    "per_class_n": {
+      "akiec": 559,
+      "bcc": 2158,
+      "bkl": 1704,
+      "df": 153,
+      "mel": 2939,
+      "nv": 8366,
+      "vasc": 163,
+      "scc": 411
+    },
+    "per_class_auroc": {
+      "akiec": 0.9449665752965815,
+      "bcc": 0.960331697279067,
+      "bkl": 0.865989959691705,
+      "df": 0.9507257708809495,
+      "mel": 0.8634212359916797,
+      "nv": 0.9063532163268324,
+      "vasc": 0.9906544343889698,
+      "scc": 0.938994992160178
+    },
+    "balanced_nll": 0.9340405582306897,
+    "macro_auroc_ovr": 0.9276797352519953,
+    "mel_sensitivity": 0.6158557332425996,
+    "mel_specificity": 0.8976616841793695,
+    "ece15": 0.04353948296797948,
+    "concept_auroc_human": {
+      "pigment_network": 0.8841902611313763,
+      "negative_network": 0.906846350580366,
+      "streaks": 0.9715997385032527,
+      "dots_globules": 0.8748783154798192,
+      "milia_like_cysts": 0.7868720720720721,
+      "mean": 0.8848773475533772
+    }
+  },
+  "val": {
+    "n": 2538,
+    "accuracy": 0.6268715524034673,
+    "balanced_accuracy": 0.5758692226989852,
+    "macro_f1": 0.4644468559147317,
+    "per_class_recall": {
+      "akiec": 0.5764705882352941,
+      "bcc": 0.6156156156156156,
+      "bkl": 0.5019011406844106,
+      "df": 0.32,
+      "mel": 0.5982339955849889,
+      "nv": 0.6793478260869565,
+      "vasc": 0.8846153846153846,
+      "scc": 0.4307692307692308
+    },
+    "per_class_n": {
+      "akiec": 85,
+      "bcc": 333,
+      "bkl": 263,
+      "df": 25,
+      "mel": 453,
+      "nv": 1288,
+      "vasc": 26,
+      "scc": 65
+    },
+    "per_class_auroc": {
+      "akiec": 0.9193448598354955,
+      "bcc": 0.9546321832036118,
+      "bkl": 0.7708085070822714,
+      "df": 0.8172065260644648,
+      "mel": 0.8371210316515,
+      "nv": 0.8850298136645962,
+      "vasc": 0.9920688388045076,
+      "scc": 0.8947650004665775
+    },
+    "balanced_nll": 1.2404515625407815,
+    "macro_auroc_ovr": 0.8838720950966281,
+    "mel_sensitivity": 0.5982339955849889,
+    "mel_specificity": 0.8935251798561151,
+    "ece15": 0.023722607870984548,
+    "concept_auroc_human": {
+      "pigment_network": 0.792345537026388,
+      "negative_network": 0.7361944777911165,
+      "streaks": 0.9565972222222223,
+      "dots_globules": 0.715560896060424,
+      "milia_like_cysts": 0.7046006944444445,
+      "mean": 0.7810597655089191
+    }
+  },
+  "cal": {
+    "n": 2538,
+    "accuracy": 0.6071710007880221,
+    "balanced_accuracy": 0.5740593678780606,
+    "macro_f1": 0.4589916641176605,
+    "per_class_recall": {
+      "akiec": 0.3978494623655914,
+      "bcc": 0.6546546546546547,
+      "bkl": 0.49049429657794674,
+      "df": 0.64,
+      "mel": 0.5607064017660044,
+      "nv": 0.6591614906832298,
+      "vasc": 0.9615384615384616,
+      "scc": 0.22807017543859648
+    },
+    "per_class_n": {
+      "akiec": 93,
+      "bcc": 333,
+      "bkl": 263,
+      "df": 25,
+      "mel": 453,
+      "nv": 1288,
+      "vasc": 26,
+      "scc": 57
+    },
+    "per_class_auroc": {
+      "akiec": 0.8960661433251974,
+      "bcc": 0.9352604304985257,
+      "bkl": 0.7794409392888482,
+      "df": 0.8104257859132511,
+      "mel": 0.8333391564893781,
+      "nv": 0.8698714285714286,
+      "vasc": 0.9955291523762861,
+      "scc": 0.8536880290205562
+    },
+    "balanced_nll": 1.2640335928499544,
+    "macro_auroc_ovr": 0.871702633185434,
+    "mel_sensitivity": 0.5607064017660044,
+    "mel_specificity": 0.8805755395683453,
+    "ece15": 0.03236444268738463,
+    "concept_auroc_human": {
+      "pigment_network": 0.7958780698506726,
+      "negative_network": 0.8446674098848012,
+      "streaks": 0.9240226986128626,
+      "dots_globules": 0.7268237740426269,
+      "milia_like_cysts": 0.6410972640022919,
+      "mean": 0.786497843278651
+    }
+  },
+  "test": {
+    "n": 3802,
+    "accuracy": 0.6233561283534982,
+    "balanced_accuracy": 0.5899821656829666,
+    "macro_f1": 0.4636898585888872,
+    "per_class_recall": {
+      "akiec": 0.5692307692307692,
+      "bcc": 0.6012024048096193,
+      "bkl": 0.48984771573604063,
+      "df": 0.4722222222222222,
+      "mel": 0.5672082717872969,
+      "nv": 0.6885669943093636,
+      "vasc": 0.9736842105263158,
+      "scc": 0.35789473684210527
+    },
+    "per_class_n": {
+      "akiec": 130,
+      "bcc": 499,
+      "bkl": 394,
+      "df": 36,
+      "mel": 677,
+      "nv": 1933,
+      "vasc": 38,
+      "scc": 95
+    },
+    "per_class_auroc": {
+      "akiec": 0.9305618401206636,
+      "bcc": 0.9293160951027093,
+      "bkl": 0.7815948142322633,
+      "df": 0.8412550893963534,
+      "mel": 0.8128595568685376,
+      "nv": 0.9002509703754203,
+      "vasc": 0.9957631858605067,
+      "scc": 0.8580608521573694
+    },
+    "balanced_nll": 1.21088969897677,
+    "macro_auroc_ovr": 0.881207800514228,
+    "mel_sensitivity": 0.5672082717872969,
+    "mel_specificity": 0.88832,
+    "ece15": 0.026210870384599672,
+    "concept_auroc_human": {
+      "pigment_network": 0.7783935742971887,
+      "negative_network": 0.6875000000000001,
+      "streaks": 0.9302949061662198,
+      "dots_globules": 0.7556324490580547,
+      "milia_like_cysts": 0.6469415807560137,
+      "mean": 0.7597525020554954
+    }
+  }
+}

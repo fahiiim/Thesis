@@ -1,0 +1,64 @@
+{
+  "gpu_hours_this_attempt": 0.01704553473138933,
+  "blackbox_run": "/home/fahim/Desktop/Thesis/runs/phase3/bb-swin-isic19-s1",
+  "blackbox_best_sha256": "bf230d6c05b0af9f7d3ff3d06b951a8af53a3a1117c24e836a3d4500feb3feea",
+  "env": {
+    "torch": "2.11.0+cu128",
+    "cuda": "12.8",
+    "python": "3.12.3",
+    "device": "NVIDIA GeForce RTX 5070",
+    "capability": "12.0",
+    "git_commit": "602b6e9682c2d7275abf81eda39151111898f2cb",
+    "git_dirty": true
+  },
+  "test": {
+    "n": 3802,
+    "accuracy": 0.6233561283534982,
+    "balanced_accuracy": 0.5899821656829666,
+    "macro_f1": 0.4636898585888872,
+    "per_class_recall": {
+      "akiec": 0.5692307692307692,
+      "bcc": 0.6012024048096193,
+      "bkl": 0.48984771573604063,
+      "df": 0.4722222222222222,
+      "mel": 0.5672082717872969,
+      "nv": 0.6885669943093636,
+      "vasc": 0.9736842105263158,
+      "scc": 0.35789473684210527
+    },
+    "per_class_n": {
+      "akiec": 130,
+      "bcc": 499,
+      "bkl": 394,
+      "df": 36,
+      "mel": 677,
+      "nv": 1933,
+      "vasc": 38,
+      "scc": 95
+    },
+    "per_class_auroc": {
+      "akiec": 0.9305618401206636,
+      "bcc": 0.9293160951027093,
+      "bkl": 0.7815948142322633,
+      "df": 0.8412550893963534,
+      "mel": 0.8128595568685376,
+      "nv": 0.9002509703754203,
+      "vasc": 0.9957631858605067,
+      "scc": 0.8580608521573694
+    },
+    "balanced_nll": 1.21088969897677,
+    "macro_auroc_ovr": 0.881207800514228,
+    "mel_sensitivity": 0.5672082717872969,
+    "mel_specificity": 0.88832,
+    "ece15": 0.026210870384599672,
+    "concept_auroc_human": {
+      "pigment_network": 0.7783935742971887,
+      "negative_network": 0.6875000000000001,
+      "streaks": 0.9302949061662198,
+      "dots_globules": 0.7556324490580547,
+      "milia_like_cysts": 0.6469415807560137,
+      "mean": 0.7597525020554954
+    }
+  },
+  "val_best": 0.5758692226989852
+}
