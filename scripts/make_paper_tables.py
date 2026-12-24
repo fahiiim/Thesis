@@ -1,0 +1,246 @@
+"""Paper tables from the per-case files in runs/ (CPU only). Every number in the manuscript's tables comes from here.
+
+Sections (each skipped with a note when its inputs do not exist yet):
+  classification   test metrics per model family: balanced accuracy (balanced-BCTS argmax, the primary rule;
+                   raw argmax secondary), macro AUROC, melanoma sensitivity, ECE / NLL / Brier after plain BCTS,
+                   SCOPE's decision residual share. Mean and SD over seeds.
+  e3               SCOPE vs black box, same backbone and seed: paired grouped bootstrap of the balanced-accuracy
+                   difference, non-inferiority margin 1.5 points; Swin pooled over seeds 1-3 (mean of the
+                   per-seed differences within each draw); Holm across protocols and backbones.
+
+Outputs: paper/tables/<section>.{md,csv} and paper/tables/numbers.json (every value, plus the SHA-256 of
+every input file).
+
+    python -m scripts.make_paper_tables
+    python -m scripts.make_paper_tables --sections e3 --n-boot 2000
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from sklearn.metrics import roc_auc_score
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from src.evaluation.stats import (N_BOOT, balanced_accuracy, bootstrap_weights, holm, noninferiority)  # noqa: E402
+from src.utils.calibration import ece  # noqa: E402
+
+RUNS = ROOT / "runs"
+PROTOCOLS = {"ham": "phase2", "isic19": "phase3"}
+MARGIN = 0.015
+# family -> (label, run-name template); {p} protocol, {s} seed
+FAMILIES = {
+    "bb-swin": ("Black box (Swin V2-B)", "bb-swin-{p}-s{s}"),
+    "scope-swin": ("SCOPE (Swin V2-B)", "scope-swin-{p}-s{s}"),
+    "scope-swin-nopen": ("SCOPE, no residual penalty (Swin V2-B)", "scope-swin-{p}-nopen-s{s}"),
+    "cbm-swin": ("Joint CBM (Swin V2-B)", "cbm-swin-{p}-s{s}"),
+    "posthoc-cbm-swin": ("Post-hoc CBM (Swin V2-B)", "posthoc-cbm-swin-{p}"),
+    "bb-convnext": ("Black box (ConvNeXt-B)", "bb-convnext-{p}-s{s}"),
+    "scope-convnext": ("SCOPE (ConvNeXt-B)", "scope-convnext-{p}-s{s}"),
+    "bcos-vit": ("B-cos ViT-B", "bcos-vit-{p}-s{s}"),
+    "pipnet-convnext": ("PIP-Net (ConvNeXt-T)", "pipnet-convnext-{p}-s{s}"),
+}
+E3_PAIRS = [("swin", "scope-swin", "bb-swin", (1, 2, 3)), ("convnext", "scope-convnext", "bb-convnext", (1,))]
+
+
+def softmax(z: np.ndarray) -> np.ndarray:
+    e = np.exp(z - z.max(1, keepdims=True))
+    return e / e.sum(1, keepdims=True)
+
+
+def rel(path: Path) -> str:
+    try:
+        return str(path.relative_to(ROOT))
+    except ValueError:
+        return str(path)
+
+
+def sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+class Run:
+    """Test predictions of one finished run, with its balanced-BCTS and plain-BCTS scalers applied."""
+
+    def __init__(self, d: Path, inputs: dict, suffix: str = "", part: str = "test"):
+        frame = pd.read_parquet(d / f"preds_{part}{suffix}.parquet")
+        frame = frame[frame.y >= 0].reset_index(drop=True)
+        cols = [c for c in frame.columns if c.startswith("logit_")]
+        self.name, self.classes = d.name, [c[len("logit_"):] for c in cols]
+        self.image_id, self.group, self.y = frame.image_id.to_numpy(), frame.group_id.to_numpy(), frame.y.to_numpy()
+        self.raw = frame[cols].to_numpy(np.float64)
+        cal = json.loads((d / f"calibration{suffix}.json").read_text())["scalers"]
+        self.bal = self._apply(cal["bcts_bal"])
+        self.plain = self._apply(cal["bcts"])
+        metrics = json.loads((d / "metrics.json").read_text()) if (d / "metrics.json").exists() else {}
+        self.dshare = (metrics.get("test") or {}).get("decision_residual_share_mean")
+        for f in (f"preds_{part}{suffix}.parquet", f"calibration{suffix}.json"):
+            inputs[rel(d / f)] = sha256(d / f)
+
+    def _apply(self, scaler: dict) -> np.ndarray:
+        bias = np.array([scaler["bias"][c] for c in self.classes])
+        return self.raw / scaler["temperature"] + bias
+
+    def metrics(self) -> dict:
+        k = len(self.classes)
+        p = softmax(self.plain)
+        onehot = np.eye(k)[self.y]
+        present = [c for c in range(k) if (self.y == c).any()]
+        mel = self.classes.index("mel") if "mel" in self.classes else None
+        out = {
+            "bal_acc": balanced_accuracy(self.bal.argmax(1) == self.y, self.y, k),
+            "bal_acc_raw": balanced_accuracy(self.raw.argmax(1) == self.y, self.y, k),
+            # one-vs-rest on softmax probabilities, as in src.training.common.classification_metrics (a raw
+            # logit is no ranking score for SCOPE, whose logits share a large class-constant term)
+            "macro_auroc": float(np.mean([roc_auc_score(self.y == c, softmax(self.raw)[:, c]) for c in present])),
+            "ece": float(ece(p, self.y)),
+            "nll": float(-np.log(np.clip(p[np.arange(len(self.y)), self.y], 1e-12, None)).mean()),
+            "brier": float(((p - onehot) ** 2).sum(1).mean()),
+        }
+        if mel is not None:
+            out["mel_sens"] = float((self.bal.argmax(1)[self.y == mel] == mel).mean())
+        if self.dshare is not None:
+            out["decision_residual_share"] = float(self.dshare)
+        return out
+
+
+def find_runs(protocol: str, family: str, suffix: str = "") -> dict[int, Path]:
+    phase_dir = RUNS / PROTOCOLS[protocol]
+    template = FAMILIES[family][1]
+    if "{s}" not in template:
+        d = phase_dir / template.format(p=protocol)
+        return {1: d} if (d / "calibration.json").exists() else {}
+    found = {}
+    for s in range(1, 10):
+        d = phase_dir / template.format(p=protocol, s=s)
+        if (d / f"calibration{suffix}.json").exists() and (d / f"preds_test{suffix}.parquet").exists():
+            found[s] = d
+    return found
+
+
+def fmt(mean: float, sd: float | None, pct: bool = True) -> str:
+    scale = 100 if pct else 1
+    if sd is None or np.isnan(sd):
+        return f"{mean * scale:.1f}" if pct else f"{mean:.3f}"
+    return f"{mean * scale:.1f} ± {sd * scale:.1f}" if pct else f"{mean:.3f} ± {sd:.3f}"
+
+
+def classification(inputs: dict, numbers: dict, out_dir: Path) -> list[str]:
+    rows, notes = [], []
+    for protocol in PROTOCOLS:
+        for fam, (label, _) in FAMILIES.items():
+            runs = find_runs(protocol, fam)
+            if not runs:
+                continue
+            per_seed = {s: Run(d, inputs).metrics() for s, d in runs.items()}
+            keys = per_seed[next(iter(per_seed))].keys()
+            agg = {k: (float(np.mean([m[k] for m in per_seed.values()])),
+                       float(np.std([m[k] for m in per_seed.values()], ddof=1)) if len(per_seed) > 1 else float("nan"))
+                   for k in keys}
+            numbers.setdefault("classification", {}).setdefault(protocol, {})[fam] = {
+                "seeds": sorted(per_seed), "per_seed": per_seed, "mean_sd": agg}
+            rows.append({"protocol": protocol, "model": label, "seeds": len(per_seed),
+                         "bal_acc": fmt(*agg["bal_acc"]), "bal_acc_raw": fmt(*agg["bal_acc_raw"]),
+                         "macro_auroc": fmt(*agg["macro_auroc"], pct=False),
+                         "mel_sens": fmt(*agg["mel_sens"]) if "mel_sens" in agg else "",
+                         "ece": fmt(*agg["ece"]), "nll": fmt(*agg["nll"], pct=False),
+                         "brier": fmt(*agg["brier"], pct=False),
+                         "decision_residual_share": fmt(*agg["decision_residual_share"], pct=False)
+                         if "decision_residual_share" in agg else ""})
+        if not any(r["protocol"] == protocol for r in rows):
+            notes.append(f"classification: no finished {protocol} runs yet")
+    write(pd.DataFrame(rows), out_dir / "classification", "Test-set classification (balanced accuracy and "
+          "melanoma sensitivity: balanced-BCTS argmax, %; ECE %, NLL and Brier after plain BCTS; mean ± SD over seeds)")
+    return notes
+
+
+def e3(inputs: dict, numbers: dict, out_dir: Path, n_boot: int, suffix: str = "") -> list[str]:
+    """``suffix`` "_alt": the secondary checkpoint rule (best validation balanced accuracy; sensitivity only)."""
+    rows, notes, pvals, results = [], [], {}, {}
+    for protocol in PROTOCOLS:
+        for backbone, scope_fam, bb_fam, seeds in E3_PAIRS:
+            s_runs, b_runs = find_runs(protocol, scope_fam, suffix), find_runs(protocol, bb_fam, suffix)
+            paired = [s for s in seeds if s in s_runs and s in b_runs]
+            if len(paired) < len(seeds):
+                notes.append(f"e3{suffix}: {protocol}/{backbone} has seeds {paired} of {list(seeds)}; skipped")
+                continue
+            loaded = {s: (Run(s_runs[s], inputs, suffix), Run(b_runs[s], inputs, suffix)) for s in paired}
+            first_scope, first_bb = loaded[paired[0]]
+            for a, b in loaded.values():  # identical test images in identical order: the pairing is exact
+                assert (a.image_id == first_scope.image_id).all() and (b.image_id == first_scope.image_id).all()
+            y, k = first_scope.y, len(first_scope.classes)
+            w = bootstrap_weights(first_scope.group, n_boot, seed=0)
+            diffs_boot, diffs = [], []
+            for s, (a, b) in loaded.items():
+                ca, cb = a.bal.argmax(1) == y, b.bal.argmax(1) == y
+                point = balanced_accuracy(ca, y, k) - balanced_accuracy(cb, y, k)
+                boot = balanced_accuracy(ca, y, k, w) - balanced_accuracy(cb, y, k, w)
+                res = noninferiority(boot, point, MARGIN)
+                results[f"{protocol}/{backbone}/s{s}"] = res
+                rows.append(row(protocol, backbone, f"seed {s}", res))
+                diffs_boot.append(boot)
+                diffs.append(point)
+            if len(paired) > 1:  # the primary comparison: seeds pooled within each draw
+                res = noninferiority(np.mean(diffs_boot, 0), float(np.mean(diffs)), MARGIN)
+                results[f"{protocol}/{backbone}/pooled"] = res
+                rows.append(row(protocol, backbone, f"pooled ({len(paired)} seeds)", res))
+            rows[-1]["primary"] = True  # the pooled row, or the only seed
+            pvals[f"{protocol}/{backbone}"] = res["p"]
+    adj = holm(pvals) if pvals else {}
+    for r in rows:
+        r["p_holm"] = f"{adj[r['protocol'] + '/' + r['backbone']]:.4f}" if r.pop("primary", False) else ""
+    numbers["e3" + suffix] = {"margin": MARGIN, "n_boot": n_boot, "results": results, "p_holm": adj}
+    rule = (" Secondary checkpoint rule (best validation balanced accuracy): sensitivity analysis only."
+            if suffix else "")
+    write(pd.DataFrame(rows), out_dir / f"e3{suffix}", f"E3{rule}: balanced accuracy, SCOPE minus black box (balanced-BCTS argmax, "
+          "points; 95% grouped paired bootstrap interval; non-inferior if the lower bound > -1.5). Holm over the "
+          "primary (pooled or single-seed) comparison of each protocol and backbone.")
+    return notes
+
+
+def row(protocol, backbone, comparison, res) -> dict:
+    return {"protocol": protocol, "backbone": backbone, "comparison": comparison,
+            "difference": f"{100 * res['diff']:+.2f}", "ci95": f"[{100 * res['lo']:+.2f}, {100 * res['hi']:+.2f}]",
+            "p_one_sided": f"{res['p']:.4f}", "noninferior": "yes" if res["noninferior"] else "no"}
+
+
+def write(frame: pd.DataFrame, stem: Path, caption: str) -> None:
+    if frame.empty:
+        return
+    frame.to_csv(stem.with_suffix(".csv"), index=False)
+    stem.with_suffix(".md").write_text(f"{caption}\n\n{frame.to_markdown(index=False)}\n")
+
+
+SECTIONS = {"classification": classification, "e3": e3}
+NEEDS_BOOT = {"e3"}
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--sections", nargs="+", default=list(SECTIONS), choices=list(SECTIONS))
+    ap.add_argument("--out", type=Path, default=ROOT / "paper" / "tables")
+    ap.add_argument("--n-boot", type=int, default=N_BOOT)
+    args = ap.parse_args(argv)
+    args.out.mkdir(parents=True, exist_ok=True)
+    inputs, numbers, notes = {}, {}, []
+    for name in args.sections:
+        fn = SECTIONS[name]
+        notes += fn(inputs, numbers, args.out, args.n_boot) if name in NEEDS_BOOT else fn(inputs, numbers, args.out)
+    numbers["inputs_sha256"] = dict(sorted(inputs.items()))
+    numbers["notes"] = notes
+    (args.out / "numbers.json").write_text(json.dumps(numbers, indent=1, default=float))
+    for n in notes:
+        print("note:", n)
+    print(f"wrote {sorted(p.name for p in args.out.iterdir())} to {rel(args.out)}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
