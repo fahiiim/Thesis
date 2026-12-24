@@ -38,8 +38,8 @@ python -m scripts.phase status          # what is done, pending, and GPU hours l
 |---|---|---|---|
 | 0 | `phase run phase0` | 0 | Audit PASS: official counts, no decode errors, one split per group, no shared ids across splits |
 | 1 | `phase run phase1` | ~4.5 (9.9 used: lr-2e-4 checks, SCOPE head fix and residual sweeps) | Tests pass; ≥ 140 img/s at ≥ 90% utilisation; MONET AUROCs; HPO validation table (black boxes, SCOPE, B-cos, PIP-Net). Then freeze `PREREGISTRATION.md` (frozen 2026-12-23) |
-| 2 | `phase run phase2` | ~5.1 | Stable curves; SCOPE vs its black-box twin on validation (balanced BCTS); decision residual share; concept AUROC; B-cos, PIP-Net and post-hoc CBM baselines |
-| 3 | `phase run phase3` | ~13 | Per-source and leave-one-source-out metrics; no diverged runs |
+| 2 | `phase run phase2` | ~5.1 (4.0 used incl. the gate follow-ups, done 2026-12-24) | Stable curves; SCOPE vs its black-box twin on validation (balanced BCTS); decision residual share; concept AUROC; B-cos, PIP-Net and post-hoc CBM baselines |
+| 3 | `phase run phase3` | ~13 (6.6 used, done 2026-12-24) | Per-source and leave-one-source-out metrics; no diverged runs |
 | 4 | `phase run phase4` | ~4.6 | All ablations finished; shortcut models flip ≥ 90% |
 | 5 | `phase run phase5` | ~1.2 | Frozen external predictions for every model; excluded labels logged |
 | 6 | `phase run phase6` | ~14.3 | No missing image × method cells; sanity checks; endpoints E1–E4 |
@@ -57,8 +57,8 @@ Interpretable baselines are in place:
 
 Their recipes and deviations are in `PREREGISTRATION.md`.
 
-- Phase 6: AttnLRP neural map for EG-HAF v3 (needs Swin V2 support in `lxt` to be verified).
-- Phase 7: `scripts/make_paper_tables.py` (bootstrap, Holm, critical-difference plots).
+- Phase 7: `scripts/make_paper_tables.py` has the classification, E3, E3 (secondary rule), leave-one-source-out
+  and E1 sections; E2, E4, external, fairness and the critical-difference plots are still to add.
 
 ## Where things are
 
