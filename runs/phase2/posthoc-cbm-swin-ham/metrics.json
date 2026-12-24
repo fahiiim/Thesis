@@ -1,0 +1,332 @@
+{
+  "classifier_alpha": 1.0,
+  "concepts_used": [
+    "pigment_network",
+    "atypical_pigment_network",
+    "negative_network",
+    "streaks",
+    "irregular_streaks",
+    "dots_globules",
+    "irregular_dots_globules",
+    "milia_like_cysts",
+    "blue_whitish_veil",
+    "regression_structures",
+    "irregular_pigmentation",
+    "vascular_structures",
+    "atypical_vascular",
+    "arborizing_vessels",
+    "color_white",
+    "color_red",
+    "color_light_brown",
+    "color_dark_brown",
+    "color_blue_gray",
+    "color_black"
+  ],
+  "nonzero_weights": 122,
+  "cavs": {
+    "pigment_network": {
+      "C": 0.001,
+      "selection_auroc": 0.9254013651377428,
+      "selected_on": "val",
+      "n_train": 8197,
+      "n_pos": 7469
+    },
+    "atypical_pigment_network": {
+      "C": 0.1,
+      "selection_auroc": 0.9881819853071154,
+      "selected_on": "val",
+      "n_train": 8197,
+      "n_pos": 5515
+    },
+    "negative_network": {
+      "C": 0.001,
+      "selection_auroc": 0.7913468224080035,
+      "selected_on": "held-out train",
+      "n_train": 8197,
+      "n_pos": 130
+    },
+    "streaks": {
+      "C": 0.001,
+      "selection_auroc": 0.849334466156896,
+      "selected_on": "held-out train",
+      "n_train": 1694,
+      "n_pos": 57
+    },
+    "irregular_streaks": {
+      "C": 0.1,
+      "selection_auroc": 0.9299267387627167,
+      "selected_on": "val",
+      "n_train": 8197,
+      "n_pos": 5270
+    },
+    "dots_globules": {
+      "C": 0.1,
+      "selection_auroc": 0.7826794989414951,
+      "selected_on": "held-out train",
+      "n_train": 8197,
+      "n_pos": 399
+    },
+    "irregular_dots_globules": {
+      "C": 0.1,
+      "selection_auroc": 0.9562888658151136,
+      "selected_on": "val",
+      "n_train": 8197,
+      "n_pos": 5238
+    },
+    "milia_like_cysts": {
+      "C": 0.001,
+      "selection_auroc": 0.6650474884969515,
+      "selected_on": "held-out train",
+      "n_train": 8197,
+      "n_pos": 444
+    },
+    "blue_whitish_veil": {
+      "C": 0.1,
+      "selection_auroc": 0.9593764894311502,
+      "selected_on": "val",
+      "n_train": 8197,
+      "n_pos": 3260
+    },
+    "regression_structures": {
+      "C": 0.1,
+      "selection_auroc": 0.9814605309756209,
+      "selected_on": "val",
+      "n_train": 8197,
+      "n_pos": 5639
+    },
+    "irregular_pigmentation": {
+      "C": 0.01,
+      "selection_auroc": 0.9718621985537942,
+      "selected_on": "val",
+      "n_train": 8197,
+      "n_pos": 5471
+    },
+    "vascular_structures": {
+      "C": 0.1,
+      "selection_auroc": 0.9686121896680423,
+      "selected_on": "val",
+      "n_train": 8197,
+      "n_pos": 4211
+    },
+    "atypical_vascular": {
+      "C": 0.1,
+      "selection_auroc": 0.9727914927047565,
+      "selected_on": "val",
+      "n_train": 8197,
+      "n_pos": 4501
+    },
+    "arborizing_vessels": {
+      "C": 0.1,
+      "selection_auroc": 0.970898451642492,
+      "selected_on": "val",
+      "n_train": 8197,
+      "n_pos": 3884
+    },
+    "color_white": {
+      "C": 0.1,
+      "selection_auroc": 0.9322741857770058,
+      "selected_on": "val",
+      "n_train": 8197,
+      "n_pos": 4233
+    },
+    "color_red": {
+      "C": 0.1,
+      "selection_auroc": 0.975217523791431,
+      "selected_on": "val",
+      "n_train": 8197,
+      "n_pos": 3604
+    },
+    "color_light_brown": {
+      "C": 0.1,
+      "selection_auroc": 0.9517809885289369,
+      "selected_on": "val",
+      "n_train": 8197,
+      "n_pos": 5186
+    },
+    "color_dark_brown": {
+      "C": 0.01,
+      "selection_auroc": 0.9718273236264993,
+      "selected_on": "val",
+      "n_train": 8197,
+      "n_pos": 4998
+    },
+    "color_blue_gray": {
+      "C": 0.1,
+      "selection_auroc": 0.9463314606000554,
+      "selected_on": "val",
+      "n_train": 8197,
+      "n_pos": 3960
+    },
+    "color_black": {
+      "C": 0.1,
+      "selection_auroc": 0.9696446668082261,
+      "selected_on": "val",
+      "n_train": 8197,
+      "n_pos": 3957
+    }
+  },
+  "train": {
+    "n": 6503,
+    "accuracy": 0.7865600492080578,
+    "balanced_accuracy": 0.8503112235557072,
+    "macro_f1": 0.7296687855170562,
+    "per_class_recall": {
+      "akiec": 0.8066037735849056,
+      "bcc": 0.9069069069069069,
+      "bkl": 0.7521008403361344,
+      "df": 0.9054054054054054,
+      "mel": 0.8351800554016621,
+      "nv": 0.7679596052329585,
+      "vasc": 0.978021978021978
+    },
+    "per_class_n": {
+      "akiec": 212,
+      "bcc": 333,
+      "bkl": 714,
+      "df": 74,
+      "mel": 722,
+      "nv": 4357,
+      "vasc": 91
+    },
+    "per_class_auroc": {
+      "akiec": 0.9797726911460818,
+      "bcc": 0.9870963345841791,
+      "bkl": 0.940635504504099,
+      "df": 0.9980556851765439,
+      "mel": 0.9451316544166797,
+      "nv": 0.9458888343916796,
+      "vasc": 0.9996023938631549
+    },
+    "balanced_nll": 0.43168023179174,
+    "macro_auroc_ovr": 0.9708832997260597,
+    "mel_sensitivity": 0.8351800554016621,
+    "mel_specificity": 0.8984604739664418,
+    "ece15": 0.02567922972373822,
+    "concept_auroc_human": {
+      "mean": NaN
+    }
+  },
+  "val": {
+    "n": 1005,
+    "accuracy": 0.727363184079602,
+    "balanced_accuracy": 0.7171678828587493,
+    "macro_f1": 0.6142764524202663,
+    "per_class_recall": {
+      "akiec": 0.6666666666666666,
+      "bcc": 0.7115384615384616,
+      "bkl": 0.6363636363636364,
+      "df": 0.6666666666666666,
+      "mel": 0.5714285714285714,
+      "nv": 0.767511177347243,
+      "vasc": 1.0
+    },
+    "per_class_n": {
+      "akiec": 33,
+      "bcc": 52,
+      "bkl": 110,
+      "df": 12,
+      "mel": 112,
+      "nv": 671,
+      "vasc": 15
+    },
+    "per_class_auroc": {
+      "akiec": 0.9658623269734381,
+      "bcc": 0.9300589232383567,
+      "bkl": 0.8710106653123413,
+      "df": 0.9222054380664653,
+      "mel": 0.8830787074068149,
+      "nv": 0.9186262348626145,
+      "vasc": 0.9957575757575758
+    },
+    "balanced_nll": 1.1183325632189058,
+    "macro_auroc_ovr": 0.9266571245168009,
+    "mel_sensitivity": 0.5714285714285714,
+    "mel_specificity": 0.8824188129899216,
+    "ece15": 0.08318838371246087,
+    "concept_auroc_human": {
+      "mean": NaN
+    }
+  },
+  "cal": {
+    "n": 1005,
+    "accuracy": 0.6865671641791045,
+    "balanced_accuracy": 0.6660230089972478,
+    "macro_f1": 0.5794157192050432,
+    "per_class_recall": {
+      "akiec": 0.5757575757575758,
+      "bcc": 0.7884615384615384,
+      "bkl": 0.509090909090909,
+      "df": 0.5,
+      "mel": 0.7142857142857143,
+      "nv": 0.7078986587183308,
+      "vasc": 0.8666666666666667
+    },
+    "per_class_n": {
+      "akiec": 33,
+      "bcc": 52,
+      "bkl": 110,
+      "df": 12,
+      "mel": 112,
+      "nv": 671,
+      "vasc": 15
+    },
+    "per_class_auroc": {
+      "akiec": 0.935496944756204,
+      "bcc": 0.9468278311405279,
+      "bkl": 0.8471102082275266,
+      "df": 0.9279120510238335,
+      "mel": 0.8808690609502479,
+      "nv": 0.9011976047904193,
+      "vasc": 0.9976430976430977
+    },
+    "balanced_nll": 1.1513334020397628,
+    "macro_auroc_ovr": 0.9195795426474083,
+    "mel_sensitivity": 0.7142857142857143,
+    "mel_specificity": 0.8409854423292273,
+    "ece15": 0.11104035065388392,
+    "concept_auroc_human": {
+      "mean": NaN
+    }
+  },
+  "test": {
+    "n": 1502,
+    "accuracy": 0.7097203728362184,
+    "balanced_accuracy": 0.7012200808232005,
+    "macro_f1": 0.6010233293134045,
+    "per_class_recall": {
+      "akiec": 0.6122448979591837,
+      "bcc": 0.7142857142857143,
+      "bkl": 0.6545454545454545,
+      "df": 0.6470588235294118,
+      "mel": 0.7005988023952096,
+      "nv": 0.7226640159045725,
+      "vasc": 0.8571428571428571
+    },
+    "per_class_n": {
+      "akiec": 49,
+      "bcc": 77,
+      "bkl": 165,
+      "df": 17,
+      "mel": 167,
+      "nv": 1006,
+      "vasc": 21
+    },
+    "per_class_auroc": {
+      "akiec": 0.9365563155750944,
+      "bcc": 0.940123034859877,
+      "bkl": 0.8937014120260194,
+      "df": 0.9378490790255496,
+      "mel": 0.8860167305837762,
+      "nv": 0.9109396043096261,
+      "vasc": 0.9978457284331693
+    },
+    "balanced_nll": 1.0269606023371594,
+    "macro_auroc_ovr": 0.9290045578304447,
+    "mel_sensitivity": 0.7005988023952096,
+    "mel_specificity": 0.8636704119850187,
+    "ece15": 0.09762571427830523,
+    "concept_auroc_human": {
+      "mean": NaN
+    }
+  }
+}
