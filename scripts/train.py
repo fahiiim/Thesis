@@ -323,6 +323,8 @@ def main(argv=None) -> int:
             saved = torch.load(run_dir / "best.pth", map_location="cpu", weights_only=False)
             best = max(best, selection_score(saved["val"], select))
             best_bal = float(saved["val"]["balanced_accuracy"])
+        if (run_dir / "best_alt.pth").exists():
+            best_alt = float(torch.load(run_dir / "best_alt.pth", map_location="cpu", weights_only=False)["val"]["balanced_accuracy"])
         torch.set_rng_state(state["rng_cpu"])
         log.info(f"Resumed from epoch {state['epoch']} (best {select} score {best:.4f}).")
 
