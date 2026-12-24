@@ -292,13 +292,16 @@ METHODS: dict[str, Callable] = {
 EXPENSIVE = {"rise", "lime_grid", "scorecam"}
 NEEDS_BACKBONE_TAPS = {"gradcam_post", "gradcam_pre", "gradcampp", "hirescam", "layercam_stage3", "swin_tcam",
                        "scorecam"}  # need ``model.backbone`` feature taps (torchvision Swin / ConvNeXt)
+SWIN_ONLY = {"attnlrp"}  # LRP rules written for the torchvision Swin V2 attention
 INTRINSIC = {"scope": "scope", "bcos": "bcos", "pipnet": "pipnet"}  # model kind -> its own explanation method
 
 
 def methods_for(model, requested) -> list[str]:
     """Requested methods applicable to ``model`` plus the model's intrinsic explanation, if it has one."""
+    from src.xai.attnlrp import is_swin
     kind = getattr(model, "kind", "")
-    methods = [m for m in requested if not (kind in ("bcos", "pipnet") and m in NEEDS_BACKBONE_TAPS)]
+    methods = [m for m in requested if not (kind in ("bcos", "pipnet") and m in NEEDS_BACKBONE_TAPS)
+               and not (m in SWIN_ONLY and not is_swin(model))]
     if kind in INTRINSIC and INTRINSIC[kind] not in methods:
         methods.append(INTRINSIC[kind])
     return methods
