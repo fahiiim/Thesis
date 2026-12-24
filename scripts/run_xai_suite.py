@@ -42,7 +42,7 @@ from src.xai.methods import EXPENSIVE, INPUT_GRADIENT, METHODS, as_numpy, method
 
 DEVICE = torch.device("cuda:0")
 DEFAULT_METHODS = ["gradcam_post", "gradcam_pre", "gradcampp", "hirescam", "layercam_stage3", "swin_tcam",
-                   "integrated_gradients", "smoothgrad", "gradient_shap", "center_gaussian"]
+                   "integrated_gradients", "smoothgrad", "gradient_shap", "attnlrp", "center_gaussian"]  # attnlrp: Swin only
 FUSION_BASES = ["swin_tcam", "gradcam_post"]
 
 
