@@ -33,7 +33,8 @@ from sklearn.metrics import roc_auc_score
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from src.evaluation.stats import (N_BOOT, balanced_accuracy, bootstrap_weights, holm, interval, noninferiority, superiority, weighted_mean)  # noqa: E402
+from src.evaluation.stats import (N_BOOT, balanced_accuracy, bootstrap_weights, holm, interval,  # noqa: E402
+                                  noninferiority, superiority, weighted_mean)
 from src.utils.calibration import ece  # noqa: E402
 
 RUNS = ROOT / "runs"
@@ -350,9 +351,14 @@ def main(argv=None) -> int:
     for name in args.sections:
         fn = SECTIONS[name]
         notes += fn(inputs, numbers, args.out, args.n_boot) if name in NEEDS_BOOT else fn(inputs, numbers, args.out)
+    target = args.out / "numbers.json"
+    if set(args.sections) != set(SECTIONS) and target.exists():  # a partial run updates its sections only
+        old = json.loads(target.read_text())
+        inputs = {**old.get("inputs_sha256", {}), **inputs}
+        numbers = {**{k: v for k, v in old.items() if k not in ("inputs_sha256", "notes")}, **numbers}
     numbers["inputs_sha256"] = dict(sorted(inputs.items()))
     numbers["notes"] = notes
-    (args.out / "numbers.json").write_text(json.dumps(numbers, indent=1, default=float))
+    target.write_text(json.dumps(numbers, indent=1, default=float))
     for n in notes:
         print("note:", n)
     print(f"wrote {sorted(p.name for p in args.out.iterdir())} to {rel(args.out)}")
