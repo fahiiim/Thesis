@@ -7,6 +7,8 @@ Sections (each skipped with a note when its inputs do not exist yet):
   e3               SCOPE vs black box, same backbone and seed: paired grouped bootstrap of the balanced-accuracy
                    difference, non-inferiority margin 1.5 points; Swin pooled over seeds 1-3 (mean of the
                    per-seed differences within each draw); Holm across protocols and backbones.
+  e1               ROAD gap and blur SRG (16 px): SCOPE's intrinsic map minus the best post-hoc map, on the same
+                   SCOPE model and on the black-box twin, per XAI set (seed 1); superiority; Holm over the family.
 
 Outputs: paper/tables/<section>.{md,csv} and paper/tables/numbers.json (every value, plus the SHA-256 of
 every input file).
@@ -29,7 +31,7 @@ from sklearn.metrics import roc_auc_score
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from src.evaluation.stats import (N_BOOT, balanced_accuracy, bootstrap_weights, holm, noninferiority)  # noqa: E402
+from src.evaluation.stats import (N_BOOT, balanced_accuracy, bootstrap_weights, holm, noninferiority, superiority, weighted_mean)  # noqa: E402
 from src.utils.calibration import ece  # noqa: E402
 
 RUNS = ROOT / "runs"
@@ -205,6 +207,74 @@ def e3(inputs: dict, numbers: dict, out_dir: Path, n_boot: int, suffix: str = ""
     return notes
 
 
+E1_METRICS = {"road_gap": "ROAD gap", "srg_blur_p16": "SRG (blur, 16 px)"}  # higher = more faithful
+CONTROLS = {"center_gaussian", "csm_prior"}  # image priors, not explanations of the model
+
+
+def load_xai(run_dir: Path, inputs: dict, mode: str = "main") -> pd.DataFrame | None:
+    shards = sorted((run_dir / "xai").glob(f"{mode}_shard_*.parquet"))
+    for f in shards:
+        inputs[rel(f)] = sha256(f)
+    return pd.concat([pd.read_parquet(f) for f in shards], ignore_index=True) if shards else None
+
+
+def posthoc(frame: pd.DataFrame) -> pd.DataFrame:
+    """Post-hoc maps only: not the model's intrinsic map, its concept maps, or the image-prior controls."""
+    m = frame.method
+    return frame[~m.isin(CONTROLS | {"scope", "bcos", "pipnet"}) & ~m.str.startswith("scope_concept[")]
+
+
+def e1(inputs: dict, numbers: dict, out_dir: Path, n_boot: int) -> list[str]:
+    """SCOPE's intrinsic map vs the best post-hoc map (highest mean on that set) on the same SCOPE model and
+    on the black-box twin (same backbone, seed 1; images paired by id). Superiority: lower 95% bound > 0."""
+    rows, notes, pvals, results = [], [], {}, {}
+    for protocol in PROTOCOLS:
+        for backbone, scope_fam, bb_fam, _ in E3_PAIRS:
+            s_run, b_run = find_runs(protocol, scope_fam).get(1), find_runs(protocol, bb_fam).get(1)
+            s_df = load_xai(s_run, inputs) if s_run else None
+            b_df = load_xai(b_run, inputs) if b_run else None
+            if s_df is None:
+                notes.append(f"e1: no XAI records for {protocol}/{backbone} SCOPE seed 1")
+                continue
+            for set_name in sorted(s_df["set"].unique()):
+                s_set = s_df[s_df["set"] == set_name]
+                groups = s_set.drop_duplicates("image_id").set_index("image_id").group_id
+                intrinsic = s_set[s_set.method == "scope"].set_index("image_id")
+                comparisons = [("same SCOPE model", s_set)]
+                if b_df is not None and (b_df["set"] == set_name).any():
+                    comparisons.append(("black-box twin", b_df[b_df["set"] == set_name]))
+                for metric, label in E1_METRICS.items():
+                    if metric not in s_set:
+                        continue
+                    for comp, frame in comparisons:
+                        post = posthoc(frame).dropna(subset=[metric])
+                        if post.empty:
+                            continue
+                        best = post.groupby("method")[metric].mean().idxmax()
+                        other = post[post.method == best].set_index("image_id")[metric]
+                        diff = (intrinsic[metric] - other).dropna()
+                        if diff.empty:
+                            continue
+                        w = bootstrap_weights(groups.loc[diff.index].to_numpy(), n_boot, seed=0)
+                        res = superiority(weighted_mean(diff.to_numpy(), w), float(diff.mean()))
+                        key = f"{protocol}/{backbone}/{set_name}/{metric}/{comp}"
+                        results[key] = {**res, "best_posthoc": best, "n_images": int(len(diff))}
+                        pvals[key] = res["p"]
+                        rows.append({"protocol": protocol, "backbone": backbone, "set": set_name, "metric": label,
+                                     "versus": f"{best} ({comp})", "n": len(diff),
+                                     "scope": f"{intrinsic[metric].loc[diff.index].mean():.4f}",
+                                     "posthoc": f"{other.loc[diff.index].mean():.4f}",
+                                     "difference": f"{res['diff']:+.4f}", "ci95": f"[{res['lo']:+.4f}, {res['hi']:+.4f}]",
+                                     "superior": "yes" if res["superior"] else "no", "_key": key})
+    adj = holm(pvals) if pvals else {}
+    for r in rows:
+        r["p_holm"] = f"{adj[r.pop('_key')]:.4f}"
+    numbers["e1"] = {"n_boot": n_boot, "results": results, "p_holm": adj}
+    write(pd.DataFrame(rows), out_dir / "e1", "E1: faithfulness of SCOPE's intrinsic map minus the best post-hoc map "
+          "(seed 1; 95% grouped paired bootstrap interval; superior if the lower bound > 0; Holm over the family).")
+    return notes
+
+
 def row(protocol, backbone, comparison, res) -> dict:
     return {"protocol": protocol, "backbone": backbone, "comparison": comparison,
             "difference": f"{100 * res['diff']:+.2f}", "ci95": f"[{100 * res['lo']:+.2f}, {100 * res['hi']:+.2f}]",
@@ -218,8 +288,8 @@ def write(frame: pd.DataFrame, stem: Path, caption: str) -> None:
     stem.with_suffix(".md").write_text(f"{caption}\n\n{frame.to_markdown(index=False)}\n")
 
 
-SECTIONS = {"classification": classification, "e3": e3}
-NEEDS_BOOT = {"e3"}
+SECTIONS = {"classification": classification, "e3": e3, "e1": e1}
+NEEDS_BOOT = {"e3", "e1"}
 
 
 def main(argv=None) -> int:
