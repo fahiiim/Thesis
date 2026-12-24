@@ -4,8 +4,8 @@
 
 Every model-based method explains the same target score: the class log-odds
 s_y = z_y - logsumexp_{k != y} z_k (``class_score`` from ``src.xai.token_cam``), except SCOPE,
-whose intrinsic map explains the logit exactly, and RISE/LIME/Score-CAM, which use probabilities
-as in their original papers. Methods not yet implemented are listed in ``PENDING``.
+whose intrinsic map explains the logit exactly, AttnLRP, which explains the logit as LRP conserves it
+(``src.xai.attnlrp``), and RISE/LIME/Score-CAM, which use probabilities as in their original papers. Methods not yet implemented are listed in ``PENDING``.
 """
 
 from __future__ import annotations
@@ -22,7 +22,6 @@ from src.xai.token_cam import class_score
 PENDING = {
     "attention_rollout": "Phase 8 (DINOv2 only; ill-defined for windowed Swin attention)",
     "chefer": "Phase 8 (DINOv2 only)",
-    "attnlrp": "Phase 6: integrate the `lxt` AttnLRP package once its Swin V2 support is verified",
 }
 
 
@@ -257,6 +256,12 @@ def pipnet_intrinsic(model, x, target):
 
 
 @torch.no_grad()
+def attnlrp(model, x, target):
+    """AttnLRP (Swin V2 backbone only): positive input relevance of the target logit, summed over channels."""
+    from src.xai.attnlrp import attnlrp_relevance
+    return minmax(attnlrp_relevance(model, x, target).sum(1).clamp_min(0))
+
+
 def center_gaussian(model, x, target, sigma: float = 0.25):
     h, w = x.shape[-2:]
     yy, xx = torch.meshgrid(torch.linspace(-0.5, 0.5, h, device=x.device), torch.linspace(-0.5, 0.5, w, device=x.device),
@@ -282,6 +287,7 @@ METHODS: dict[str, Callable] = {
     "bcos": bcos_intrinsic,
     "pipnet": pipnet_intrinsic,
     "center_gaussian": center_gaussian,
+    "attnlrp": attnlrp,
 }
 EXPENSIVE = {"rise", "lime_grid", "scorecam"}
 NEEDS_BACKBONE_TAPS = {"gradcam_post", "gradcam_pre", "gradcampp", "hirescam", "layercam_stage3", "swin_tcam",
