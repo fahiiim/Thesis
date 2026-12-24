@@ -64,3 +64,46 @@ def test_patches_removed(x):
     xj = x.clone().requires_grad_(True)
     (g_ref,) = torch.autograd.grad(tiny_swin_v2()(xj)[:, 0].sum(), xj)
     torch.testing.assert_close(g, g_ref)
+
+
+def test_cp_lrp_conserves_the_logit(x):
+    """With every bias zeroed, CP-LRP is exactly conservative: LayerNorm and q/k normalisation (identity rule),
+    GELU (identity rule), the constant attention mixing, linear layers and average pooling all conserve."""
+    model = tiny_swin_v2(zero_bias=True)
+    target = torch.tensor([0, 2, 4])
+    r, z = relevance(model, x, target, "cp")
+    torch.testing.assert_close(r.flatten(1).sum(1), z, rtol=1e-8, atol=1e-8)
+
+
+def test_attnlrp_differs_from_cp_only_inside_attention(x):
+    """AttnLRP adds relevance through q and k (and halves v's share): the maps differ from CP-LRP, and the
+    plain gradient (no rules) differs from both."""
+    model = tiny_swin_v2()
+    target = torch.tensor([1, 1, 1])
+    r_a, _ = relevance(model, x, target, "attnlrp")
+    r_c, _ = relevance(model, x, target, "cp")
+    xi = x.clone().requires_grad_(True)
+    (g,) = torch.autograd.grad(model(xi)[:, 1].sum(), xi)
+    assert not torch.allclose(r_a, r_c)
+    assert not torch.allclose(r_a, x * g)
+
+
+def test_uniform_rule_conserves_a_bilinear_product():
+    a = torch.randn(4, 6, dtype=torch.float64, requires_grad=True)
+    b = torch.randn(6, 5, dtype=torch.float64, requires_grad=True)
+    z = (divide_gradient(a, 2.0) @ divide_gradient(b, 2.0)).sum()
+    ga, gb = torch.autograd.grad(z, (a, b))
+    torch.testing.assert_close((a * ga).sum() + (b * gb).sum(), z)
+
+
+def test_identity_rule_passes_the_activation_as_relevance():
+    x = torch.randn(50, dtype=torch.float64, requires_grad=True)
+    y = identity_rule(x, F.gelu)
+    (g,) = torch.autograd.grad(y.sum(), x)
+    torch.testing.assert_close(x.detach() * g, F.gelu(x.detach()), rtol=1e-8, atol=1e-8)
+
+
+def test_non_swin_models_are_refused():
+    model = nn.Sequential(nn.Conv2d(3, 4, 3), nn.AdaptiveAvgPool2d(1), nn.Flatten(), nn.Linear(4, 2))
+    with pytest.raises(ValueError):
+        attnlrp_relevance(model, torch.randn(1, 3, 8, 8), torch.tensor([0]))
