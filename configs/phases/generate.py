@@ -111,7 +111,9 @@ def matrix(protocol, est):
     for s in cbm_seeds:
         jobs.append(train(f"cbm-swin-{tag}-s{s}", "cbm_swin.yaml", est["bb"] * 1.1, {"runtime.seed": s, "data.protocol": protocol}))
     jobs.append(train(f"bcos-vit-{tag}-s1", "bcos_vit.yaml", est["bb"] * 1.3, {"runtime.seed": 1, "data.protocol": protocol}))
-    jobs.append(train(f"pipnet-convnext-{tag}-s1", "pipnet_convnext.yaml", est["bb"] * 1.7, {"runtime.seed": 1, "data.protocol": protocol}))
+    # PIP-Net on HAM: 3 seeds after the Phase 2 gate (user, 2026-12-24); one run swung 5 pts on validation vs Phase 1
+    for s in ((1, 2, 3) if protocol == "ham" else (1,)):
+        jobs.append(train(f"pipnet-convnext-{tag}-s{s}", "pipnet_convnext.yaml", est["bb"] * 1.7, {"runtime.seed": s, "data.protocol": protocol}))
     return jobs
 
 def calib(name, *phs, force=False):  # balanced BCTS on each run's cal split (CPU): the primary decision rule
