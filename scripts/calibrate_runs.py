@@ -60,9 +60,9 @@ def calibrate(run: Path, suffix: str = "") -> dict:
     scalers = {"bcts_bal": fit(z_cal, y_cal, True), "bcts": fit(z_cal, y_cal, False)}
     out = {"fitted_on": "cal", "n_cal": int(len(y_cal)),
            "scalers": {k: params(s, classes) for k, s in scalers.items()}, "metrics": {}}
-    for path in sorted(run.glob("preds_*.parquet")):
-        part = path.stem[len("preds_"):]
-        if part in SKIP_PARTS:
+    for path in sorted(run.glob(f"preds_*{suffix}.parquet")):
+        part = path.stem[len("preds_"):len(path.stem) - len(suffix)]
+        if part in SKIP_PARTS or (not suffix and part.endswith("_alt")):
             continue
         z, y, _ = load(path)
         if len(y) == 0:
