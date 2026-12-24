@@ -54,8 +54,9 @@ def params(scaler: BiasCorrectedTemperature, classes: list[str]) -> dict:
     return {"temperature": float(scaler.log_t.detach().exp()), "bias": dict(zip(classes, map(float, bias - bias.mean())))}
 
 
-def calibrate(run: Path) -> dict:
-    z_cal, y_cal, classes = load(run / "preds_cal.parquet")
+def calibrate(run: Path, suffix: str = "") -> dict:
+    """``suffix`` "_alt": the secondary-rule checkpoint's predictions (preds_<part>_alt.parquet)."""
+    z_cal, y_cal, classes = load(run / f"preds_cal{suffix}.parquet")
     scalers = {"bcts_bal": fit(z_cal, y_cal, True), "bcts": fit(z_cal, y_cal, False)}
     out = {"fitted_on": "cal", "n_cal": int(len(y_cal)),
            "scalers": {k: params(s, classes) for k, s in scalers.items()}, "metrics": {}}
