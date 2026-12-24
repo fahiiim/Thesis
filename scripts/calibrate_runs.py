@@ -79,17 +79,19 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("runs", nargs="*", help="run directories (default: every finished run under runs/phase*/)")
     ap.add_argument("--phase", action="append", default=[], help="calibrate every run of this phase (repeatable)")
     ap.add_argument("--force", action="store_true", help="refit runs that already have calibration.json")
+    ap.add_argument("--suffix", default="", help="'_alt': calibrate the secondary-rule checkpoint "
+                    "(preds_*_alt.parquet) into calibration_alt.json")
     args = ap.parse_args(argv)
     runs = [Path(r) for r in args.runs] + [r for ph in args.phase for r in sorted((ROOT / "runs" / ph).glob("*"))]
     runs = runs or sorted(ROOT.glob("runs/phase*/*"))
-    runs = [r for r in runs if (r / "done.json").exists() and (r / "preds_cal.parquet").exists()]
+    runs = [r for r in runs if (r / "done.json").exists() and (r / f"preds_cal{args.suffix}.parquet").exists()]
     rows = []
     for run in runs:
-        target = run / "calibration.json"
+        target = run / f"calibration{args.suffix}.json"
         if target.exists() and not args.force:
             res = json.loads(target.read_text())
         else:
-            res = calibrate(run)
+            res = calibrate(run, args.suffix)
             target.write_text(json.dumps(res, indent=1))
         for part in ("val", "test"):
             m = res["metrics"].get(part)
