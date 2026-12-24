@@ -165,3 +165,14 @@ jobs:
   - --phase
   - '{phase}'
   est_hours: 0
+- name: calibrate-runs-alt
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.calibrate_runs
+  - --phase
+  - '{phase}'
+  - --suffix
+  - _alt
+  est_hours: 0
