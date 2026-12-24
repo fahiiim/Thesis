@@ -1,2 +1,6 @@
 inherit: scope_swin.yaml
 model: {backbone: convnext_b}
+# FROZEN 2026-12-24 (Phase 2 gate re-tune, HAM10000 validation only): lr_backbone 2e-4 and lr_additive 1e-2 had
+# the best validation balanced-BCTS accuracy of the 2x2 grid {1e-4, 2e-4} x {3e-3, 1e-2}: 0.812 (decision residual
+# share 0.19) vs 0.715 for the inherited Swin values. Phase 2's scope-convnext-ham-s1 ran with the Swin values.
+optim: {lr_backbone: 2.0e-4, lr_additive: 1.0e-2}
