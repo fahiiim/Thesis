@@ -219,3 +219,12 @@ Record every deviation from this document here with its date and reason.
     best balanced accuracy 2.6 points, balanced NLL 0.5 points. Balanced NLL also scored best on held-out
     halves (0.759 vs 0.757).
   - Backbone learning rates are per model: each model uses its own validation-best value.
+- **2026-12-24 — Phase 2 gate decisions (user).** Phase 2 ran as frozen (16/16 jobs, 2.76 GPU-h). The gate failed
+  on one check: SCOPE on ConvNeXt, which inherited the Swin settings untuned, was 9.6 points below its black box
+  on validation (balanced BCTS 0.715 vs 0.812).
+  - The HAM10000 test scores were already written by the pipeline when the gate was reviewed. On test, Swin SCOPE
+    is 3.9 points below the Swin black box (balanced BCTS, mean of 3 seeds: 0.731 vs 0.770; every seed lower).
+    The `cal` split, which no choice ever used, agrees in direction (raw: 1.9 points lower). Validation had
+    overstated SCOPE (0.831 vs 0.818), plausibly because about 20 SCOPE variants were compared on it in Phase 1.
+  - Swin SCOPE stays frozen. The HAM10000 gap is reported as measured; ISIC 2019 (Phase 3) tests E3 afresh. No
+    setting is changed in response to the test scores.
