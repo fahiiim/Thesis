@@ -58,6 +58,8 @@ jobs:
   set:
     runtime.seed: 1
     data.protocol: ham
+    optim.lr_backbone: 0.0001
+    optim.lr_additive: 0.003
 - name: scope-swin-ham-nopen-s1
   kind: train
   config: configs/models/scope_swin.yaml
@@ -101,6 +103,20 @@ jobs:
   set:
     runtime.seed: 1
     data.protocol: ham
+- name: pipnet-convnext-ham-s2
+  kind: train
+  config: configs/models/pipnet_convnext.yaml
+  est_hours: 0.51
+  set:
+    runtime.seed: 2
+    data.protocol: ham
+- name: pipnet-convnext-ham-s3
+  kind: train
+  config: configs/models/pipnet_convnext.yaml
+  est_hours: 0.51
+  set:
+    runtime.seed: 3
+    data.protocol: ham
 - name: posthoc-cbm-swin-ham
   kind: script
   cmd:
@@ -115,6 +131,42 @@ jobs:
   - '{runs}/{phase}/posthoc-cbm-swin-ham'
   est_hours: 0.02
 - name: calibrate-runs
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.calibrate_runs
+  - --phase
+  - '{phase}'
+  est_hours: 0
+- name: hpo-scope-convnext-lr0.0002
+  kind: train
+  config: configs/models/scope_convnext.yaml
+  est_hours: 0.2
+  set:
+    runtime.seed: 1
+    data.protocol: ham
+    optim.lr_backbone: 0.0002
+    optim.lr_additive: 0.003
+- name: hpo-scope-convnext-lr0.0002-hlr0.01
+  kind: train
+  config: configs/models/scope_convnext.yaml
+  est_hours: 0.2
+  set:
+    runtime.seed: 1
+    data.protocol: ham
+    optim.lr_backbone: 0.0002
+    optim.lr_additive: 0.01
+- name: hpo-scope-convnext-hlr0.01
+  kind: train
+  config: configs/models/scope_convnext.yaml
+  est_hours: 0.2
+  set:
+    runtime.seed: 1
+    data.protocol: ham
+    optim.lr_backbone: 0.0001
+    optim.lr_additive: 0.01
+- name: calibrate-runs-followup
   kind: script
   cmd:
   - python
