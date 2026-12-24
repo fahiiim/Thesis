@@ -228,3 +228,12 @@ Record every deviation from this document here with its date and reason.
     overstated SCOPE (0.831 vs 0.818), plausibly because about 20 SCOPE variants were compared on it in Phase 1.
   - Swin SCOPE stays frozen. The HAM10000 gap is reported as measured; ISIC 2019 (Phase 3) tests E3 afresh. No
     setting is changed in response to the test scores.
+  - SCOPE on ConvNeXt is re-tuned on HAM validation only: lr_backbone {1e-4, 2e-4} x lr_additive {3e-3, 1e-2},
+    seed 1, the frozen run being one cell. The cell with the best validation balanced-BCTS accuracy sets
+    `scope_convnext.yaml` from Phase 3 on. The frozen HAM10000 run remains the reported HAM10000 result; the
+    tuning runs are not scored on external cohorts.
+  - PIP-Net on HAM10000 gets seeds 2 and 3 and is reported as a mean over 3 seeds. With identical settings its
+    validation balanced accuracy was 0.806 in Phase 1 and 0.755 in Phase 2: runs are not bit-reproducible on this
+    GPU (they diverge within the first 100 steps), and PIP-Net's validation curve swings 3-5 points per epoch.
+  - Concept AUROC against human labels is not available on HAM10000 (no human concept labels). It is computed on
+    Derm7pt and PH2 in Phase 5.
