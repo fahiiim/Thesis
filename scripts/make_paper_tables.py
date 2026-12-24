@@ -7,6 +7,7 @@ Sections (each skipped with a note when its inputs do not exist yet):
   e3               SCOPE vs black box, same backbone and seed: paired grouped bootstrap of the balanced-accuracy
                    difference, non-inferiority margin 1.5 points; Swin pooled over seeds 1-3 (mean of the
                    per-seed differences within each draw); Holm across protocols and backbones.
+  e3_alt           E3 under the secondary checkpoint rule (best validation balanced accuracy), sensitivity only.
   e1               ROAD gap and blur SRG (16 px): SCOPE's intrinsic map minus the best post-hoc map, on the same
                    SCOPE model and on the black-box twin, per XAI set (seed 1); superiority; Holm over the family.
 
@@ -288,8 +289,12 @@ def write(frame: pd.DataFrame, stem: Path, caption: str) -> None:
     stem.with_suffix(".md").write_text(f"{caption}\n\n{frame.to_markdown(index=False)}\n")
 
 
-SECTIONS = {"classification": classification, "e3": e3, "e1": e1}
-NEEDS_BOOT = {"e3", "e1"}
+def e3_alt(inputs: dict, numbers: dict, out_dir: Path, n_boot: int) -> list[str]:
+    return e3(inputs, numbers, out_dir, n_boot, suffix="_alt")
+
+
+SECTIONS = {"classification": classification, "e3": e3, "e3_alt": e3_alt, "e1": e1}
+NEEDS_BOOT = {"e3", "e3_alt", "e1"}
 
 
 def main(argv=None) -> int:
