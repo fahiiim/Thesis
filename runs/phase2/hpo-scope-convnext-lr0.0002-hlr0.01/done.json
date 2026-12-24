@@ -1,0 +1,69 @@
+{
+  "gpu_hours_this_attempt": 0.17987665951527787,
+  "telemetry": {
+    "samples": 647,
+    "util_mean": 94.7032457496136,
+    "util_median": 100.0,
+    "util_ge90_frac": 0.9350850077279753,
+    "mem_peak_mib": 9798.0
+  },
+  "best_sha256": "7dc4438e0dcc969bb131650f44457fc1a03afd4228b88189b96c8d32c6393a54",
+  "env": {
+    "torch": "2.11.0+cu128",
+    "cuda": "12.8",
+    "python": "3.12.3",
+    "device": "NVIDIA GeForce RTX 5070",
+    "capability": "12.0",
+    "git_commit": "602b6e9682c2d7275abf81eda39151111898f2cb",
+    "git_dirty": true
+  },
+  "test": {
+    "n": 1502,
+    "accuracy": 0.8288948069241012,
+    "balanced_accuracy": 0.7371413527346302,
+    "macro_f1": 0.7033882605713906,
+    "per_class_recall": {
+      "akiec": 0.6122448979591837,
+      "bcc": 0.7272727272727273,
+      "bkl": 0.7212121212121212,
+      "df": 0.7647058823529411,
+      "mel": 0.5688622754491018,
+      "nv": 0.9085487077534792,
+      "vasc": 0.8571428571428571
+    },
+    "per_class_n": {
+      "akiec": 49,
+      "bcc": 77,
+      "bkl": 165,
+      "df": 17,
+      "mel": 167,
+      "nv": 1006,
+      "vasc": 21
+    },
+    "per_class_auroc": {
+      "akiec": 0.9325673834571682,
+      "bcc": 0.9216860332649807,
+      "bkl": 0.9386051993381836,
+      "df": 0.8907110318875023,
+      "mel": 0.9034380676848549,
+      "nv": 0.9593427339190663,
+      "vasc": 0.9976849618983312
+    },
+    "balanced_nll": 0.9380459672884228,
+    "macro_auroc_ovr": 0.9348622016357268,
+    "mel_sensitivity": 0.5688622754491018,
+    "mel_specificity": 0.9340823970037453,
+    "ece15": 0.05463735045058289,
+    "concept_auroc_human": {
+      "mean": NaN
+    },
+    "residual_share_mean": 0.4889276921749115,
+    "decision_residual_share_mean": 0.1849774569272995
+  },
+  "val_best": 0.804642576393162,
+  "selection": {
+    "metric": "balanced_nll",
+    "score": -0.6761279645734293
+  },
+  "smoke": false
+}
