@@ -130,7 +130,9 @@ def main(argv=None) -> int:
     ctarget, cweight = concept_targets(rows)
     human = human_concept_mask(rows)
     aug_cfg = AugConfig(**cfg.get("aug", {}))
-    internal = {k: v for k, v in parts.items() if not k.startswith("ext_")}
+    # Empty parts are skipped: on ISIC 2019 the attribute-labelled ISIC 2018 images already lie inside the protocol's
+    # splits, so ``concept_train`` is empty and their concept labels reach the CAVs through ``train``.
+    internal = {k: v for k, v in parts.items() if not k.startswith("ext_") and len(v)}
 
     feat_file, gpu_s = out / "features.npz", 0.0
     if feat_file.exists():
