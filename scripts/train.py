@@ -195,10 +195,12 @@ def load_data(cfg: dict, args, log: logging.Logger) -> SimpleNamespace:
                            ctarget=ctarget, cweight=cweight, log_prior=log_prior, weights=weights)
 
 
-def evaluate_selected(model, run_dir: Path, d: SimpleNamespace, eval_bs: int, aug_cfg: AugConfig) -> dict:
-    """Score the selected checkpoint (best.pth) on every internal part and write per-case predictions."""
+def evaluate_selected(model, run_dir: Path, d: SimpleNamespace, eval_bs: int, aug_cfg: AugConfig,
+                      ckpt: str = "best.pth", suffix: str = "") -> dict:
+    """Score the selected checkpoint (best.pth) on every internal part and write per-case predictions.
+    ``ckpt``/``suffix`` score another checkpoint into preds_<part><suffix>.parquet and metrics<suffix>.json."""
     rows, parts, classes, loader, ctarget, cweight = d.rows, d.parts, d.classes, d.loader, d.ctarget, d.cweight
-    best_state = torch.load(run_dir / "best.pth", map_location="cpu", weights_only=False)
+    best_state = torch.load(run_dir / ckpt, map_location="cpu", weights_only=False)
     model.load_state_dict(best_state["model"])
     human = human_concept_mask(rows)
     results = {"selected_epoch": best_state["epoch"], "selected_weights": best_state["weights"]}
@@ -206,7 +208,7 @@ def evaluate_selected(model, run_dir: Path, d: SimpleNamespace, eval_bs: int, au
         if part == "concept_train" or part.startswith("ext_"):
             continue  # external cohorts are scored frozen in Phase 5 (scripts/infer.py)
         pred = predict(model, loader, idx, eval_bs, aug_cfg)
-        save_predictions(run_dir / f"preds_{part}.parquet", rows, idx, pred, classes)
+        save_predictions(run_dir / f"preds_{part}{suffix}.parquet", rows, idx, pred, classes)
         results[part] = classification_metrics(pred["logits"], rows.y.to_numpy()[idx], classes)
         if "concept_logits" in pred:
             results[part]["concept_auroc_human"] = concept_auroc(
@@ -214,7 +216,7 @@ def evaluate_selected(model, run_dir: Path, d: SimpleNamespace, eval_bs: int, au
         for key in ("residual_share", "decision_residual_share"):
             if key in pred:
                 results[part][f"{key}_mean"] = float(pred[key].mean())
-    write_json(run_dir / "metrics.json", results)
+    write_json(run_dir / f"metrics{suffix}.json", results)
     return results
 
 
