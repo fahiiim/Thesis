@@ -1,60 +1,52 @@
-# Status snapshot (2026-12-23, 13:00). Check `scripts.phase status` and `runs/ledger.csv` for live state.
+# Status snapshot (2026-12-24, 17:30): PAUSED by the user after Phase 3. Resume with Phase 4.
+Check `scripts.phase status` and `runs/ledger.csv` for live state.
 
 ## Budget
-9.9 of 60 GPU-h used on 2026-12-23 (`runs/ledger.csv`), including invalid, failed and debug runs.
+20.5 of 60 GPU-h used (`runs/ledger.csv`): phase1 8.76, phase2 3.99, phase3 6.59, debug/synthetic 1.1.
+Remaining plan estimates: Phase 4 4.6, Phase 5 1.3, Phase 6 14.3 (phases have run at ~50-55% of estimates).
 
 ## Done
-- **Phase 0: PASS.**
-  - Registry: 35,346 rows, 25,281 cached images, zero leakage, maximum group size 31.
-  - ISIC 2019 sources: bcn 12,413, ham 10,015, msk 2,077, unknown 826.
-  - ISIC 2019 split: train 16,453 / val 2,538 / cal 2,538 / test 3,802.
-  - Priors: median IoU 0.751 over 12,606 images with expert masks.
-- **Phase 1, done so far.** Unit tests pass (219 CPU). The black-box smoke runs and the learning-rate
-  searches below are finished (HAM protocol, 20 epochs, CUDA-graph trainer).
+- **Phase 0: PASS.** Registry 35,346 rows, 25,281 cached images, zero leakage.
+- **Phase 1: FROZEN 2026-12-23** (`PREREGISTRATION.md` table, commit b97370f).
+- **Phase 2 (HAM10000): 22/22 jobs.** Gate FAIL only on the frozen ConvNeXt SCOPE (user: report as is).
+  Gate decisions 2026-12-24 (PREREGISTRATION deviations): Swin SCOPE stays frozen; ConvNeXt SCOPE re-tuned on
+  validation → lr_backbone 2e-4, lr_additive 1e-2 (`scope_convnext.yaml`, from Phase 3 on); PIP-Net 3 seeds.
+- **Phase 3 (ISIC 2019): 23/23 jobs.** Gate FAIL on the validation non-inferiority check for every Swin pair
+  (3–6 pts) and PASS for ConvNeXt (+0.5). Nothing decided yet: the user paused before reviewing it.
+- **Results so far** (`paper/tables/*.md`, balanced-BCTS argmax, test):
 
-  | Run | Best val balanced accuracy | Test balanced accuracy | GPU h |
-  |---|---|---|---|
-  | hpo-bb-swin-lr2.5e-05 | 0.7825 | 0.7574 | 0.50 |
-  | hpo-bb-swin-lr5e-05 | 0.8104 | 0.7817 | 0.59 |
-  | **hpo-bb-swin-lr0.0001** | **0.8183** | 0.8047 | 0.20 (resumed) |
-  | hpo-bb-convnext-lr2.5e-05 | 0.7635 | 0.7035 | 0.27 |
-  | hpo-bb-convnext-lr5e-05 | 0.7995 | 0.7357 | 0.27 |
-  | **hpo-bb-convnext-lr0.0001** | **0.8065** | 0.7757 | 0.28 |
+  | | HAM10000 | ISIC 2019 |
+  |---|---|---|
+  | Swin black box / SCOPE (3 seeds) | 77.0 / 73.1 | 67.4 / 62.9 |
+  | E3 Swin pooled (SCOPE − BB, 95% CI) | −3.9 [−7.1, −0.4] | −4.5 [−6.8, −2.3] |
+  | ConvNeXt black box / SCOPE | 79.2 / 66.9 (frozen, untuned) | 66.3 / 67.3 (re-tuned) |
+  | E3 ConvNeXt | −12.3 [−18.1, −6.9] | +0.9 [−2.1, +3.8] (lower bound misses −1.5) |
 
-- **Baselines implemented and CPU-tested, not yet GPU-tested.**
-  - B-cos ViT. Weights are verified: sha256 prefix a13c46397b.
-  - PIP-Net. ConvNeXt-Tiny weights are cached.
-  - Post-hoc CBM. It ran end to end on hpo-bb-swin-lr0.0001: val balanced accuracy 0.56 with only the 5
-    ISIC 2018 concepts. MONET labels will add more.
+  Decision residual share: Swin SCOPE ≈ 0.29–0.30, re-tuned ConvNeXt SCOPE 0.17–0.19.
+  Leave-one-source-out (SCOPE − BB on the held-out source): HAM −7.6, BCN +0.3, MSK +1.2 points.
+- **Secondary checkpoint rule (2026-12-24, PREREGISTRATION):** the frozen rule (lowest balanced val NLL) picked
+  epoch 3 on ISIC 2019 (NLL rises from epoch 4). `train.py` now also keeps `best_alt.pth` (best val balanced
+  accuracy) → `preds_*_alt.parquet`, `calibration_alt.json`, table `e3_alt` (sensitivity only). Runs before
+  `scope-swin-isic19-s2` (bb-swin-isic19-s1/s2, scope-swin-isic19-s1) have no `_alt` files.
+- **Code 2026-12-24:** `src/xai/attnlrp.py` (AttnLRP for torchvision Swin V2, method `attnlrp`, Swin only);
+  `src/evaluation/stats.py`; `scripts/make_paper_tables.py` (classification, e3, e3_alt, loso, e1);
+  `calibrate_runs --suffix _alt`; post-hoc CBM skips empty parts (ISIC 2019 has no separate concept_train).
 
-## Phase 1: FROZEN on 2026-12-23. Phase 2 is ready but waits for the user's go-ahead
-42/42 Phase 1 jobs are done; 9.9 of 60 GPU-h used. Frozen values are in the PREREGISTRATION table:
-- black boxes: lr 2e-4;
-- SCOPE: lr 1e-4, concept 1.0, concept_path 1.0, residual_logit 0.1, lr_additive 3e-3;
-- CBM: lr 1e-4, lr_additive 1e-2;
-- B-cos: lr 1e-4;
-- PIP-Net: lr 5e-4.
-All models select the checkpoint with the lowest balanced validation NLL, and make decisions with balanced
-BCTS (`calibrate_runs`, the last job of phases 2–5).
+## Open questions for the user (ask when resuming)
+1. Phase 3 gate review: Swin SCOPE fails validation non-inferiority on ISIC 2019; proceed to Phase 4 as frozen?
+2. Re-run bb-swin-isic19-s1, bb-swin-isic19-s2 and scope-swin-isic19-s1 (~1.2 GPU-h) so the secondary-rule
+   sensitivity analysis covers all three Swin seed pairs? (Asked 2026-12-24, not answered yet.)
 
-Key Phase 1 findings:
-- **SCOPE head-lr defect.** The concept weights W never learned at lr 3e-4: decision share 0.97–0.999. It is
-  fixed with `lr_additive` plus the concept-path loss.
-- **Selected SCOPE.** Val 0.804 (balanced BCTS), decision share 0.22. The no-penalty variant reaches 0.824
-  with share 0.59; it is the Phase 2 sensitivity run `scope-swin-ham-nopen-s1`.
-- **Selection noise.** Best-balanced-accuracy selection overstated its own score by 2.6 points; balanced NLL
-  by 0.5 points.
-- **Concepts alone (J = 0) with the fixed head:** val 0.78. Before the fix: 0.29.
-
-The user asked to hold after the commits and to ask before starting Phase 2
-(`phase run phase2 --keep-going`, about 5.1 GPU-h, about 5 h of wall time).
+## Next
+1. `phase run phase4 --keep-going` (ablations, label permutation, planted shortcuts; ~4.6 h estimate).
+2. Phase 5 needs the external datasets (Derm7pt, PH2, DDI, PAD-UFES-20, BCN20000), still not downloaded.
+3. Phase 6 XAI (AttnLRP is in the default method list). Then add E2/E4/external/fairness sections to
+   `make_paper_tables.py`.
 
 ## Open items
-- External cohorts (Derm7pt, PH2, DDI, PAD-UFES-20, BCN20000) need the user's manual access. They are
-  needed by Phase 5, and Derm7pt also for concept labels.
-- Not implemented yet:
-  - AttnLRP neural map (Phase 6; check `lxt` Swin V2 support).
-  - `scripts/make_paper_tables.py` (Phase 7).
-- The user was told to check the CPU cooler or fan. Throttling costs about 3–4 minutes of start-up per run.
-- The 2026-12-23 work is committed and pushed: 80 commits, at the user's request, with no co-author line.
-  Commit only when asked. The default is one commit per folder unless the user names a count.
+- Commit only when asked; never a co-author line. The 2026-12-24 round was 100 commits at the user's request.
+- The 30-minute update cron was deleted when the user paused; recreate it when work resumes.
+- CPU throttling costs about 3–4 minutes of start-up per run.
+- Splits must not change when a dataset is added (`prepare_data` fails the audit on any change).
+- `build_prior_masks` needs OMP/OPENBLAS/MKL threads set to 1 before numpy is imported.
+- scikit-learn 1.10 `LogisticRegression` has no `penalty` or `C`; use `alpha` and `l1_ratio`.
