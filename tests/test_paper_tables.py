@@ -78,3 +78,23 @@ def test_e3_pools_seeds_and_flags_inferiority(runs, tmp_path):
     assert np.isclose(pooled["diff"], np.mean([res[f"ham/swin/s{s}"]["diff"] for s in (1, 2, 3)]))
     assert not res["ham/convnext/s1"]["noninferior"] and res["ham/convnext/s1"]["hi"] < 0
     assert set(numbers["e3"]["p_holm"]) == {"ham/swin", "ham/convnext"}
+
+
+def test_loso_reports_the_held_out_source(runs, tmp_path):
+    rng = np.random.default_rng(3)
+    n = 300
+    y, groups = rng.integers(0, len(CLASSES), n), np.arange(n) // 3
+    for m, rate in (("bb", 0.8), ("scope", 0.7)):
+        d = tmp_path / "phase3" / f"{m}-swin-isic19-loso-ham"
+        fake_run(d, y, groups, rate, seed=40 + len(m))
+        (d / "preds_test.parquet").rename(d / "preds_holdout_ham.parquet")
+        fake_run(d.with_name(d.name + "-tmp"), y, groups, rate + 0.1, seed=50 + len(m))
+        (d.with_name(d.name + "-tmp") / "preds_test.parquet").rename(d / "preds_test.parquet")
+    numbers = {}
+    notes = mpt.loso({}, numbers, tmp_path, n_boot=200)
+    res = numbers["loso"]["results"]["ham"]
+    assert {"bcn", "msk"} == {n.split()[1] for n in notes if n.startswith("loso:")}
+    acc = res["acc"]
+    assert acc["bb/held-out"] < acc["bb/test"] and acc["scope/held-out"] < acc["scope/test"]
+    d = res["scope_minus_bb_heldout"]
+    assert d["lo"] <= d["diff"] <= d["hi"] and d["diff"] < 0
