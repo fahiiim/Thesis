@@ -156,7 +156,7 @@ for art in ("ink", "ruler"):
 p4.append(calib("calibrate-runs", "{phase}"))
 phases["phase4"] = {"title": "Ablations, label-randomisation and planted shortcuts", "budget_hours": 4, "jobs": p4}
 
-runs = [j["name"] for j in phases["phase2"]["jobs"] if j["kind"] == "train"]
+runs = [j["name"] for j in phases["phase2"]["jobs"] if j["kind"] == "train" and not j["name"].startswith("hpo-")]  # tuning runs are not scored externally
 runs3 = [j["name"] for j in phases["phase3"]["jobs"] if j["kind"] == "train"]
 p5 = [script(f"infer-{r}", ["python", "-m", "scripts.infer", "--run-dir", f"{{run:phase2/{r}}}"], 0.04) for r in runs]
 p5 += [script(f"infer-{r}", ["python", "-m", "scripts.infer", "--run-dir", f"{{run:phase3/{r}}}"], 0.04) for r in runs3]
