@@ -1,0 +1,77 @@
+{
+  "gpu_hours_this_attempt": 0.4140511365552778,
+  "telemetry": {
+    "samples": 1490,
+    "util_mean": 98.10469798657718,
+    "util_median": 100.0,
+    "util_ge90_frac": 0.9798657718120806,
+    "mem_peak_mib": 11621.0
+  },
+  "best_sha256": "9cd3edc493f1413c06169123f21f8242b170ec7fad950acee1582cf6035c77df",
+  "env": {
+    "torch": "2.11.0+cu128",
+    "cuda": "12.8",
+    "python": "3.12.3",
+    "device": "NVIDIA GeForce RTX 5070",
+    "capability": "12.0",
+    "git_commit": "602b6e9682c2d7275abf81eda39151111898f2cb",
+    "git_dirty": true
+  },
+  "test": {
+    "n": 3802,
+    "accuracy": 0.7332982640715413,
+    "balanced_accuracy": 0.6154279306659077,
+    "macro_f1": 0.5374912335377999,
+    "per_class_recall": {
+      "akiec": 0.5230769230769231,
+      "bcc": 0.751503006012024,
+      "bkl": 0.5279187817258884,
+      "df": 0.3888888888888889,
+      "mel": 0.6779911373707533,
+      "nv": 0.8277289187790998,
+      "vasc": 0.9210526315789473,
+      "scc": 0.30526315789473685
+    },
+    "per_class_n": {
+      "akiec": 130,
+      "bcc": 499,
+      "bkl": 394,
+      "df": 36,
+      "mel": 677,
+      "nv": 1933,
+      "vasc": 38,
+      "scc": 95
+    },
+    "per_class_auroc": {
+      "akiec": 0.9222306016423664,
+      "bcc": 0.9627289698986226,
+      "bkl": 0.8559465932651747,
+      "df": 0.942349678409158,
+      "mel": 0.8800737370753323,
+      "nv": 0.9528456918320727,
+      "vasc": 0.9972034230102355,
+      "scc": 0.9137790524328084
+    },
+    "balanced_nll": 1.0791604379263968,
+    "macro_auroc_ovr": 0.9283947184457213,
+    "mel_sensitivity": 0.6779911373707533,
+    "mel_specificity": 0.92704,
+    "ece15": 0.05139722001515905,
+    "concept_auroc_human": {
+      "pigment_network": 0.8129852744310577,
+      "negative_network": 0.8447542533081286,
+      "streaks": 0.8792076258564194,
+      "dots_globules": 0.8184544405997692,
+      "milia_like_cysts": 0.6665635738831615,
+      "mean": 0.8043930336157074
+    },
+    "residual_share_mean": 0.20239265263080597,
+    "decision_residual_share_mean": 0.339917927980423
+  },
+  "val_best": 0.6355693980595724,
+  "selection": {
+    "metric": "balanced_nll",
+    "score": -1.0765928174104313
+  },
+  "smoke": false
+}
