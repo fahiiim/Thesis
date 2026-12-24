@@ -90,6 +90,21 @@
   split learns roughly log-prior biases, which pull argmax back to NV. `scripts/calibrate_runs.py` fits both
   versions: `bcts_bal` (decisions, endpoint E3) and `bcts` (ECE/NLL).
 
+- **Runs are not bit-reproducible on this GPU.** The same seed and config diverge within the first 100 steps
+  (PIP-Net Phase 1 vs Phase 2: val 0.806 vs 0.755). Compare models over seeds, never one run against one run.
+- **Validation is optimistic after heavy tuning.** SCOPE beat the black box on validation (0.831 vs 0.818)
+  and lost on test (0.731 vs 0.770); the untouched `cal` split agreed with test. Check `cal` (raw argmax on
+  `preds_cal.parquet`) before trusting a validation win.
+- **AUROC for SCOPE needs probabilities.** Its logits carry a large class-constant term, so one-vs-rest AUROC
+  on a raw logit is wrong (0.85 vs 0.95). Use softmax, as `classification_metrics` does.
+- **Balanced-NLL selection on ISIC 2019 picks epoch 3.** Validation NLL rises from epoch 4 (training loss
+  ~0.03 by epoch 15), and SCOPE is still improving then. The secondary rule (`best_alt.pth`) exists for this;
+  calibrate it with `calibrate_runs --suffix _alt` and read `paper/tables/e3_alt.md`.
+- **Post-hoc CBM on ISIC 2019:** `concept_train` is empty (the ISIC 2018 attribute images are inside the
+  protocol's splits); empty parts must be skipped before embedding.
+- **AttnLRP check.** With every bias zeroed, CP-LRP input relevance sums exactly to the logit
+  (`tests/test_attnlrp.py`); keep that test green after touching `src/xai/attnlrp.py`.
+
 ## 5. Process hygiene
 - Long queues should use `phase run ... --keep-going`, so one failed baseline cannot stall the GPU.
 - Stop only your own tasks, by task or process id. Pausing a run is safe: re-running the same command
