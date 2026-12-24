@@ -8,8 +8,9 @@ below and in `configs/models/*.yaml`. Any later change is recorded as a dated de
 | Model | Backbone lr | Other frozen settings |
 |---|---|---|
 | Black box Swin V2-B / ConvNeXt-B | 2e-4 | head lr 3e-4, wd 0.05, 20 epochs, batch 48, EMA 0.999 |
-| SCOPE (Swin V2-B, ConvNeXt-B) | 1e-4 | J = 32, concept 1.0, pixel 0.5, align 0.1 (16 px), artifact 0.2, sparsity 1e-4, residual_l1 1e-3, **concept_path 1.0, residual_logit 0.1**, lr_additive 3e-3 |
+| SCOPE (Swin V2-B; ConvNeXt-B in Phase 2) | 1e-4 | J = 32, concept 1.0, pixel 0.5, align 0.1 (16 px), artifact 0.2, sparsity 1e-4, residual_l1 1e-3, **concept_path 1.0, residual_logit 0.1**, lr_additive 3e-3 |
 | SCOPE sensitivity (HAM, seed 1) | 1e-4 | as SCOPE, residual_logit 0 |
+| SCOPE ConvNeXt-B from Phase 3 (re-tuned 2026-12-24) | 2e-4 | as SCOPE, lr_additive 1e-2 |
 | Joint CBM (Swin V2-B) | 1e-4 | concept 0.5, lr_additive 1e-2 |
 | B-cos ViT-c-B | 1e-4 | head lr 1e-3, wd 0, bcos_bce |
 | PIP-Net ConvNeXt-T | 5e-4 (net) | classifier lr 0.05, 24 pairs, 4 + 25 epochs |
@@ -232,6 +233,9 @@ Record every deviation from this document here with its date and reason.
     seed 1, the frozen run being one cell. The cell with the best validation balanced-BCTS accuracy sets
     `scope_convnext.yaml` from Phase 3 on. The frozen HAM10000 run remains the reported HAM10000 result; the
     tuning runs are not scored on external cohorts.
+    Result (validation balanced BCTS / decision residual share): lr_backbone 1e-4 + lr_additive 3e-3 (the frozen
+    run) 0.715 / 0.52; 2e-4 + 3e-3 0.775 / 0.39; **2e-4 + 1e-2 0.812 / 0.19 (selected)**; 1e-4 + 1e-2 0.748 / 0.28.
+    The ConvNeXt black box scores 0.812. Test scores of the tuning runs were not used.
   - PIP-Net on HAM10000 gets seeds 2 and 3 and is reported as a mean over 3 seeds. With identical settings its
     validation balanced accuracy was 0.806 in Phase 1 and 0.755 in Phase 2: runs are not bit-reproducible on this
     GPU (they diverge within the first 100 steps), and PIP-Net's validation curve swings 3-5 points per epoch.
