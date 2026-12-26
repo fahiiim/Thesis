@@ -125,3 +125,15 @@ timestamp,phase,job,gpu_hours,status
 2026-12-24T16:54:02+06:00,phase3,scope-swin-isic19-loso-msk,0.4116,done
 2026-12-24T16:55:11+06:00,phase3,posthoc-cbm-swin-isic19-embed,0.0173,failed
 2026-12-24T17:09:52+06:00,phase3,posthoc-cbm-swin-isic19-embed,0.0170,done
+2026-12-26T08:56:10+06:00,phase4,abl-scope-swin-ham-no-residual,0.2184,done
+2026-12-26T09:09:04+06:00,phase4,abl-scope-swin-ham-no-align,0.2117,done
+2026-12-26T09:21:25+06:00,phase4,abl-scope-swin-ham-no-artifact,0.2032,done
+2026-12-26T09:35:11+06:00,phase4,abl-scope-swin-ham-no-pseudo,0.2268,done
+2026-12-26T09:49:04+06:00,phase4,abl-scope-swin-ham-no-pixel,0.2285,done
+2026-12-26T10:03:11+06:00,phase4,abl-scope-swin-ham-signed-head,0.2309,done
+2026-12-26T10:15:48+06:00,phase4,abl-bb-swin-ham-artifact-aug,0.2056,done
+2026-12-26T10:23:18+06:00,phase4,labelperm-bb-swin-ham,0.1133,done
+2026-12-26T10:32:48+06:00,phase4,labelperm-scope-swin-ham,0.1473,done
+2026-12-26T10:45:03+06:00,phase4,shortcut-ink-bb-swin-ham,0.2001,done
+2026-12-26T10:58:51+06:00,phase4,shortcut-ink-scope-swin-ham,0.2263,done
+2026-12-26T11:09:50+06:00,phase4,shortcut-ruler-bb-swin-ham,0.1799,done
