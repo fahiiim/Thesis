@@ -77,6 +77,11 @@ def load_run(run_dir: Path):
     model = build_model(cfg["model"], len(spec.classes), len(CONCEPTS))
     model.load_state_dict(state["model"])
     model.to(DEVICE).eval()
+    # Attribution needs gradients w.r.t. the input only. With weights frozen, backward skips weight gradients and the
+    # activations kept for them: GradientSHAP's 32-image input-gradient stack ran out of GPU memory without this
+    # (shortcut mode, 2026-12-26). Hook-based CAMs still see activation gradients, since the input requires grad.
+    for prm in model.parameters():
+        prm.requires_grad_(False)
     return cfg, model, data, spec
 
 
