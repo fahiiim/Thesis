@@ -105,6 +105,14 @@
 - **AttnLRP check.** With every bias zeroed, CP-LRP input relevance sums exactly to the logit
   (`tests/test_attnlrp.py`); keep that test green after touching `src/xai/attnlrp.py`.
 
+- **System RAM is 15 GB and shared.** On 2026-12-26 another program (~9.6 GB) triggered the out-of-memory
+  killer, which chose a trainer (exit -9, no `finish_run`, no ledger row). Charge such runs by hand from
+  `gpu_telemetry.csv` up to the kill time, move the partial run to `runs/failed/`, and re-run the job.
+  `die_with_parent` (common.py) now stops the nvidia-smi sampler when its trainer dies.
+
+- **XAI on a model with trainable weights runs out of GPU memory.** `load_run` (run_xai_suite) now freezes all
+  parameters: attribution needs input gradients only (`tests/test_methods.py::test_frozen_weights_give_identical_maps`).
+
 ## 5. Process hygiene
 - Long queues should use `phase run ... --keep-going`, so one failed baseline cannot stall the GPU.
 - Stop only your own tasks, by task or process id. Pausing a run is safe: re-running the same command
