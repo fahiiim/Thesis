@@ -176,3 +176,44 @@ jobs:
   - --suffix
   - _alt
   est_hours: 0
+- name: bb-swin-isic19-s1-rerun
+  kind: train
+  config: configs/models/blackbox_swin.yaml
+  est_hours: 0.45
+  set:
+    runtime.seed: 1
+    data.protocol: isic19
+- name: bb-swin-isic19-s2-rerun
+  kind: train
+  config: configs/models/blackbox_swin.yaml
+  est_hours: 0.45
+  set:
+    runtime.seed: 2
+    data.protocol: isic19
+- name: scope-swin-isic19-s1-rerun
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.45
+  set:
+    runtime.seed: 1
+    data.protocol: isic19
+- name: calibrate-runs-rerun
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.calibrate_runs
+  - --phase
+  - '{phase}'
+  est_hours: 0
+- name: calibrate-runs-rerun-alt
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.calibrate_runs
+  - --phase
+  - '{phase}'
+  - --suffix
+  - _alt
+  est_hours: 0
