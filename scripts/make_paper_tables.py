@@ -125,8 +125,12 @@ def find_runs(protocol: str, family: str, suffix: str = "") -> dict[int, Path]:
     found = {}
     for s in range(1, 10):
         d = phase_dir / template.format(p=protocol, s=s)
-        if (d / f"calibration{suffix}.json").exists() and (d / f"preds_test{suffix}.parquet").exists():
-            found[s] = d
+        # The secondary rule only: runs that predate it were re-run into <run>-rerun (2026-12-26); the primary
+        # analysis never reads a re-run.
+        for cand in (d, d.with_name(d.name + "-rerun")) if suffix else (d,):
+            if (cand / f"calibration{suffix}.json").exists() and (cand / f"preds_test{suffix}.parquet").exists():
+                found[s] = cand
+                break
     return found
 
 
