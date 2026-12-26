@@ -41,3 +41,18 @@ def test_fast_model_padding_is_transparent(model):
     fast = FastModel(model, chunk=4, compile=False)
     x = torch.randn(6, 3, 32, 32)
     torch.testing.assert_close(fast(x), model(x), rtol=1e-5, atol=1e-6)
+
+
+def test_frozen_weights_give_identical_maps(model):
+    """run_xai_suite freezes the weights (2026-12-26): every gradient-based map must be unchanged."""
+    import copy
+
+    from src.xai.methods import METHODS
+    torch.manual_seed(1)
+    x = torch.randn(2, 3, 32, 32)
+    target = torch.tensor([1, 3])
+    frozen = copy.deepcopy(model)
+    for p in frozen.parameters():
+        p.requires_grad_(False)
+    for name in ("integrated_gradients", "smoothgrad", "gradient_shap"):
+        torch.testing.assert_close(METHODS[name](frozen, x, target), METHODS[name](model, x, target), rtol=1e-5, atol=1e-6)
