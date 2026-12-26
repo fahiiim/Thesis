@@ -142,6 +142,13 @@ p3 = [script("prepare-data-full", ["python", "-m", "scripts.prepare_data", "--al
       script("monet-pseudolabels-full", ["python", "-m", "scripts.pseudolabel_monet"], 0.3)] + p3
 p3.append(calib("calibrate-runs", "{phase}"))
 p3.append(calib("calibrate-runs-alt", "{phase}", suffix="_alt"))  # secondary checkpoint rule (2026-12-24)
+# Phase 3 follow-up (user, 2026-12-26): the three ISIC 2019 runs that predate the secondary checkpoint rule are re-run
+# so its sensitivity analysis covers all three Swin seed pairs. The original runs stay the primary results.
+for r, cfgf in (("bb-swin-isic19-s1", "blackbox_swin.yaml"), ("bb-swin-isic19-s2", "blackbox_swin.yaml"),
+                ("scope-swin-isic19-s1", "scope_swin.yaml")):
+    p3.append(train(f"{r}-rerun", cfgf, 0.45, {"runtime.seed": int(r[-1]), "data.protocol": "isic19"}))
+p3.append(calib("calibrate-runs-rerun", "{phase}"))
+p3.append(calib("calibrate-runs-rerun-alt", "{phase}", suffix="_alt"))
 phases["phase3"] = {"title": "ISIC 2019 training matrix and leave-one-source-out", "budget_hours": 12.5, "jobs": p3}
 p4 = [train(f"abl-scope-swin-ham-{tag}", "scope_swin.yaml", 0.4, s) for tag, s in [
     ("no-residual", {"model.residual": 0}), ("no-align", {"loss.align": 0.0}),
