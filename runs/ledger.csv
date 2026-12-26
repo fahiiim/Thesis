@@ -145,3 +145,6 @@ timestamp,phase,job,gpu_hours,status
 2026-12-26T11:48:43+06:00,phase6,shortcut-ink-scope-swin-ham:xai-shortcut,0.0525,done
 2026-12-26T11:51:58+06:00,phase6,shortcut-ruler-bb-swin-ham:xai-shortcut,0.0519,done
 2026-12-26T11:55:24+06:00,phase6,shortcut-ruler-scope-swin-ham:xai-shortcut,0.0549,done
+2026-12-26T14:28:39+06:00,phase3,bb-swin-isic19-s1-rerun,0.4051,done
+2026-12-26T14:53:13+06:00,phase3,bb-swin-isic19-s2-rerun,0.4066,done
+2026-12-26T15:20:19+06:00,phase3,scope-swin-isic19-s1-rerun,0.4483,done
