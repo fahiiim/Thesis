@@ -98,3 +98,21 @@ def test_loso_reports_the_held_out_source(runs, tmp_path):
     assert acc["bb/held-out"] < acc["bb/test"] and acc["scope/held-out"] < acc["scope/test"]
     d = res["scope_minus_bb_heldout"]
     assert d["lo"] <= d["diff"] <= d["hi"] and d["diff"] < 0
+
+
+def test_secondary_rule_falls_back_to_reruns_and_primary_never_does(runs, tmp_path):
+    p2 = tmp_path / "phase2"
+    for s in (1, 2, 3):
+        for m in ("bb", "scope"):
+            d = p2 / f"{m}-swin-ham-s{s}"
+            target = d if s > 1 else d.with_name(d.name + "-rerun")  # seed 1 predates the rule: only its re-run has it
+            target.mkdir(exist_ok=True)
+            for f in ("preds_test", "calibration"):
+                ext = ".parquet" if f == "preds_test" else ".json"
+                (target / f"{f}_alt{ext}").write_bytes((d / f"{f}{ext}").read_bytes())
+    alt = mpt.find_runs("ham", "scope-swin", "_alt")
+    assert alt[1].name == "scope-swin-ham-s1-rerun" and alt[2].name == "scope-swin-ham-s2"
+    assert mpt.find_runs("ham", "scope-swin")[1].name == "scope-swin-ham-s1"
+    numbers = {}
+    mpt.e3({}, numbers, tmp_path, n_boot=100, suffix="_alt")
+    assert "ham/swin/pooled" in numbers["e3_alt"]["results"]
