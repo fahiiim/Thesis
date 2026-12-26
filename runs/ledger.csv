@@ -137,3 +137,11 @@ timestamp,phase,job,gpu_hours,status
 2026-12-26T10:45:03+06:00,phase4,shortcut-ink-bb-swin-ham,0.2001,done
 2026-12-26T10:58:51+06:00,phase4,shortcut-ink-scope-swin-ham,0.2263,done
 2026-12-26T11:09:50+06:00,phase4,shortcut-ruler-bb-swin-ham,0.1799,done
+2026-12-26T11:18:38+06:00,phase4,shortcut-ruler-scope-swin-ham,0.1439,failed-oom
+2026-12-26T11:23:52+06:00,phase6,shortcut-ink-bb-swin-ham:xai-shortcut,0.0464,interrupted
+2026-12-26T11:27:22+06:00,phase4,shortcut-ink-scope-swin-ham:xai-shortcut,0.0578,killed-upper-bound
+2026-12-26T11:40:46+06:00,phase4,shortcut-ruler-scope-swin-ham,0.2209,done
+2026-12-26T11:45:25+06:00,phase6,shortcut-ink-bb-swin-ham:xai-shortcut,0.0524,done
+2026-12-26T11:48:43+06:00,phase6,shortcut-ink-scope-swin-ham:xai-shortcut,0.0525,done
+2026-12-26T11:51:58+06:00,phase6,shortcut-ruler-bb-swin-ham:xai-shortcut,0.0519,done
+2026-12-26T11:55:24+06:00,phase6,shortcut-ruler-scope-swin-ham:xai-shortcut,0.0549,done
