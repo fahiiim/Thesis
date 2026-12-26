@@ -255,3 +255,9 @@ Record every deviation from this document here with its date and reason.
 - **2026-12-26 — Decisions after Phase 3 (user).**
   - Phase 4 runs as frozen: the Phase 3 gate's validation non-inferiority failures for Swin SCOPE (3–6 points)
     are reported as measured, as decided for HAM10000 at the Phase 2 gate.
+  - The three ISIC 2019 runs that predate the secondary checkpoint rule (`bb-swin-isic19-s1`, `bb-swin-isic19-s2`,
+    `scope-swin-isic19-s1`) are re-run with identical configs into `<run>-rerun`, after Phase 4. Only the
+    secondary-rule analysis (`e3_alt`) reads them; the original runs remain the primary results. Their primary-rule
+    scores give a run-to-run reproducibility check (training is not bit-reproducible on this GPU).
+  - Phases 5–6 wait until the external cohorts (PH2, Derm7pt, BCN20000, PAD-UFES-20, DDI) are downloaded, so the
+    frozen external inference and the XAI suite run once on every cohort.
