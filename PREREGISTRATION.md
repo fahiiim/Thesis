@@ -252,3 +252,6 @@ Record every deviation from this document here with its date and reason.
     `metrics_alt.json`. E3 under this rule is reported as a secondary sensitivity analysis. The Phase 1 split-half
     analysis is reported alongside: this rule overstates its own validation score by about 2.6 points.
   - PIP-Net (`train_pipnet.py`) is not covered; it is not part of E3.
+- **2026-12-26 — Decisions after Phase 3 (user).**
+  - Phase 4 runs as frozen: the Phase 3 gate's validation non-inferiority failures for Swin SCOPE (3–6 points)
+    are reported as measured, as decided for HAM10000 at the Phase 2 gate.
