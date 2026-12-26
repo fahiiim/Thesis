@@ -261,3 +261,6 @@ Record every deviation from this document here with its date and reason.
     scores give a run-to-run reproducibility check (training is not bit-reproducible on this GPU).
   - Phases 5–6 wait until the external cohorts (PH2, Derm7pt, BCN20000, PAD-UFES-20, DDI) are downloaded, so the
     frozen external inference and the XAI suite run once on every cohort.
+  - `shortcut-ruler-scope-swin-ham` was killed at epoch 14 by the kernel's out-of-memory killer (11:18), when an
+    unrelated program filled system RAM. The partial run is kept in `runs/failed/` and is not used; the job is
+    re-run unchanged (started 11:27, before the ISIC 2019 re-runs). Its 0.14 GPU-h stay in the ledger (`failed-oom`).
