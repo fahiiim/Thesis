@@ -162,6 +162,7 @@ for art in ("ink", "ruler"):
         p4.append(train(f"shortcut-{art}-{m}-swin-ham", cfgf, 0.3,
                         {"shortcut": {"kind": art, "class": "mel", "prob": 1.0}, "aug.artifact_prob": 0.0, "loss.artifact": 0.0}))
 p4.append(calib("calibrate-runs", "{phase}"))
+p4.append(calib("calibrate-runs-alt", "{phase}", suffix="_alt"))  # secondary checkpoint rule (2026-12-24)
 phases["phase4"] = {"title": "Ablations, label-randomisation and planted shortcuts", "budget_hours": 4, "jobs": p4}
 
 runs = [j["name"] for j in phases["phase2"]["jobs"] if j["kind"] == "train" and not j["name"].startswith("hpo-")]  # tuning runs are not scored externally
