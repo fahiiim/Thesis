@@ -224,7 +224,8 @@ class Telemetry:
             self.handle = open(self.path, "a")
             self.proc = subprocess.Popen(
                 ["nvidia-smi", "--query-gpu=timestamp,utilization.gpu,memory.used,power.draw,temperature.gpu",
-                 "--format=csv,noheader,nounits", "-lms", "1000"], stdout=self.handle, stderr=subprocess.DEVNULL)
+                 "--format=csv,noheader,nounits", "-lms", "1000"], stdout=self.handle, stderr=subprocess.DEVNULL,
+                preexec_fn=die_with_parent)
         except FileNotFoundError:
             self.proc = None
         return self
