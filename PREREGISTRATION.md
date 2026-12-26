@@ -264,3 +264,6 @@ Record every deviation from this document here with its date and reason.
   - `shortcut-ruler-scope-swin-ham` was killed at epoch 14 by the kernel's out-of-memory killer (11:18), when an
     unrelated program filled system RAM. The partial run is kept in `runs/failed/` and is not used; the job is
     re-run unchanged (started 11:27, before the ISIC 2019 re-runs). Its 0.14 GPU-h stay in the ledger (`failed-oom`).
+  - Phase 4 finished as frozen (19/19 jobs, gate PASS; every shortcut model flips 100% of predictions). The user
+    asked to be consulted before the ISIC 2019 re-runs start, so they wait for that permission. The shortcut XAI
+    jobs charge their GPU time to `phase6` in the ledger (their command does not pass `--phase`); totals are unaffected.
