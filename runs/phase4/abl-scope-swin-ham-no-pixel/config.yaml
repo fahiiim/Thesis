@@ -1,0 +1,45 @@
+data:
+  registry: data/registry
+  cache: data/cache
+  protocol: ham
+  holdout_source: null
+  concept_train: true
+  use_pseudo: true
+model:
+  type: scope
+  backbone: swinv2_b
+  pretrained: true
+  dropout: 0.2
+  residual: 32
+  nonneg_head: true
+  lse_r: 5.0
+optim:
+  epochs: 20
+  batch_size: 48
+  lr_backbone: 0.0001
+  lr_head: 0.0003
+  lr_additive: 0.003
+  weight_decay: 0.05
+  warmup_epochs: 1
+  ema_decay: 0.999
+  grad_clip: 1.0
+loss:
+  objective: balanced_softmax
+  label_smoothing: 0.0
+  concept: 1.0
+  concept_pixel: 0.0
+  align: 0.1
+  align_margin_px: 16
+  artifact: 0.2
+  sparsity: 0.0001
+  residual_l1: 0.001
+  residual_logit: 0.1
+  concept_path: 1.0
+aug:
+  scale_min: 0.65
+  color_constancy: true
+  artifact_prob: 0.3
+runtime:
+  seed: 1
+  compile: true
+  select_metric: balanced_nll
