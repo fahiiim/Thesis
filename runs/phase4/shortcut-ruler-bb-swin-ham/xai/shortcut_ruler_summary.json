@@ -1,0 +1,15 @@
+{
+  "flip_rate": 1.0,
+  "energy_on_artifact": {
+    "attnlrp": 0.2016831158598264,
+    "gradcam_post": 0.10207524235049883,
+    "gradcam_pre": 0.11989747839669386,
+    "gradcampp": 0.10202979614337285,
+    "gradient_shap": 0.2310258237272501,
+    "hirescam": 0.10207524267335732,
+    "integrated_gradients": 0.12192851693059008,
+    "layercam_stage3": 0.0940672413562667,
+    "smoothgrad": 0.07134751064081987,
+    "swin_tcam": 0.10150718558579683
+  }
+}
