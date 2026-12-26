@@ -201,6 +201,17 @@ class EMA:
 
 
 # ----------------------------------------------------------------------------- telemetry
+def die_with_parent() -> None:
+    """Child-process hook (Linux): deliver SIGTERM to the child when its parent dies. Without it a trainer killed by
+    SIGKILL (for example the out-of-memory killer, 2026-12-26) leaves its nvidia-smi sampler running for ever."""
+    try:
+        import ctypes
+        import signal
+        ctypes.CDLL("libc.so.6", use_errno=True).prctl(1, signal.SIGTERM)  # PR_SET_PDEATHSIG = 1
+    except OSError:
+        pass  # not Linux: the sampler is still stopped by Telemetry.__exit__ on a normal exit
+
+
 class Telemetry:
     """Samples nvidia-smi at 1 Hz into a CSV for the whole job (utilisation, memory, power, temp)."""
 
