@@ -1,9 +1,10 @@
-# Status snapshot (2026-12-24, 17:30): PAUSED by the user after Phase 3. Resume with Phase 4.
+# Status snapshot (2026-12-26, 12:05): Phase 4 PASS. ISIC 2019 re-runs need the user's permission; then WAIT
+# for the external data.
 Check `scripts.phase status` and `runs/ledger.csv` for live state.
 
 ## Budget
-20.5 of 60 GPU-h used (`runs/ledger.csv`): phase1 8.76, phase2 3.99, phase3 6.59, debug/synthetic 1.1.
-Remaining plan estimates: Phase 4 4.6, Phase 5 1.3, Phase 6 14.3 (phases have run at ~50-55% of estimates).
+23.6 of 60 GPU-h used (`runs/ledger.csv`). Remaining plan estimates: ISIC re-runs 1.4, Phase 5 1.3, Phase 6 14.3
+(phases have run at ~50-55% of estimates).
 
 ## Done
 - **Phase 0: PASS.** Registry 35,346 rows, 25,281 cached images, zero leakage.
@@ -32,20 +33,35 @@ Remaining plan estimates: Phase 4 4.6, Phase 5 1.3, Phase 6 14.3 (phases have ru
   `src/evaluation/stats.py`; `scripts/make_paper_tables.py` (classification, e3, e3_alt, loso, e1);
   `calibrate_runs --suffix _alt`; post-hoc CBM skips empty parts (ISIC 2019 has no separate concept_train).
 
-## Open questions for the user (ask when resuming)
-1. Phase 3 gate review: Swin SCOPE fails validation non-inferiority on ISIC 2019; proceed to Phase 4 as frozen?
-2. Re-run bb-swin-isic19-s1, bb-swin-isic19-s2 and scope-swin-isic19-s1 (~1.2 GPU-h) so the secondary-rule
-   sensitivity analysis covers all three Swin seed pairs? (Asked 2026-12-24, not answered yet.)
+- **Phase 4 (HAM10000): 19/19 jobs, gate PASS** (`reports/phase4.md`). Test balanced accuracy (raw, seed 1):
+  ablations no-residual 0.757 (decision share 0), no-pseudo 0.743, no-artifact 0.737, no-align 0.733,
+  signed-head 0.728, no-pixel 0.709 (full SCOPE seeds: 0.759/0.723/0.724); black box + artifact aug 0.788;
+  label permutation bb 0.138 / SCOPE 0.119 (chance 0.143). Shortcuts (mel + ink/ruler): flip rate 1.0 for all four.
+  Energy on the artifact (area: ink 0.048, ruler 0.062): SCOPE intrinsic 0.054 (ink) / 0.079 (ruler) vs best post-hoc
+  GradientSHAP 0.096 / 0.300 (on the bb: AttnLRP 0.111 ink, GradientSHAP 0.231 ruler) -> E4 leans against SCOPE.
+
+## Decisions 2026-12-26 (user; PREREGISTRATION)
+- Phase 4 ran as frozen. After it: commits (80, no co-author), then ASK the user before the 3 ISIC 2019 re-runs
+  (`<run>-rerun` jobs in phase3; secondary-rule analysis only; `make_paper_tables` reads them for `e3_alt` only).
+- Phases 5–6 wait for the external datasets (PH2, Derm7pt, BCN20000, PAD-UFES-20, DDI).
+- A second Claude session (Desktop, same name) drove the pipeline 11:27–11:41; it froze XAI model weights in
+  `load_run` (GradientSHAP peak 11 GB -> 5.4 GiB) and added `die_with_parent` for the telemetry sampler. Only one
+  session may drive the GPU queue: check `ListAgents` and running `scripts.phase` processes before starting one.
 
 ## Next
-1. `phase run phase4 --keep-going` (ablations, label permutation, planted shortcuts; ~4.6 h estimate).
-2. Phase 5 needs the external datasets (Derm7pt, PH2, DDI, PAD-UFES-20, BCN20000), still not downloaded.
-3. Phase 6 XAI (AttnLRP is in the default method list). Then add E2/E4/external/fairness sections to
-   `make_paper_tables.py`.
+1. With the user's permission: `phase run phase3 --keep-going` (the 3 re-runs + calibration), then
+   `python -m scripts.make_paper_tables` (e3_alt gets all 3 ISIC Swin pairs).
+2. Wait for the external datasets, then `prepare_data` (splits must not change), Phase 5, Phase 6. Before Phase 6,
+   measure the main-mode input-gradient memory (FastModel pads to chunk=64).
+3. Add E2/E4/external/fairness sections to `make_paper_tables.py` (E4 inputs: runs/phase4/shortcut-*/xai/).
 
 ## Open items
 - Commit only when asked; never a co-author line. The 2026-12-24 round was 100 commits at the user's request.
-- The 30-minute update cron was deleted when the user paused; recreate it when work resumes.
+- 30-minute update cron recreated 2026-12-26 (session-only; recreate in a new session).
+- Disk cleanup 2026-12-26 (user request): `last.pth` deleted from every finished run, plus all checkpoints in
+  runs/{invalid,failed,debug,superseded,synthetic,adhoc} (117 GB). Finished runs keep `best.pth`(+`best_alt.pth`)
+  and predictions but can no longer be resumed or extended. Directory mtimes changed: find the active run by
+  `ls -t runs/<phase>/*/train.log`, not `ls -td`. Next candidate if space is needed: Phase 1 best.pth (~14 GB).
 - CPU throttling costs about 3–4 minutes of start-up per run.
 - Splits must not change when a dataset is added (`prepare_data` fails the audit on any change).
 - `build_prior_masks` needs OMP/OPENBLAS/MKL threads set to 1 before numpy is imported.
