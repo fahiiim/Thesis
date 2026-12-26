@@ -1,12 +1,12 @@
 # phase3: ISIC 2019 training matrix and leave-one-source-out
 
-Generated 2026-12-24T17:16:16+06:00. GPU hours this phase: 6.59 (estimate 12.5).
+Generated 2026-12-26T15:47:37+06:00. GPU hours this phase: 7.85 (estimate 12.5).
 
 ## Gate: **FAIL**
 
 | Check | Result | Detail |
 |---|---|---|
-| All implemented jobs finished | PASS | 23/23 done |
+| All implemented jobs finished | PASS | 28/28 done |
 | Every finished run has test metrics | PASS | ok |
 | SCOPE non-inferior on validation: scope-swin-isic19-s1 vs bb-swin-isic19-s1 | FAIL | black-box minus SCOPE = +5.71 pts on val_bal_acc_bcts (margin 1.5) |
 | SCOPE non-inferior on validation: scope-swin-isic19-s2 vs bb-swin-isic19-s2 | FAIL | black-box minus SCOPE = +3.88 pts on val_bal_acc_bcts (margin 1.5) |
@@ -15,7 +15,8 @@ Generated 2026-12-24T17:16:16+06:00. GPU hours this phase: 6.59 (estimate 12.5).
 | SCOPE non-inferior on validation: scope-swin-isic19-loso-ham vs bb-swin-isic19-loso-ham | FAIL | black-box minus SCOPE = +2.75 pts on val_bal_acc_bcts (margin 1.5) |
 | SCOPE non-inferior on validation: scope-swin-isic19-loso-bcn vs bb-swin-isic19-loso-bcn | FAIL | black-box minus SCOPE = +5.14 pts on val_bal_acc_bcts (margin 1.5) |
 | SCOPE non-inferior on validation: scope-swin-isic19-loso-msk vs bb-swin-isic19-loso-msk | FAIL | black-box minus SCOPE = +3.01 pts on val_bal_acc_bcts (margin 1.5) |
-| Cumulative GPU hours within budget | PASS | 20.49 / 60 h |
+| SCOPE non-inferior on validation: scope-swin-isic19-s1-rerun vs bb-swin-isic19-s1-rerun | FAIL | black-box minus SCOPE = +5.02 pts on val_bal_acc_bcts (margin 1.5) |
+| Cumulative GPU hours within budget | PASS | 24.82 / 60 h |
 
 ## Jobs
 
@@ -44,6 +45,11 @@ Generated 2026-12-24T17:16:16+06:00. GPU hours this phase: 6.59 (estimate 12.5).
 | posthoc-cbm-swin-isic19 | done |
 | calibrate-runs | done |
 | calibrate-runs-alt | done |
+| bb-swin-isic19-s1-rerun | done |
+| bb-swin-isic19-s2-rerun | done |
+| scope-swin-isic19-s1-rerun | done |
+| calibrate-runs-rerun | done |
+| calibrate-runs-rerun-alt | done |
 
 ## Training runs
 
@@ -66,5 +72,8 @@ Generated 2026-12-24T17:16:16+06:00. GPU hours this phase: 6.59 (estimate 12.5).
 | scope-swin-isic19-loso-bcn | True   |           20 |        0.7054 |         0.6809 |             0.7448 |              0.6807 |             0.9490 |          0.6824 |          0.8243 |           0.5148 |               0.2933 |    245.2304 |     95.4294 |  0.2362 |
 | bb-swin-isic19-loso-msk    | True   |           20 |        0.6968 |         0.6506 |             0.6903 |              0.6458 |             0.9339 |          0.6607 |        nan      |         nan      |             nan      |    265.0070 |     95.6915 |  0.3848 |
 | scope-swin-isic19-loso-msk | True   |           20 |        0.6585 |         0.6301 |             0.6601 |              0.6260 |             0.9274 |          0.6834 |          0.7687 |           0.1556 |               0.2331 |    240.4691 |     96.6361 |  0.4116 |
+| bb-swin-isic19-s1-rerun    | True   |           20 |        0.6945 |         0.6699 |             0.6865 |              0.6710 |             0.9358 |          0.6869 |        nan      |         nan      |             nan      |    259.1725 |     97.9266 |  0.4051 |
+| bb-swin-isic19-s2-rerun    | True   |           20 |        0.6908 |         0.6307 |             0.6865 |              0.6369 |             0.9324 |          0.7046 |        nan      |         nan      |             nan      |    260.7873 |     97.6890 |  0.4066 |
+| scope-swin-isic19-s1-rerun | True   |           20 |        0.6336 |         0.6144 |             0.6363 |              0.6134 |             0.9276 |          0.6662 |          0.8113 |           0.2110 |               0.3519 |    240.4348 |     97.1494 |  0.4483 |
 
 Review the logs under `runs/phase3/` before starting the next phase.

@@ -1032,6 +1032,38 @@
   "margin": 0.015,
   "n_boot": 2000,
   "results": {
+   "isic19/swin/s1": {
+    "diff": -0.009284022638948897,
+    "lo": -0.039135545854310755,
+    "hi": 0.018433256823984067,
+    "margin": 0.015,
+    "p": 0.35732133933033483,
+    "noninferior": false
+   },
+   "isic19/swin/s2": {
+    "diff": -0.024869851622808636,
+    "lo": -0.05670698902979126,
+    "hi": 0.0007406394616270609,
+    "margin": 0.015,
+    "p": 0.7651174412793603,
+    "noninferior": false
+   },
+   "isic19/swin/s3": {
+    "diff": -0.006758844974949385,
+    "lo": -0.03770672618829356,
+    "hi": 0.02384838090215445,
+    "margin": 0.015,
+    "p": 0.2958520739630185,
+    "noninferior": false
+   },
+   "isic19/swin/pooled": {
+    "diff": -0.013637573078902307,
+    "lo": -0.03362295386006866,
+    "hi": 0.006147879186678931,
+    "margin": 0.015,
+    "p": 0.46276861569215394,
+    "noninferior": false
+   },
    "isic19/convnext/s1": {
     "diff": 0.005601709560687618,
     "lo": -0.03327109424592896,
@@ -1042,7 +1074,8 @@
    }
   },
   "p_holm": {
-   "isic19/convnext": 0.1664167916041979
+   "isic19/convnext": 0.3328335832083958,
+   "isic19/swin": 0.46276861569215394
   }
  },
  "loso": {
@@ -1145,12 +1178,18 @@
   "runs/phase3/bb-swin-isic19-loso-msk/calibration.json": "31b7db4bdbec42aa23f1b037c819fcbf2f6c7eaa3e19cc76554312b0891430bf",
   "runs/phase3/bb-swin-isic19-loso-msk/preds_holdout_msk.parquet": "393d1f87014a117d85c66293c8eafd8b1194a87d8029475bce45be5af4d6eba2",
   "runs/phase3/bb-swin-isic19-loso-msk/preds_test.parquet": "86ea7cd2de8b215b7f004076fb09d76a5b50e46a78621362839db3e66225a212",
+  "runs/phase3/bb-swin-isic19-s1-rerun/calibration_alt.json": "55715188538edb79405a9fc613012a55b6315a70d92641c1e76d743e3645e117",
+  "runs/phase3/bb-swin-isic19-s1-rerun/preds_test_alt.parquet": "dad8ca4676df7887f922f989c5b8c9bbd8210865e700be334618bfbcf7235fe4",
   "runs/phase3/bb-swin-isic19-s1/calibration.json": "6cc63fd71e035023de8fe8f866aa7c886066513783c48b707ef02e6d0dcd7364",
   "runs/phase3/bb-swin-isic19-s1/preds_test.parquet": "b61f88db97b4d80fbfcac03077517f8bf6122bf75aee1d37606aea2dee91286e",
+  "runs/phase3/bb-swin-isic19-s2-rerun/calibration_alt.json": "9bbaf80632bf4db9912a3432550eca9e1812796da736ae310b8aab77f6f27f5f",
+  "runs/phase3/bb-swin-isic19-s2-rerun/preds_test_alt.parquet": "1fdb36af1f9afe6d52ac9f05b2a0eb082222aa664cad5c4777d980fe514e55a6",
   "runs/phase3/bb-swin-isic19-s2/calibration.json": "9985195e6488428e12e7556eda69bda3aec20f1249555958c7cde81ab08d1744",
   "runs/phase3/bb-swin-isic19-s2/preds_test.parquet": "948b8f0099ac48a63c816c34d0908c1c0bf613c337fe8431ef7b98bbef16ec61",
   "runs/phase3/bb-swin-isic19-s3/calibration.json": "4d71d3420556bd9afef299bd8296d6a4631ffdca29c3cf4d8b52aff75c8d55ae",
+  "runs/phase3/bb-swin-isic19-s3/calibration_alt.json": "4d71d3420556bd9afef299bd8296d6a4631ffdca29c3cf4d8b52aff75c8d55ae",
   "runs/phase3/bb-swin-isic19-s3/preds_test.parquet": "73a4335439a4362976b65cdbba2f7a66e9ac2f1bdafaf007b496bacd8eb8bd14",
+  "runs/phase3/bb-swin-isic19-s3/preds_test_alt.parquet": "73a4335439a4362976b65cdbba2f7a66e9ac2f1bdafaf007b496bacd8eb8bd14",
   "runs/phase3/bcos-vit-isic19-s1/calibration.json": "1e8788fa99dcc90cd90c09b97975780e06c9d65dc6ad908d39e9a0cff18cf9f1",
   "runs/phase3/bcos-vit-isic19-s1/preds_test.parquet": "cc83e7295818af3c616d0cfc01799818394fa3cfef06e28d1e2800c03170dd7b",
   "runs/phase3/cbm-swin-isic19-s1/calibration.json": "7d97e44e8a6ed9cf7dd30794453cc1523bb6fa1c8506413ae8bd1cc9dc4fceea",
@@ -1172,17 +1211,22 @@
   "runs/phase3/scope-swin-isic19-loso-msk/calibration.json": "94b3062d76bb9a9975d965c7adc8b70462e2034cfcb0c4d8cd66bba280b7838a",
   "runs/phase3/scope-swin-isic19-loso-msk/preds_holdout_msk.parquet": "9d69ed4bd80fd5f133a63bc8a144a08a29b3fb419d80d61ce79bc25bf889be04",
   "runs/phase3/scope-swin-isic19-loso-msk/preds_test.parquet": "f200b7edf975f546f3bd0dc48d0f3aea7405d0f944ac07b7b91555b58b1c3be9",
+  "runs/phase3/scope-swin-isic19-s1-rerun/calibration_alt.json": "b9457a9cef952ad5423e083afbf16ce45453c3a8c0fc3a825be533037d18f766",
+  "runs/phase3/scope-swin-isic19-s1-rerun/preds_test_alt.parquet": "8df21f38b5f62448166ab8ae324f074b8177b9733a6228e3b019b0d7b386b93a",
   "runs/phase3/scope-swin-isic19-s1/calibration.json": "6325409d54bf068f5aa1b3bf1a6c1a495502974d906dadb4fcb5e64568f43237",
   "runs/phase3/scope-swin-isic19-s1/preds_test.parquet": "727566d12030461ffa97e44a8b08dc96e7f2c1ad117a9bb0ccbec9ca23b8e6f9",
   "runs/phase3/scope-swin-isic19-s2/calibration.json": "4dd657e2c1ba601b714bc848a13f68a177cc49f7ae29b7ea4d6427855a97c4a7",
+  "runs/phase3/scope-swin-isic19-s2/calibration_alt.json": "6bb37238b7eb8827df491a4afab7fdefa8add4b8f3772f3580d1ac0f7dc7e597",
   "runs/phase3/scope-swin-isic19-s2/preds_test.parquet": "538d5e4c9cb5b7b1932900f663b8b49a046a0666f1639c5984eff3e67990a94f",
+  "runs/phase3/scope-swin-isic19-s2/preds_test_alt.parquet": "b86028b0edded9236ce3a4f6117d12a80beaf7a5efad7d976e40e21ac6a66a34",
   "runs/phase3/scope-swin-isic19-s3/calibration.json": "0c538b6a5ff790c0efc42063a32c57c3edfd32d2101a87fc243a5a5bd0a7ac23",
-  "runs/phase3/scope-swin-isic19-s3/preds_test.parquet": "f79a3cb259ff31edafbe7d66b124c63e19cff15fff44ac254382145626606a4c"
+  "runs/phase3/scope-swin-isic19-s3/calibration_alt.json": "4def77eb0c3bc17bca81e1a911ae69fe054b372a4c8c861732afb1e52dcf584c",
+  "runs/phase3/scope-swin-isic19-s3/preds_test.parquet": "f79a3cb259ff31edafbe7d66b124c63e19cff15fff44ac254382145626606a4c",
+  "runs/phase3/scope-swin-isic19-s3/preds_test_alt.parquet": "a9397b474d5f996d0af0561f2db313f6758b6c0b17a8767b335577842c519ebb"
  },
  "notes": [
   "e3_alt: ham/swin has seeds [] of [1, 2, 3]; skipped",
   "e3_alt: ham/convnext has seeds [] of [1]; skipped",
-  "e3_alt: isic19/swin has seeds [3] of [1, 2, 3]; skipped",
   "e1: no XAI records for ham/swin SCOPE seed 1",
   "e1: no XAI records for ham/convnext SCOPE seed 1",
   "e1: no XAI records for isic19/swin SCOPE seed 1",
