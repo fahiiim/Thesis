@@ -1,9 +1,9 @@
-# Status snapshot (2026-12-26, 12:05): Phase 4 PASS. ISIC 2019 re-runs need the user's permission; then WAIT
-# for the external data.
+# Status snapshot (2026-12-26, 15:50): Phases 0-4 done, ISIC 2019 re-runs done. WAITING for the external
+# datasets (user decision); no GPU work until they arrive.
 Check `scripts.phase status` and `runs/ledger.csv` for live state.
 
 ## Budget
-23.6 of 60 GPU-h used (`runs/ledger.csv`). Remaining plan estimates: ISIC re-runs 1.4, Phase 5 1.3, Phase 6 14.3
+24.8 of 60 GPU-h used (`runs/ledger.csv`). Remaining plan estimates: Phase 5 1.3, Phase 6 14.3
 (phases have run at ~50-55% of estimates).
 
 ## Done
@@ -40,6 +40,11 @@ Check `scripts.phase status` and `runs/ledger.csv` for live state.
   Energy on the artifact (area: ink 0.048, ruler 0.062): SCOPE intrinsic 0.054 (ink) / 0.079 (ruler) vs best post-hoc
   GradientSHAP 0.096 / 0.300 (on the bb: AttnLRP 0.111 ink, GradientSHAP 0.231 ruler) -> E4 leans against SCOPE.
 
+- **ISIC 2019 re-runs (user-approved 2026-12-26, done 15:20):** `bb-swin-isic19-s1-rerun` / `-s2-rerun` /
+  `scope-swin-isic19-s1-rerun`. E3 under the secondary rule (`paper/tables/e3_alt.md`), Swin pooled: −1.36 pts
+  [−3.36, +0.61] (primary rule: −4.5 [−6.8, −2.3]); non-inferiority still not shown. Run-to-run reproducibility
+  (raw test bal-acc, original → re-run): bb s1 0.683 → 0.670, bb s2 0.659 → 0.631, SCOPE s1 0.615 → 0.614.
+
 ## Decisions 2026-12-26 (user; PREREGISTRATION)
 - Phase 4 ran as frozen. After it: commits (80, no co-author), then ASK the user before the 3 ISIC 2019 re-runs
   (`<run>-rerun` jobs in phase3; secondary-rule analysis only; `make_paper_tables` reads them for `e3_alt` only).
@@ -49,8 +54,7 @@ Check `scripts.phase status` and `runs/ledger.csv` for live state.
   session may drive the GPU queue: check `ListAgents` and running `scripts.phase` processes before starting one.
 
 ## Next
-1. With the user's permission: `phase run phase3 --keep-going` (the 3 re-runs + calibration), then
-   `python -m scripts.make_paper_tables` (e3_alt gets all 3 ISIC Swin pairs).
+1. (done) ISIC 2019 re-runs + `make_paper_tables`.
 2. Wait for the external datasets, then `prepare_data` (splits must not change), Phase 5, Phase 6. Before Phase 6,
    measure the main-mode input-gradient memory (FastModel pads to chunk=64).
 3. Add E2/E4/external/fairness sections to `make_paper_tables.py` (E4 inputs: runs/phase4/shortcut-*/xai/).
