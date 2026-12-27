@@ -289,3 +289,9 @@ Record every deviation from this document here with its date and reason.
   - PAD-UFES-20 is dropped (user decision, 2026-12-27): Mendeley Data blocks scripted downloads and the user
     cannot download it. The smartphone cohort and the PAD-UFES-20 part of the fairness analysis are not reported;
     fairness by Fitzpatrick type uses DDI alone.
+- **2026-12-27 — Phase 5 must not rescore internal parts.** `scripts/infer.py` re-predicted val/cal/test with the
+  uncompiled model and overwrote the predictions written at the end of training (bf16 rounding differs between the
+  compiled and eager paths: mean |logit difference| 0.004, 0.1–0.2% of test predictions flipped). Test sets are
+  scored once per final model, so the end-of-training predictions stay canonical: they were restored from git for
+  the 13 runs already processed, and `infer.py` now writes external cohorts only. Calibration is refitted on the
+  restored `cal` predictions.
