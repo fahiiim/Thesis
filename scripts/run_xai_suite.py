@@ -170,21 +170,25 @@ def main_mode(args, cfg, model, data, spec, loader, out_dir):
     kappa = (yaml.safe_load(args.kappa_json.read_text())["kappa"] if args.kappa_json else
              {c: 0.5 * v for c, v in DEFAULT_CLASS_APPLICABILITY.items()})
     methods = methods_for(model, args.methods)
+    # The selection is a deterministic function of the sets, caps and seed. It is rebuilt and saved whenever the
+    # arguments change (2026-12-27: external cohorts capped at 300); images already scored stay in their shards.
     sel_path = out_dir / "selection_main.csv"
+    frames = []
+    for s in args.sets:
+        if s not in parts:
+            print(f"Set {s} not available for this protocol; skipping.")
+            continue
+        cap = args.per_set_ext if (s.startswith("ext_") and args.per_set_ext) else args.per_set
+        pos = select(rows, parts[s], cap, args.seed)
+        exp = set(select(rows, pos, args.expensive_n, args.seed + 1))
+        frames.append(pd.DataFrame({"set": s, "pos": pos, "image_id": rows.image_id.to_numpy()[pos],
+                                    "expensive": [p in exp for p in pos]}))
+    selection = pd.concat(frames, ignore_index=True)
     if sel_path.exists():
-        selection = pd.read_csv(sel_path)
-    else:
-        frames = []
-        for s in args.sets:
-            if s not in parts:
-                print(f"Set {s} not available for this protocol; skipping.")
-                continue
-            pos = select(rows, parts[s], args.per_set, args.seed)
-            exp = set(select(rows, pos, args.expensive_n, args.seed + 1))
-            frames.append(pd.DataFrame({"set": s, "pos": pos, "image_id": rows.image_id.to_numpy()[pos],
-                                        "expensive": [p in exp for p in pos]}))
-        selection = pd.concat(frames, ignore_index=True)
-        selection.to_csv(sel_path, index=False)
+        old = pd.read_csv(sel_path)
+        if not old[["set", "image_id", "expensive"]].equals(selection[["set", "image_id", "expensive"]]):
+            print(f"Selection changed ({len(old)} -> {len(selection)} images); the new one is saved.")
+    selection.to_csv(sel_path, index=False)
     done = done_keys(out_dir, "main")
     todo = selection[[(s, i) not in done for s, i in zip(selection.set, selection.image_id)]]
     print(f"{len(todo)} of {len(selection)} images left")
