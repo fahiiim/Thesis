@@ -116,3 +116,15 @@ def test_secondary_rule_falls_back_to_reruns_and_primary_never_does(runs, tmp_pa
     numbers = {}
     mpt.e3({}, numbers, tmp_path, n_boot=100, suffix="_alt")
     assert "ham/swin/pooled" in numbers["e3_alt"]["results"]
+
+
+def test_weighted_auroc_matches_sklearn_with_ties_and_weights():
+    from sklearn.metrics import roc_auc_score
+    rng = np.random.default_rng(5)
+    y = rng.integers(0, 2, 300)
+    s = np.round(rng.normal(y * 0.8, 1.0), 1)  # rounding creates many ties
+    w = rng.integers(0, 4, (6, 300))
+    got = mpt.weighted_auroc(s, y, w)
+    for b in range(6):
+        assert np.isclose(got[b], roc_auc_score(y, s, sample_weight=w[b]))
+    assert np.isclose(mpt.weighted_auroc(s, y, np.ones((1, 300)))[0], roc_auc_score(y, s))
