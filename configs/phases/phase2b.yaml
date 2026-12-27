@@ -1,0 +1,329 @@
+# Generated job list for phase2b; edit freely. GPU-hour estimates come from the plan.
+title: 'SCOPE-v2 and CBM-v2: human concept supervision (Derm7pt) + recalibrated MONET'
+budget_hours: 6
+jobs:
+- name: monet-recalibrate
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.pseudolabel_monet
+  - --phase
+  - '{phase}'
+  est_hours: 0.1
+- name: scope-swin-ham-v2-s1
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.25
+  set:
+    runtime.seed: 1
+    data.protocol: ham
+- name: cbm-swin-ham-v2-s1
+  kind: train
+  config: configs/models/cbm_swin.yaml
+  est_hours: 0.25
+  set:
+    runtime.seed: 1
+    data.protocol: ham
+- name: scope-swin-ham-v2-s2
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.25
+  set:
+    runtime.seed: 2
+    data.protocol: ham
+- name: cbm-swin-ham-v2-s2
+  kind: train
+  config: configs/models/cbm_swin.yaml
+  est_hours: 0.25
+  set:
+    runtime.seed: 2
+    data.protocol: ham
+- name: scope-swin-ham-v2-s3
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.25
+  set:
+    runtime.seed: 3
+    data.protocol: ham
+- name: cbm-swin-ham-v2-s3
+  kind: train
+  config: configs/models/cbm_swin.yaml
+  est_hours: 0.25
+  set:
+    runtime.seed: 3
+    data.protocol: ham
+- name: scope-swin-isic19-v2-s1
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.45
+  set:
+    runtime.seed: 1
+    data.protocol: isic19
+- name: cbm-swin-isic19-v2-s1
+  kind: train
+  config: configs/models/cbm_swin.yaml
+  est_hours: 0.45
+  set:
+    runtime.seed: 1
+    data.protocol: isic19
+- name: scope-swin-isic19-v2-s2
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.45
+  set:
+    runtime.seed: 2
+    data.protocol: isic19
+- name: cbm-swin-isic19-v2-s2
+  kind: train
+  config: configs/models/cbm_swin.yaml
+  est_hours: 0.45
+  set:
+    runtime.seed: 2
+    data.protocol: isic19
+- name: scope-swin-isic19-v2-s3
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.45
+  set:
+    runtime.seed: 3
+    data.protocol: isic19
+- name: cbm-swin-isic19-v2-s3
+  kind: train
+  config: configs/models/cbm_swin.yaml
+  est_hours: 0.45
+  set:
+    runtime.seed: 3
+    data.protocol: isic19
+- name: abl-scope-swin-ham-v2-no-residual-s1
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.25
+  set:
+    runtime.seed: 1
+    data.protocol: ham
+    model.residual: 0
+- name: abl-scope-swin-ham-v2-no-residual-s2
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.25
+  set:
+    runtime.seed: 2
+    data.protocol: ham
+    model.residual: 0
+- name: abl-scope-swin-ham-v2-no-residual-s3
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.25
+  set:
+    runtime.seed: 3
+    data.protocol: ham
+    model.residual: 0
+- name: abl-scope-swin-ham-v2-no-pixel-s1
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.25
+  set:
+    runtime.seed: 1
+    data.protocol: ham
+    loss.concept_pixel: 0.0
+- name: abl-scope-swin-ham-v2-no-pixel-s2
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.25
+  set:
+    runtime.seed: 2
+    data.protocol: ham
+    loss.concept_pixel: 0.0
+- name: abl-scope-swin-ham-v2-no-pixel-s3
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.25
+  set:
+    runtime.seed: 3
+    data.protocol: ham
+    loss.concept_pixel: 0.0
+- name: calibrate-runs
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.calibrate_runs
+  - --phase
+  - '{phase}'
+  est_hours: 0
+- name: calibrate-runs-alt
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.calibrate_runs
+  - --phase
+  - '{phase}'
+  - --suffix
+  - _alt
+  est_hours: 0
+- name: infer-scope-swin-ham-v2-s1
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.infer
+  - --run-dir
+  - '{run:phase2b/scope-swin-ham-v2-s1}'
+  - --phase
+  - '{phase}'
+  est_hours: 0.04
+- name: infer-cbm-swin-ham-v2-s1
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.infer
+  - --run-dir
+  - '{run:phase2b/cbm-swin-ham-v2-s1}'
+  - --phase
+  - '{phase}'
+  est_hours: 0.04
+- name: infer-scope-swin-ham-v2-s2
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.infer
+  - --run-dir
+  - '{run:phase2b/scope-swin-ham-v2-s2}'
+  - --phase
+  - '{phase}'
+  est_hours: 0.04
+- name: infer-cbm-swin-ham-v2-s2
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.infer
+  - --run-dir
+  - '{run:phase2b/cbm-swin-ham-v2-s2}'
+  - --phase
+  - '{phase}'
+  est_hours: 0.04
+- name: infer-scope-swin-ham-v2-s3
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.infer
+  - --run-dir
+  - '{run:phase2b/scope-swin-ham-v2-s3}'
+  - --phase
+  - '{phase}'
+  est_hours: 0.04
+- name: infer-cbm-swin-ham-v2-s3
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.infer
+  - --run-dir
+  - '{run:phase2b/cbm-swin-ham-v2-s3}'
+  - --phase
+  - '{phase}'
+  est_hours: 0.04
+- name: infer-scope-swin-isic19-v2-s1
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.infer
+  - --run-dir
+  - '{run:phase2b/scope-swin-isic19-v2-s1}'
+  - --phase
+  - '{phase}'
+  est_hours: 0.04
+- name: infer-cbm-swin-isic19-v2-s1
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.infer
+  - --run-dir
+  - '{run:phase2b/cbm-swin-isic19-v2-s1}'
+  - --phase
+  - '{phase}'
+  est_hours: 0.04
+- name: infer-scope-swin-isic19-v2-s2
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.infer
+  - --run-dir
+  - '{run:phase2b/scope-swin-isic19-v2-s2}'
+  - --phase
+  - '{phase}'
+  est_hours: 0.04
+- name: infer-cbm-swin-isic19-v2-s2
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.infer
+  - --run-dir
+  - '{run:phase2b/cbm-swin-isic19-v2-s2}'
+  - --phase
+  - '{phase}'
+  est_hours: 0.04
+- name: infer-scope-swin-isic19-v2-s3
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.infer
+  - --run-dir
+  - '{run:phase2b/scope-swin-isic19-v2-s3}'
+  - --phase
+  - '{phase}'
+  est_hours: 0.04
+- name: infer-cbm-swin-isic19-v2-s3
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.infer
+  - --run-dir
+  - '{run:phase2b/cbm-swin-isic19-v2-s3}'
+  - --phase
+  - '{phase}'
+  est_hours: 0.04
+- name: calibrate-runs-external
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.calibrate_runs
+  - --phase
+  - '{phase}'
+  - --force
+  est_hours: 0
+- name: infer-posthoc-cbm-swin-ham
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.posthoc_cbm_external
+  - --run-dir
+  - '{run:phase2/posthoc-cbm-swin-ham}'
+  - --phase
+  - '{phase}'
+  est_hours: 0.1
+- name: infer-posthoc-cbm-swin-isic19
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.posthoc_cbm_external
+  - --run-dir
+  - '{run:phase3/posthoc-cbm-swin-isic19}'
+  - --phase
+  - '{phase}'
+  est_hours: 0.1
