@@ -172,27 +172,31 @@ p5 += [script(f"infer-{r}", ["python", "-m", "scripts.infer", "--run-dir", f"{{r
 p5.append(calib("calibrate-runs-external", "phase2", "phase3", force=True))  # refit to score the external preds
 phases["phase5"] = {"title": "Frozen external inference and calibration", "budget_hours": 1, "jobs": p5}
 
-ext = ["test", "ext_ph2", "ext_derm7pt", "ext_isic2019_bcn", "ext_isic2019_msk", "ext_bcn20000", "ext_pad_ufes20", "ext_ddi"]
+# Phase 6 scope (user, 2026-12-27; the full plan needed ~35 GPU-h of the 33.8 left): test sets keep 600 images, external
+# cohorts are capped at 300, ISIC 2019-BCN is dropped for HAM models (the same BCN images as BCN20000), PAD-UFES-20 is
+# unavailable, and patch flipping uses the blur baseline only (E1; the mean baseline is no endpoint).
+ext = ["test", "ext_ph2", "ext_derm7pt", "ext_isic2019_msk", "ext_bcn20000", "ext_ddi"]
+TRIM = ["--per-set-ext", "300", "--baselines", "blur"]
 p6 = []
 for r in ("bb-swin-ham-s1", "scope-swin-ham-s1"):
     p6.append(script(f"gate-{r}", ["python", "-m", "scripts.fit_gate", "--run-dir", f"{{run:phase2/{r}}}", "--neural", "swin_tcam"], 0.25))
-for r, est in (("bb-swin-ham-s1", 2.6), ("scope-swin-ham-s1", 2.8), ("bb-convnext-ham-s1", 1.6), ("scope-convnext-ham-s1", 1.7)):
+for r, est in (("bb-swin-ham-s1", 2.6), ("scope-swin-ham-s1", 2.8), ("bb-convnext-ham-s1", 2.2), ("scope-convnext-ham-s1", 2.3)):
     p6.append(script(f"xai-{r}", ["python", "-m", "scripts.run_xai_suite", "--run-dir", f"{{run:phase2/{r}}}",
-                                  "--sets", *ext, "--per-set", "600", "--expensive-n", "150",
+                                  "--sets", *ext, "--per-set", "600", "--expensive-n", "150", *TRIM,
                                   "--kappa-json", f"{{run:phase2/{r.replace('convnext', 'swin')}}}/xai/gate_swin_tcam.yaml"], est))
 # interpretable baselines: their own explanation (added automatically) plus IG and the centre-Gaussian control
 for r, methods, est in (("bcos-vit-ham-s1", ["integrated_gradients", "center_gaussian"], 0.5),
                         ("pipnet-convnext-ham-s1", ["integrated_gradients", "center_gaussian"], 0.5),
                         ("cbm-swin-ham-s1", ["gradcam_post", "integrated_gradients", "center_gaussian"], 0.5)):
     p6.append(script(f"xai-{r}", ["python", "-m", "scripts.run_xai_suite", "--run-dir", f"{{run:phase2/{r}}}",
-                                  "--sets", *ext, "--per-set", "600", "--methods", *methods, "--expensive"], est))
+                                  "--sets", *ext, "--per-set", "600", *TRIM, "--methods", *methods, "--expensive"], est))
 for r in ("bb-swin-ham-s2", "bb-swin-ham-s3", "scope-swin-ham-s2", "scope-swin-ham-s3"):
     p6.append(script(f"xai-{r}", ["python", "-m", "scripts.run_xai_suite", "--run-dir", f"{{run:phase2/{r}}}",
-                                  "--sets", "test", "--per-set", "600", "--expensive", "--kappa-json",
+                                  "--sets", "test", "--per-set", "600", "--baselines", "blur", "--expensive", "--kappa-json",
                                   f"{{run:phase2/{r[:-3]}-s1}}/xai/gate_swin_tcam.yaml"], 0.35))
 for r in ("bb-swin-isic19-s1", "scope-swin-isic19-s1"):
     p6.append(script(f"xai-{r}", ["python", "-m", "scripts.run_xai_suite", "--run-dir", f"{{run:phase3/{r}}}",
-                                  "--sets", "test", "--per-set", "600", "--expensive"], 0.35))
+                                  "--sets", "test", "--per-set", "600", "--baselines", "blur", "--expensive"], 0.35))
 for r in ("bb-swin-ham-s1", "scope-swin-ham-s1"):
     for mode, est in (("sanity", 0.5), ("robustness", 0.2)):
         p6.append(script(f"{mode}-{r}", ["python", "-m", "scripts.run_xai_suite", "--run-dir", f"{{run:phase2/{r}}}", "--mode", mode], est))
@@ -205,6 +209,12 @@ for r in ("labelperm-bb-swin-ham", "labelperm-scope-swin-ham"):
     p6.append(script(f"xai-{r}", ["python", "-m", "scripts.run_xai_suite", "--run-dir", f"{{run:phase4/{r}}}",
                                   "--sets", "test", "--per-set", "200", "--expensive", "--no-faithfulness"], 0.05))
 phases["phase4"]["jobs"] = p4
+# SCOPE-v2 XAI (2026-12-27, PREREGISTRATION): same trimmed protocol, after the v1 jobs.
+p6.append(script("gate-scope-swin-ham-v2-s1", ["python", "-m", "scripts.fit_gate", "--run-dir", "{run:phase2b/scope-swin-ham-v2-s1}",
+                                               "--neural", "swin_tcam"], 0.15))
+p6.append(script("xai-scope-swin-ham-v2-s1", ["python", "-m", "scripts.run_xai_suite", "--run-dir", "{run:phase2b/scope-swin-ham-v2-s1}",
+                                              "--sets", *ext, "--per-set", "600", "--expensive-n", "150", *TRIM,
+                                              "--kappa-json", "{run:phase2b/scope-swin-ham-v2-s1}/xai/gate_swin_tcam.yaml"], 2.6))
 phases["phase6"] = {"title": "XAI suite, gate fitting, sanity, robustness, shortcut audits", "budget_hours": 11.5, "jobs": p6}
 
 for name, spec in phases.items():
