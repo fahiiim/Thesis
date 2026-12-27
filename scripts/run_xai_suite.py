@@ -52,6 +52,9 @@ def parse_args(argv=None):
     p.add_argument("--mode", choices=["main", "sanity", "robustness", "shortcut"], default="main")
     p.add_argument("--sets", nargs="+", default=["test"])
     p.add_argument("--per-set", type=int, default=600)
+    p.add_argument("--per-set-ext", type=int, help="cap for external cohorts (ext_*); default --per-set")
+    p.add_argument("--baselines", nargs="+", default=["blur", "mean"], choices=["blur", "mean"],
+                   help="replacement baselines of the patch-flipping test (E1 uses blur)")
     p.add_argument("--expensive-n", type=int, default=300, help="images per set for RISE/LIME/Score-CAM")
     p.add_argument("--methods", nargs="+", default=DEFAULT_METHODS)
     p.add_argument("--expensive", nargs="*", default=sorted(EXPENSIVE))
@@ -235,7 +238,7 @@ def main_mode(args, cfg, model, data, spec, loader, out_dir):
             base = {"set": ctx["set_name"], "image_id": row.image_id, "group_id": int(row.group_id), "y": int(row.y),
                     "pred": t, "pred_class": classes[t], "correct": t == int(row.y), **finfo}
             xb = ctx["x"][b:b + 1]
-            faith = {} if args.no_faithfulness else faithfulness(fast, xb, per, t)
+            faith = {} if args.no_faithfulness else faithfulness(fast, xb, per, t, baselines=tuple(args.baselines))
             roads = {} if args.no_faithfulness else road(fast, xb, per, t)
             for name in per:
                 records.append({**base, "method": name, **loc[name], **faith.get(name, {}), **roads.get(name, {})})
