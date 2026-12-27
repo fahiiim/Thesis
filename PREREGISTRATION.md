@@ -267,3 +267,16 @@ Record every deviation from this document here with its date and reason.
   - Phase 4 finished as frozen (19/19 jobs, gate PASS; every shortcut model flips 100% of predictions). The user
     asked to be consulted before the ISIC 2019 re-runs start, so they wait for that permission. The shortcut XAI
     jobs charge their GPU time to `phase6` in the ledger (their command does not pass `--phase`); totals are unaffected.
+- **2026-12-27 — External cohorts: provenance and label mapping (before any external scoring).**
+  - PH2 and Derm7pt were downloaded by the user from third-party mirrors of the official releases (archive SHA-256
+    prefixes 1896ba3a0d86f486 and e1c92eeef6bc2297). Both match the official composition: PH2 200 images (160 nevi, 40 melanomas)
+    with `PH2_dataset.txt`; Derm7pt 1,011 cases / 2,013 images with `meta.csv` and the official split indexes.
+    The paper states this provenance. BCN20000 (18,946 images) comes from the ISIC Archive (prefix 84b9c899844a91ee);
+    ISIC 2020 comes from the ISIC bucket. PAD-UFES-20 (Mendeley Data, doi:10.17632/zr7vgbcyr2.1) blocks scripted
+    downloads, so the user downloads it in a browser; its files are checked against the SHA-256 the Mendeley API lists.
+  - BCN20000 in the ISIC Archive's hierarchical taxonomy: the class comes from `diagnosis_3` (`diagnosis_2` for
+    vascular lesions). On the 12,413 images shared with ISIC 2019 this mapping agrees with every ISIC 2019 label.
+    Melanoma metastasis (633), scar (314) and unlabelled images (1,156) are outside the 8-class label space, absent
+    from ISIC 2019, and excluded from scoring.
+  - The PH2 parser assumed one `||` cell per dermoscopic criterion; the official file separates the criteria with
+    single `|` inside one cell. Fixed before any PH2 image was scored (`tests/test_sources.py`).
