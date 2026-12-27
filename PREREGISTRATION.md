@@ -295,3 +295,24 @@ Record every deviation from this document here with its date and reason.
   scored once per final model, so the end-of-training predictions stay canonical: they were restored from git for
   the 13 runs already processed, and `infer.py` now writes external cohorts only. Calibration is refitted on the
   restored `cal` predictions.
+- **2026-12-27 — Paper framing and SCOPE-v2 (user decision after the Phase 2–5 results; declared before any v2 run).**
+  - Framing: a preregistered multi-cohort evaluation of interpretable-by-design and post-hoc explanations in
+    dermoscopy, with SCOPE and EG-HAF v3 evaluated under that protocol. SCOPE-v1 (the frozen model) stays the
+    primary model for E1–E4; every v1 result is reported as measured.
+  - Why v2: SCOPE-v1 learned its concepts mostly from MONET pseudo-labels whose quality was weak (held-out AUROC
+    0.47–0.74 on the five ISIC 2018 attributes; the other concepts uncalibrated), because Derm7pt arrived after
+    training. External concept AUROC was 0.58–0.67.
+  - SCOPE-v2 and CBM-v2 differ from v1 only in concept supervision: (a) Derm7pt train+valid (616 cases, 12 human
+    concepts) enter as concept-only rows (`concept_train`); (b) MONET pseudo-labels are recalibrated on the same
+    human training labels (ISIC 2018 attributes on train rows + Derm7pt train/valid). PH2, DDI/SkinCon and the
+    Derm7pt test split are never used for training or calibration. Configs, seeds 1–3, protocols (HAM10000, ISIC
+    2019), selection rule (balanced NLL; best balanced accuracy as secondary) are unchanged. Runs go to
+    `runs/phase2b/` (`scope-swin-<p>-v2-s<n>`, `cbm-swin-<p>-v2-s<n>`).
+  - v2 endpoints: E2 (concept AUROC on Derm7pt test, PH2, DDI) SCOPE-v2 vs CBM-v2, Holm over cohorts x protocols;
+    E3 SCOPE-v2 vs the existing black boxes (same seeds, margin 1.5); external cohorts as in Phase 5. SCOPE-v1 vs
+    SCOPE-v2 is reported descriptively.
+  - Ablations move to v2 with three seeds each (no-residual, no-pixel on HAM10000), replacing the one-seed v1
+    ablations as the ablation evidence (v1 ablations stay reported as exploratory).
+  - Phase 6 additionally scores SCOPE-v2 seed 1 (HAM10000) with the same trimmed XAI protocol (E1 secondary).
+  - v1 reproducibility: v1 runs were trained on the registry state now kept in `data/registry_v1` (before the
+    external cohorts and the MONET recalibration); the image cache only grew, so its indices are unchanged.
