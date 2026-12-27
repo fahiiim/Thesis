@@ -52,7 +52,10 @@ def main(argv=None) -> int:
             if name in ("train", "concept_train"):
                 continue
             pred = cal if name == "cal" else predict(model, loader, idx, args.batch, aug)
-            save_predictions(args.run_dir / f"preds_{name}.parquet", rows, idx, pred, classes)
+            # Internal parts (val/cal/test/holdout) were scored once, at the end of training; those predictions stay
+            # canonical (PREREGISTRATION: scored once per final model). Only external cohorts are written here.
+            if name.startswith("ext_"):
+                save_predictions(args.run_dir / f"preds_{name}.parquet", rows, idx, pred, classes)
             y = rows.y.to_numpy()[idx]
             keep = y >= 0
             entry = {"n_total": int(len(y)), "n_excluded_labels": int((~keep).sum()),
