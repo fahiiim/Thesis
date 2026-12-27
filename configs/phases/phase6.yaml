@@ -36,15 +36,17 @@ jobs:
   - test
   - ext_ph2
   - ext_derm7pt
-  - ext_isic2019_bcn
   - ext_isic2019_msk
   - ext_bcn20000
-  - ext_pad_ufes20
   - ext_ddi
   - --per-set
   - '600'
   - --expensive-n
   - '150'
+  - --per-set-ext
+  - '300'
+  - --baselines
+  - blur
   - --kappa-json
   - '{run:phase2/bb-swin-ham-s1}/xai/gate_swin_tcam.yaml'
   est_hours: 2.6
@@ -60,15 +62,17 @@ jobs:
   - test
   - ext_ph2
   - ext_derm7pt
-  - ext_isic2019_bcn
   - ext_isic2019_msk
   - ext_bcn20000
-  - ext_pad_ufes20
   - ext_ddi
   - --per-set
   - '600'
   - --expensive-n
   - '150'
+  - --per-set-ext
+  - '300'
+  - --baselines
+  - blur
   - --kappa-json
   - '{run:phase2/scope-swin-ham-s1}/xai/gate_swin_tcam.yaml'
   est_hours: 2.8
@@ -84,18 +88,20 @@ jobs:
   - test
   - ext_ph2
   - ext_derm7pt
-  - ext_isic2019_bcn
   - ext_isic2019_msk
   - ext_bcn20000
-  - ext_pad_ufes20
   - ext_ddi
   - --per-set
   - '600'
   - --expensive-n
   - '150'
+  - --per-set-ext
+  - '300'
+  - --baselines
+  - blur
   - --kappa-json
   - '{run:phase2/bb-swin-ham-s1}/xai/gate_swin_tcam.yaml'
-  est_hours: 1.6
+  est_hours: 2.2
 - name: xai-scope-convnext-ham-s1
   kind: script
   cmd:
@@ -108,18 +114,20 @@ jobs:
   - test
   - ext_ph2
   - ext_derm7pt
-  - ext_isic2019_bcn
   - ext_isic2019_msk
   - ext_bcn20000
-  - ext_pad_ufes20
   - ext_ddi
   - --per-set
   - '600'
   - --expensive-n
   - '150'
+  - --per-set-ext
+  - '300'
+  - --baselines
+  - blur
   - --kappa-json
   - '{run:phase2/scope-swin-ham-s1}/xai/gate_swin_tcam.yaml'
-  est_hours: 1.7
+  est_hours: 2.3
 - name: xai-bcos-vit-ham-s1
   kind: script
   cmd:
@@ -132,13 +140,15 @@ jobs:
   - test
   - ext_ph2
   - ext_derm7pt
-  - ext_isic2019_bcn
   - ext_isic2019_msk
   - ext_bcn20000
-  - ext_pad_ufes20
   - ext_ddi
   - --per-set
   - '600'
+  - --per-set-ext
+  - '300'
+  - --baselines
+  - blur
   - --methods
   - integrated_gradients
   - center_gaussian
@@ -156,13 +166,15 @@ jobs:
   - test
   - ext_ph2
   - ext_derm7pt
-  - ext_isic2019_bcn
   - ext_isic2019_msk
   - ext_bcn20000
-  - ext_pad_ufes20
   - ext_ddi
   - --per-set
   - '600'
+  - --per-set-ext
+  - '300'
+  - --baselines
+  - blur
   - --methods
   - integrated_gradients
   - center_gaussian
@@ -180,13 +192,15 @@ jobs:
   - test
   - ext_ph2
   - ext_derm7pt
-  - ext_isic2019_bcn
   - ext_isic2019_msk
   - ext_bcn20000
-  - ext_pad_ufes20
   - ext_ddi
   - --per-set
   - '600'
+  - --per-set-ext
+  - '300'
+  - --baselines
+  - blur
   - --methods
   - gradcam_post
   - integrated_gradients
@@ -205,6 +219,8 @@ jobs:
   - test
   - --per-set
   - '600'
+  - --baselines
+  - blur
   - --expensive
   - --kappa-json
   - '{run:phase2/bb-swin-ham-s1}/xai/gate_swin_tcam.yaml'
@@ -221,6 +237,8 @@ jobs:
   - test
   - --per-set
   - '600'
+  - --baselines
+  - blur
   - --expensive
   - --kappa-json
   - '{run:phase2/bb-swin-ham-s1}/xai/gate_swin_tcam.yaml'
@@ -237,6 +255,8 @@ jobs:
   - test
   - --per-set
   - '600'
+  - --baselines
+  - blur
   - --expensive
   - --kappa-json
   - '{run:phase2/scope-swin-ham-s1}/xai/gate_swin_tcam.yaml'
@@ -253,6 +273,8 @@ jobs:
   - test
   - --per-set
   - '600'
+  - --baselines
+  - blur
   - --expensive
   - --kappa-json
   - '{run:phase2/scope-swin-ham-s1}/xai/gate_swin_tcam.yaml'
@@ -269,6 +291,8 @@ jobs:
   - test
   - --per-set
   - '600'
+  - --baselines
+  - blur
   - --expensive
   est_hours: 0.35
 - name: xai-scope-swin-isic19-s1
@@ -283,6 +307,8 @@ jobs:
   - test
   - --per-set
   - '600'
+  - --baselines
+  - blur
   - --expensive
   est_hours: 0.35
 - name: sanity-bb-swin-ham-s1
@@ -359,3 +385,40 @@ jobs:
   - --expensive
   - --no-faithfulness
   est_hours: 0.05
+- name: gate-scope-swin-ham-v2-s1
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.fit_gate
+  - --run-dir
+  - '{run:phase2b/scope-swin-ham-v2-s1}'
+  - --neural
+  - swin_tcam
+  est_hours: 0.15
+- name: xai-scope-swin-ham-v2-s1
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.run_xai_suite
+  - --run-dir
+  - '{run:phase2b/scope-swin-ham-v2-s1}'
+  - --sets
+  - test
+  - ext_ph2
+  - ext_derm7pt
+  - ext_isic2019_msk
+  - ext_bcn20000
+  - ext_ddi
+  - --per-set
+  - '600'
+  - --expensive-n
+  - '150'
+  - --per-set-ext
+  - '300'
+  - --baselines
+  - blur
+  - --kappa-json
+  - '{run:phase2b/scope-swin-ham-v2-s1}/xai/gate_swin_tcam.yaml'
+  est_hours: 2.6
