@@ -240,6 +240,13 @@ for ph, r in (("phase2", "posthoc-cbm-swin-ham"), ("phase3", "posthoc-cbm-swin-i
 phases["phase2b"] = {"title": "SCOPE-v2 and CBM-v2: human concept supervision (Derm7pt) + recalibrated MONET",
                      "budget_hours": 6, "jobs": p2b}
 
+# v1 runs were trained on the registry before the external cohorts and the MONET recalibration (kept in data/registry_v1;
+# the image cache only grew, so its indices still match). Pin them so they regenerate as they ran.
+for ph in ("phase1", "phase2", "phase3", "phase4"):
+    for j in phases[ph]["jobs"]:
+        if j["kind"] == "train":
+            j.setdefault("set", {}).setdefault("data.registry", "data/registry_v1")
+
 for name, spec in phases.items():
     (out / f"{name}.yaml").write_text(f"# Generated job list for {name}; edit freely. GPU-hour estimates come from the plan.\n"
                                       + yaml.safe_dump(spec, sort_keys=False, width=140))
