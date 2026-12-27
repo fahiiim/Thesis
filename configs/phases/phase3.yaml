@@ -31,6 +31,7 @@ jobs:
   set:
     runtime.seed: 1
     data.protocol: isic19
+    data.registry: data/registry_v1
 - name: scope-swin-isic19-s1
   kind: train
   config: configs/models/scope_swin.yaml
@@ -38,6 +39,7 @@ jobs:
   set:
     runtime.seed: 1
     data.protocol: isic19
+    data.registry: data/registry_v1
 - name: bb-swin-isic19-s2
   kind: train
   config: configs/models/blackbox_swin.yaml
@@ -45,6 +47,7 @@ jobs:
   set:
     runtime.seed: 2
     data.protocol: isic19
+    data.registry: data/registry_v1
 - name: scope-swin-isic19-s2
   kind: train
   config: configs/models/scope_swin.yaml
@@ -52,6 +55,7 @@ jobs:
   set:
     runtime.seed: 2
     data.protocol: isic19
+    data.registry: data/registry_v1
 - name: bb-swin-isic19-s3
   kind: train
   config: configs/models/blackbox_swin.yaml
@@ -59,6 +63,7 @@ jobs:
   set:
     runtime.seed: 3
     data.protocol: isic19
+    data.registry: data/registry_v1
 - name: scope-swin-isic19-s3
   kind: train
   config: configs/models/scope_swin.yaml
@@ -66,6 +71,7 @@ jobs:
   set:
     runtime.seed: 3
     data.protocol: isic19
+    data.registry: data/registry_v1
 - name: bb-convnext-isic19-s1
   kind: train
   config: configs/models/blackbox_convnext.yaml
@@ -73,6 +79,7 @@ jobs:
   set:
     runtime.seed: 1
     data.protocol: isic19
+    data.registry: data/registry_v1
 - name: scope-convnext-isic19-s1
   kind: train
   config: configs/models/scope_convnext.yaml
@@ -80,6 +87,7 @@ jobs:
   set:
     runtime.seed: 1
     data.protocol: isic19
+    data.registry: data/registry_v1
 - name: cbm-swin-isic19-s1
   kind: train
   config: configs/models/cbm_swin.yaml
@@ -87,6 +95,7 @@ jobs:
   set:
     runtime.seed: 1
     data.protocol: isic19
+    data.registry: data/registry_v1
 - name: bcos-vit-isic19-s1
   kind: train
   config: configs/models/bcos_vit.yaml
@@ -94,6 +103,7 @@ jobs:
   set:
     runtime.seed: 1
     data.protocol: isic19
+    data.registry: data/registry_v1
 - name: pipnet-convnext-isic19-s1
   kind: train
   config: configs/models/pipnet_convnext.yaml
@@ -101,6 +111,7 @@ jobs:
   set:
     runtime.seed: 1
     data.protocol: isic19
+    data.registry: data/registry_v1
 - name: bb-swin-isic19-loso-ham
   kind: train
   config: configs/models/blackbox_swin.yaml
@@ -108,6 +119,7 @@ jobs:
   set:
     data.protocol: isic19
     data.holdout_source: ham
+    data.registry: data/registry_v1
 - name: scope-swin-isic19-loso-ham
   kind: train
   config: configs/models/scope_swin.yaml
@@ -115,6 +127,7 @@ jobs:
   set:
     data.protocol: isic19
     data.holdout_source: ham
+    data.registry: data/registry_v1
 - name: bb-swin-isic19-loso-bcn
   kind: train
   config: configs/models/blackbox_swin.yaml
@@ -122,6 +135,7 @@ jobs:
   set:
     data.protocol: isic19
     data.holdout_source: bcn
+    data.registry: data/registry_v1
 - name: scope-swin-isic19-loso-bcn
   kind: train
   config: configs/models/scope_swin.yaml
@@ -129,6 +143,7 @@ jobs:
   set:
     data.protocol: isic19
     data.holdout_source: bcn
+    data.registry: data/registry_v1
 - name: bb-swin-isic19-loso-msk
   kind: train
   config: configs/models/blackbox_swin.yaml
@@ -136,6 +151,7 @@ jobs:
   set:
     data.protocol: isic19
     data.holdout_source: msk
+    data.registry: data/registry_v1
 - name: scope-swin-isic19-loso-msk
   kind: train
   config: configs/models/scope_swin.yaml
@@ -143,6 +159,7 @@ jobs:
   set:
     data.protocol: isic19
     data.holdout_source: msk
+    data.registry: data/registry_v1
 - name: posthoc-cbm-swin-isic19
   kind: script
   cmd:
@@ -183,6 +200,7 @@ jobs:
   set:
     runtime.seed: 1
     data.protocol: isic19
+    data.registry: data/registry_v1
 - name: bb-swin-isic19-s2-rerun
   kind: train
   config: configs/models/blackbox_swin.yaml
@@ -190,6 +208,7 @@ jobs:
   set:
     runtime.seed: 2
     data.protocol: isic19
+    data.registry: data/registry_v1
 - name: scope-swin-isic19-s1-rerun
   kind: train
   config: configs/models/scope_swin.yaml
@@ -197,6 +216,7 @@ jobs:
   set:
     runtime.seed: 1
     data.protocol: isic19
+    data.registry: data/registry_v1
 - name: calibrate-runs-rerun
   kind: script
   cmd:
