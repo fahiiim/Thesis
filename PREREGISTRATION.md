@@ -316,3 +316,7 @@ Record every deviation from this document here with its date and reason.
   - Phase 6 additionally scores SCOPE-v2 seed 1 (HAM10000) with the same trimmed XAI protocol (E1 secondary).
   - v1 reproducibility: v1 runs were trained on the registry state now kept in `data/registry_v1` (before the
     external cohorts and the MONET recalibration); the image cache only grew, so its indices are unchanged.
+- **2026-12-27 — Phase 6 scope trimmed (user decision).** At the measured cost (~50 s per 8 images) the planned
+  Phase 6 needed ~35 GPU-h of the 33.8 left. Test sets keep 600 images; external cohorts are capped at 300 (within
+  "up to 600"); ISIC 2019-BCN is dropped for HAM10000 models (the same BCN images as BCN20000); patch flipping uses
+  the blur baseline only (E1 is defined on blur; the mean baseline was no endpoint). The 28-px blur SRG stays.
