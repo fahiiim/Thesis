@@ -31,3 +31,26 @@ def test_ph2_official_layout(tmp_path):
     assert f.loc["IMD000", "c_atypical_pigment_network"] == 1 and f.loc["IMD001", "c_atypical_pigment_network"] == 0
     assert f.c_streaks.sum() == 10 and f.loc["IMD000", "c_blue_whitish_veil"] == 1
     assert (f.c_color_light_brown == 1).all() and (f.c_color_dark_brown == 1).all() and (f.c_color_black == 0).all()
+
+
+def test_bcn20000_isic_archive_taxonomy(tmp_path):
+    """diagnosis_1 is only Benign/Malignant; classes come from diagnosis_3 (diagnosis_2 for vascular lesions).
+    Metastasis, scar and unlabelled images stay unlabelled."""
+    rows = [("ISIC_1", "Benign", "Benign melanocytic proliferations", "Nevus", "nv"),
+            ("ISIC_2", "Malignant", "Malignant melanocytic proliferations (Melanoma)", "Melanoma, NOS", "mel"),
+            ("ISIC_3", "Malignant", "Malignant adnexal epithelial proliferations - Follicular", "Basal cell carcinoma", "bcc"),
+            ("ISIC_4", "Benign", "Benign epidermal proliferations", "Solar lentigo", "bkl"),
+            ("ISIC_5", "Indeterminate", "Indeterminate epidermal proliferations", "Solar or actinic keratosis", "akiec"),
+            ("ISIC_6", "Benign", "Benign soft tissue proliferations - Vascular", None, "vasc"),
+            ("ISIC_7", "Malignant", "Malignant melanocytic proliferations (Melanoma)", "Melanoma metastasis", None),
+            ("ISIC_8", "Benign", None, "Scar", None),
+            ("ISIC_9", None, None, None, None)]
+    meta = pd.DataFrame(rows, columns=["isic_id", "diagnosis_1", "diagnosis_2", "diagnosis_3", "expected"])
+    meta["lesion_id"] = [f"IL_{i}" for i in range(len(meta))]
+    meta.drop(columns="expected").to_csv(tmp_path / "metadata.csv", index=False)
+    for i in meta.isic_id:
+        (tmp_path / f"{i}.jpg").touch()
+    f = load_bcn20000(tmp_path).set_index("image_id")
+    for image_id, expected in zip(meta.isic_id, meta.expected):
+        got = f.loc[image_id, "dx"]
+        assert (pd.isna(got) and pd.isna(expected)) or got == expected, (image_id, got, expected)
