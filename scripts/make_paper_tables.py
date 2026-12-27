@@ -9,6 +9,9 @@ Sections (each skipped with a note when its inputs do not exist yet):
                    per-seed differences within each draw); Holm across protocols and backbones.
   e3_alt           E3 under the secondary checkpoint rule (best validation balanced accuracy), sensitivity only.
   loso             ISIC 2019 leave-one-source-out: internal test vs held-out source, SCOPE minus black box.
+  external         frozen external cohorts (classification, ISIC 2020 melanoma AUROC, strict BCN20000 subset) and
+                   DDI malignancy AUROC by Fitzpatrick group (fairness).
+  e2_concepts      concept AUROC on Derm7pt test, PH2, DDI (SkinCon colours): SCOPE minus joint CBM, bootstrap, Holm.
   e1               ROAD gap and blur SRG (16 px): SCOPE's intrinsic map minus the best post-hoc map, on the same
                    SCOPE model and on the black-box twin, per XAI set (seed 1); superiority; Holm over the family.
 
@@ -51,6 +54,9 @@ FAMILIES = {
     "scope-convnext": ("SCOPE (ConvNeXt-B)", "scope-convnext-{p}-s{s}"),
     "bcos-vit": ("B-cos ViT-B", "bcos-vit-{p}-s{s}"),
     "pipnet-convnext": ("PIP-Net (ConvNeXt-T)", "pipnet-convnext-{p}-s{s}"),
+    # v2 (2026-12-27): human concept supervision; runs live in runs/phase2b for both protocols
+    "scope-swin-v2": ("SCOPE-v2 (Swin V2-B)", "phase2b/scope-swin-{p}-v2-s{s}"),
+    "cbm-swin-v2": ("Joint CBM-v2 (Swin V2-B)", "phase2b/cbm-swin-{p}-v2-s{s}"),
 }
 E3_PAIRS = [("swin", "scope-swin", "bb-swin", (1, 2, 3)), ("convnext", "scope-convnext", "bb-convnext", (1,))]
 
@@ -74,9 +80,14 @@ def sha256(path: Path) -> str:
 class Run:
     """Test predictions of one finished run, with its balanced-BCTS and plain-BCTS scalers applied."""
 
-    def __init__(self, d: Path, inputs: dict, suffix: str = "", part: str = "test"):
+    def __init__(self, d: Path, inputs: dict, suffix: str = "", part: str = "test", all_rows: bool = False):
         frame = pd.read_parquet(d / f"preds_{part}{suffix}.parquet")
-        frame = frame[frame.y >= 0].reset_index(drop=True)
+        if not all_rows:  # labels outside the model's label space (y = -1) are excluded from classification metrics
+            frame = frame[frame.y >= 0]
+        frame = frame.reset_index(drop=True)
+        self.dataset = frame["dataset"].to_numpy() if "dataset" in frame else np.full(len(frame), "")
+        ccols = [c for c in frame.columns if c.startswith("clogit_")]
+        self.concepts, self.clogits = [c[len("clogit_"):] for c in ccols], frame[ccols].to_numpy(np.float64)
         cols = [c for c in frame.columns if c.startswith("logit_")]
         self.name, self.classes = d.name, [c[len("logit_"):] for c in cols]
         self.image_id, self.group, self.y = frame.image_id.to_numpy(), frame.group_id.to_numpy(), frame.y.to_numpy()
@@ -119,6 +130,9 @@ class Run:
 def find_runs(protocol: str, family: str, suffix: str = "") -> dict[int, Path]:
     phase_dir = RUNS / PROTOCOLS[protocol]
     template = FAMILIES[family][1]
+    if "/" in template:  # family stored in its own phase directory
+        sub, template = template.split("/", 1)
+        phase_dir = RUNS / sub
     if "{s}" not in template:
         d = phase_dir / template.format(p=protocol)
         return {1: d} if (d / "calibration.json").exists() else {}
@@ -170,11 +184,13 @@ def classification(inputs: dict, numbers: dict, out_dir: Path) -> list[str]:
     return notes
 
 
-def e3(inputs: dict, numbers: dict, out_dir: Path, n_boot: int, suffix: str = "") -> list[str]:
-    """``suffix`` "_alt": the secondary checkpoint rule (best validation balanced accuracy; sensitivity only)."""
+def e3(inputs: dict, numbers: dict, out_dir: Path, n_boot: int, suffix: str = "", pairs=None, name: str = "e3",
+       title: str = "E3") -> list[str]:
+    """``suffix`` "_alt": the secondary checkpoint rule (best validation balanced accuracy; sensitivity only).
+    ``pairs``/``name``: another comparison family (SCOPE-v2), with its own Holm correction."""
     rows, notes, pvals, results = [], [], {}, {}
     for protocol in PROTOCOLS:
-        for backbone, scope_fam, bb_fam, seeds in E3_PAIRS:
+        for backbone, scope_fam, bb_fam, seeds in (pairs or E3_PAIRS):
             s_runs, b_runs = find_runs(protocol, scope_fam, suffix), find_runs(protocol, bb_fam, suffix)
             paired = [s for s in seeds if s in s_runs and s in b_runs]
             if len(paired) < len(seeds):
@@ -205,10 +221,10 @@ def e3(inputs: dict, numbers: dict, out_dir: Path, n_boot: int, suffix: str = ""
     adj = holm(pvals) if pvals else {}
     for r in rows:
         r["p_holm"] = f"{adj[r['protocol'] + '/' + r['backbone']]:.4f}" if r.pop("primary", False) else ""
-    numbers["e3" + suffix] = {"margin": MARGIN, "n_boot": n_boot, "results": results, "p_holm": adj}
+    numbers[name + suffix] = {"margin": MARGIN, "n_boot": n_boot, "results": results, "p_holm": adj}
     rule = (" Secondary checkpoint rule (best validation balanced accuracy): sensitivity analysis only."
             if suffix else "")
-    write(pd.DataFrame(rows), out_dir / f"e3{suffix}", f"E3{rule}: balanced accuracy, SCOPE minus black box (balanced-BCTS argmax, "
+    write(pd.DataFrame(rows), out_dir / f"{name}{suffix}", f"{title}{rule}: balanced accuracy, SCOPE minus black box (balanced-BCTS argmax, "
           "points; 95% grouped paired bootstrap interval; non-inferior if the lower bound > -1.5). Holm over the "
           "primary (pooled or single-seed) comparison of each protocol and backbone.")
     return notes
@@ -336,12 +352,225 @@ def loso(inputs: dict, numbers: dict, out_dir: Path, n_boot: int) -> list[str]:
     return notes
 
 
+MANIFEST = ROOT / "data" / "registry" / "manifest.parquet"
+EXT_COHORTS = {"ham": ["ext_isic2019_bcn", "ext_isic2019_msk", "ext_bcn20000", "ext_isic2020", "ext_ph2", "ext_derm7pt",
+                       "ext_ddi"],
+               "isic19": ["ext_bcn20000", "ext_isic2020", "ext_ph2", "ext_derm7pt", "ext_ddi"]}
+MALIGNANT = ("mel", "bcc", "akiec", "scc")
+_MANIFEST: dict = {}
+
+
+def manifest() -> pd.DataFrame:
+    if not _MANIFEST:
+        cols = ["dataset", "image_id", "group_id", "mel_binary", "fitzpatrick"]
+        m = pd.read_parquet(MANIFEST)
+        _MANIFEST["m"] = m[cols + [c for c in m.columns if c.startswith("c_")]].set_index(["dataset", "image_id"])
+    return _MANIFEST["m"]
+
+
+def meta_for(run: "Run", column: str) -> np.ndarray:
+    keys = pd.MultiIndex.from_arrays([run.dataset, run.image_id])
+    return manifest()[column].reindex(keys).to_numpy()
+
+
+def auroc(scores: np.ndarray, labels: np.ndarray) -> float:
+    ok = ~pd.isna(labels)
+    labels = labels[ok].astype(int)
+    return float(roc_auc_score(labels, scores[ok])) if 0 < labels.sum() < len(labels) else float("nan")
+
+
+def weighted_auroc(scores: np.ndarray, labels: np.ndarray, weights: np.ndarray) -> np.ndarray:
+    """AUROC per bootstrap draw (rows of ``weights``): Mann-Whitney with image weights, ties counted one half."""
+    order = np.argsort(scores, kind="stable")
+    s, y, w = scores[order], labels[order].astype(bool), np.atleast_2d(weights)[:, order].astype(np.float64)
+    neg = np.where(~y, w, 0.0)
+    below = np.cumsum(neg, axis=1) - neg  # negative weight strictly before each position (score order)
+    out = np.empty(len(w))
+    _, start, counts = np.unique(s, return_index=True, return_counts=True)
+    tie_neg = np.zeros_like(w)  # negative weight sharing the score of each position
+    for a, c in zip(start, counts):
+        if c > 1:
+            tie_neg[:, a:a + c] = neg[:, a:a + c].sum(1, keepdims=True)
+            below[:, a:a + c] = below[:, a:a + 1]
+    num = (np.where(y, w, 0.0) * (below + 0.5 * tie_neg)).sum(1)
+    den = np.where(y, w, 0.0).sum(1) * neg.sum(1)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        out = num / den
+    return out
+
+
+def external(inputs: dict, numbers: dict, out_dir: Path) -> list[str]:
+    """Frozen external cohorts: balanced accuracy (balanced-BCTS argmax) on labels inside the model's label space,
+    macro AUROC, melanoma sensitivity; ISIC 2020 melanoma-vs-rest AUROC over every image; for ISIC 2019 models a
+    strict BCN20000 subset without any ISIC 2019 image; DDI malignancy AUROC by Fitzpatrick group (fairness)."""
+    rows, fair, notes, results = [], [], [], {}
+    for protocol, cohorts in EXT_COHORTS.items():
+        isic19_groups = None
+        for fam, (label, _) in FAMILIES.items():
+            runs = find_runs(protocol, fam)
+            for cohort in cohorts:
+                have = {s: d for s, d in runs.items() if (d / f"preds_{cohort}.parquet").exists()}
+                if not have:
+                    continue
+                variants = [(cohort, None)]
+                if protocol == "isic19" and cohort == "ext_bcn20000":
+                    if isic19_groups is None:
+                        m = manifest().reset_index()
+                        isic19_groups = set(m.loc[m.dataset == "isic2019", "group_id"])
+                    variants.append((cohort + " (strict)", isic19_groups))
+                for name, drop_groups in variants:
+                    per_seed = {}
+                    for s, d in have.items():
+                        r = Run(d, inputs, part=cohort, all_rows=True)
+                        keep = np.ones(len(r.y), bool) if drop_groups is None else ~np.isin(r.group, list(drop_groups))
+                        lab = keep & (r.y >= 0)
+                        k = len(r.classes)
+                        res = {"n_total": int(keep.sum()), "n_labelled": int(lab.sum())}
+                        if lab.sum() and len(np.unique(r.y[lab])) > 1:
+                            res["bal_acc"] = balanced_accuracy(r.bal.argmax(1)[lab] == r.y[lab], r.y[lab], k)
+                            res["bal_acc_raw"] = balanced_accuracy(r.raw.argmax(1)[lab] == r.y[lab], r.y[lab], k)
+                            p = softmax(r.raw[lab])
+                            present = [c for c in range(k) if 0 < (r.y[lab] == c).sum() < lab.sum()]
+                            res["macro_auroc"] = float(np.mean([roc_auc_score(r.y[lab] == c, p[:, c]) for c in present]))
+                            if "mel" in r.classes and (r.y[lab] == r.classes.index("mel")).any():
+                                mi = r.classes.index("mel")
+                                res["mel_sens"] = float((r.bal.argmax(1)[lab][r.y[lab] == mi] == mi).mean())
+                        p_all = softmax(r.raw)
+                        if cohort == "ext_isic2020" and "mel" in r.classes:
+                            res["mel_auroc_all"] = auroc(p_all[keep, r.classes.index("mel")], meta_for(r, "mel_binary")[keep])
+                        if cohort == "ext_ddi":
+                            mal = [r.classes.index(c) for c in MALIGNANT if c in r.classes]
+                            p_mal, y_mal, fitz = p_all[:, mal].sum(1), meta_for(r, "mel_binary"), meta_for(r, "fitzpatrick")
+                            res["malignancy_auroc"] = auroc(p_mal, y_mal)
+                            for g in sorted(pd.unique(fitz[~pd.isna(fitz)])):
+                                res[f"malignancy_auroc_fst{int(g)}"] = auroc(p_mal[fitz == g], y_mal[fitz == g])
+                        per_seed[s] = res
+                    keys = sorted({k for v in per_seed.values() for k in v if k not in ("n_total", "n_labelled")})
+                    agg = {k: (float(np.nanmean([v.get(k, np.nan) for v in per_seed.values()])),
+                               float(np.nanstd([v.get(k, np.nan) for v in per_seed.values()], ddof=1))
+                               if len(per_seed) > 1 else float("nan")) for k in keys}
+                    results.setdefault(protocol, {}).setdefault(name, {})[fam] = {"per_seed": per_seed, "mean_sd": agg}
+                    first = next(iter(per_seed.values()))
+                    row = {"protocol": protocol, "cohort": name, "model": label, "seeds": len(per_seed),
+                           "n_labelled": first["n_labelled"]}
+                    for k, pct in (("bal_acc", True), ("bal_acc_raw", True), ("macro_auroc", False), ("mel_sens", True),
+                                   ("mel_auroc_all", False), ("malignancy_auroc", False)):
+                        row[k] = fmt(*agg[k], pct=pct) if k in agg else ""
+                    rows.append(row)
+                    if cohort == "ext_ddi":
+                        fair.append({"protocol": protocol, "model": label, "seeds": len(per_seed),
+                                     **{k.replace("malignancy_auroc", "auroc"): fmt(*v, pct=False)
+                                        for k, v in agg.items() if k.startswith("malignancy_auroc")}})
+    if not rows:
+        notes.append("external: no external predictions yet (Phase 5)")
+    numbers["external"] = results
+    write(pd.DataFrame(rows), out_dir / "external", "Frozen external cohorts (no adaptation). Balanced accuracy and "
+          "melanoma sensitivity: balanced-BCTS argmax on labels inside the model's label space (%); macro AUROC on "
+          "softmax; ISIC 2020: melanoma-vs-rest AUROC over every image; mean ± SD over seeds.")
+    write(pd.DataFrame(fair), out_dir / "fairness", "DDI malignancy AUROC (sum of malignant-class probabilities) "
+          "overall and by Fitzpatrick group (fst12 = I–II, fst34 = III–IV, fst56 = V–VI); mean ± SD over seeds.")
+    return notes
+
+
+E2_COHORTS = ("ext_derm7pt", "ext_ph2", "ext_ddi")
+E2_MIN_POS = 5  # a concept enters a cohort's mean AUROC only with >= 5 positive and >= 5 negative images
+
+
+def concept_cols(run: "Run", cohort_runs: list["Run"]) -> list[str]:
+    """Concepts with enough human labels in this cohort (same set for every compared run)."""
+    labels = {c: meta_for(run, f"c_{c}") for c in run.concepts}
+    return [c for c, v in labels.items() if np.nansum(v == 1) >= E2_MIN_POS and np.nansum(v == 0) >= E2_MIN_POS]
+
+
+def mean_concept_auroc(run: "Run", concepts: list[str], weights: np.ndarray | None = None):
+    vals = []
+    for c in concepts:
+        y = meta_for(run, f"c_{c}")
+        ok = ~pd.isna(y)
+        score = run.clogits[ok, run.concepts.index(c)]
+        if weights is None:
+            vals.append(auroc(score, y[ok]))
+        else:
+            vals.append(weighted_auroc(score, y[ok].astype(int), weights[:, ok]))
+    return float(np.nanmean(vals)) if weights is None else np.nanmean(np.stack(vals), axis=0)
+
+
+def e2_concepts(inputs: dict, numbers: dict, out_dir: Path, n_boot: int, scope_fam: str = "scope-swin",
+                comparators=(("joint CBM", "cbm-swin"), ("post-hoc CBM", "posthoc-cbm-swin")),
+                name: str = "e2_concepts", title: str = "E2, concept AUROC") -> list[str]:
+    """E2 (concept AUROC part): mean AUROC of the concept logits against human concept labels on Derm7pt test, PH2
+    and DDI (SkinCon colours); SCOPE minus each comparator (joint CBM; post-hoc CBM, seed 1 only), paired grouped
+    bootstrap over the seeds both have (seeds pooled within each draw); Holm over protocols x cohorts x comparators."""
+    rows, notes, pvals, results = [], [], {}, {}
+    for protocol in PROTOCOLS:
+        for cohort in E2_COHORTS:
+            scope = {s: d for s, d in find_runs(protocol, scope_fam).items() if (d / f"preds_{cohort}.parquet").exists()}
+            if not scope:
+                notes.append(f"{name}: no {cohort} predictions for {protocol} {scope_fam}")
+                continue
+            s_runs = {s: Run(d, inputs, part=cohort, all_rows=True) for s, d in scope.items()}
+            first = next(iter(s_runs.values()))
+            concepts = concept_cols(first, [])
+            if not concepts:
+                notes.append(f"{name}: {protocol}/{cohort} has no concept with >= {E2_MIN_POS} positives and negatives")
+                continue
+            point_s = {s: mean_concept_auroc(r, concepts) for s, r in s_runs.items()}
+            w = bootstrap_weights(first.group, n_boot, seed=0)
+            boot_s = {s: mean_concept_auroc(r, concepts, w) for s, r in s_runs.items()}
+            for comp_label, comp_fam in comparators:
+                comp = {s: d for s, d in find_runs(protocol, comp_fam).items() if (d / f"preds_{cohort}.parquet").exists()}
+                c_runs = {s: Run(d, inputs, part=cohort, all_rows=True) for s, d in comp.items()}
+                for r in c_runs.values():  # identical images in identical order: the pairing is exact
+                    assert (r.image_id == first.image_id).all()
+                point_c = {s: mean_concept_auroc(r, concepts) for s, r in c_runs.items()}
+                row = {"protocol": protocol, "cohort": cohort, "versus": comp_label, "concepts": len(concepts),
+                       "n_images": len(first.y),
+                       "scope": fmt(np.mean(list(point_s.values())), np.std(list(point_s.values()), ddof=1)
+                                    if len(point_s) > 1 else None, pct=False),
+                       "comparator": fmt(np.mean(list(point_c.values())), np.std(list(point_c.values()), ddof=1)
+                                         if len(point_c) > 1 else None, pct=False) if point_c else "(missing)"}
+                paired = [s for s in point_s if s in point_c]
+                if paired:
+                    boot = np.mean([boot_s[s] - mean_concept_auroc(c_runs[s], concepts, w) for s in paired], axis=0)
+                    res = superiority(boot, float(np.mean([point_s[s] - point_c[s] for s in paired])))
+                    key = f"{protocol}/{cohort}/{comp_label}"
+                    results[key] = {**res, "concepts": concepts, "seeds": paired}
+                    pvals[key] = res["p"]
+                    row.update({"seeds_paired": len(paired), "difference": f"{res['diff']:+.4f}",
+                                "ci95": f"[{res['lo']:+.4f}, {res['hi']:+.4f}]",
+                                "superior": "yes" if res["superior"] else "no", "_key": key})
+                else:
+                    notes.append(f"{name}: no {comp_label} predictions on {protocol}/{cohort}")
+                rows.append(row)
+    adj = holm(pvals) if pvals else {}
+    for r in rows:
+        key = r.pop("_key", None)
+        r["p_holm"] = f"{adj[key]:.4f}" if key else ""
+    numbers[name] = {"n_boot": n_boot, "min_pos": E2_MIN_POS, "results": results, "p_holm": adj}
+    write(pd.DataFrame(rows), out_dir / name, f"{title}: mean AUROC of concept logits against human "
+          "concept labels (concepts with >= 5 positive and >= 5 negative images); SCOPE minus comparator, 95% grouped "
+          "paired bootstrap interval (Swin V2-B, seeds pooled over the seeds both models have); Holm over the family.")
+    return notes
+
+
 def e3_alt(inputs: dict, numbers: dict, out_dir: Path, n_boot: int) -> list[str]:
     return e3(inputs, numbers, out_dir, n_boot, suffix="_alt")
 
 
-SECTIONS = {"classification": classification, "e3": e3, "e3_alt": e3_alt, "loso": loso, "e1": e1}
-NEEDS_BOOT = {"e3", "e3_alt", "loso", "e1"}
+def e3_v2(inputs: dict, numbers: dict, out_dir: Path, n_boot: int) -> list[str]:
+    return e3(inputs, numbers, out_dir, n_boot, pairs=[("swin", "scope-swin-v2", "bb-swin", (1, 2, 3))], name="e3_v2",
+              title="E3 for SCOPE-v2 (secondary, declared 2026-12-27)")
+
+
+def e2_concepts_v2(inputs: dict, numbers: dict, out_dir: Path, n_boot: int) -> list[str]:
+    return e2_concepts(inputs, numbers, out_dir, n_boot, scope_fam="scope-swin-v2",
+                       comparators=(("joint CBM-v2", "cbm-swin-v2"), ("SCOPE-v1", "scope-swin")),
+                       name="e2_concepts_v2", title="E2 for SCOPE-v2 (secondary, declared 2026-12-27)")
+
+
+SECTIONS = {"classification": classification, "e3": e3, "e3_alt": e3_alt, "e3_v2": e3_v2, "loso": loso,
+            "external": external, "e2_concepts": e2_concepts, "e2_concepts_v2": e2_concepts_v2, "e1": e1}
+NEEDS_BOOT = {"e3", "e3_alt", "e3_v2", "loso", "e2_concepts", "e2_concepts_v2", "e1"}
 
 
 def main(argv=None) -> int:
