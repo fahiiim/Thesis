@@ -217,6 +217,29 @@ p6.append(script("xai-scope-swin-ham-v2-s1", ["python", "-m", "scripts.run_xai_s
                                               "--kappa-json", "{run:phase2b/scope-swin-ham-v2-s1}/xai/gate_swin_tcam.yaml"], 2.6))
 phases["phase6"] = {"title": "XAI suite, gate fitting, sanity, robustness, shortcut audits", "budget_hours": 11.5, "jobs": p6}
 
+# SCOPE-v2 (user decision 2026-12-27, PREREGISTRATION): concept supervision adds Derm7pt train/valid (concept-only rows,
+# automatic once Derm7pt is registered) and MONET recalibrated on the same human training labels. Same configs and seeds.
+p2b = [script("monet-recalibrate", ["python", "-m", "scripts.pseudolabel_monet", "--phase", "{phase}"], 0.1)]
+for protocol, est in (("ham", 0.25), ("isic19", 0.45)):
+    for s in (1, 2, 3):
+        for m, cfgf in (("scope", "scope_swin.yaml"), ("cbm", "cbm_swin.yaml")):
+            p2b.append(train(f"{m}-swin-{protocol}-v2-s{s}", cfgf, est, {"runtime.seed": s, "data.protocol": protocol}))
+for tag, sets in (("no-residual", {"model.residual": 0}), ("no-pixel", {"loss.concept_pixel": 0.0})):
+    for s in (1, 2, 3):
+        p2b.append(train(f"abl-scope-swin-ham-v2-{tag}-s{s}", "scope_swin.yaml", 0.25,
+                         {"runtime.seed": s, "data.protocol": "ham", **sets}))
+p2b += [calib("calibrate-runs", "{phase}"), calib("calibrate-runs-alt", "{phase}", suffix="_alt")]
+p2b += [script(f"infer-{j['name']}", ["python", "-m", "scripts.infer", "--run-dir", f"{{run:phase2b/{j['name']}}}",
+                                      "--phase", "{phase}"], 0.04)
+        for j in list(p2b) if j["kind"] == "train" and not j["name"].startswith("abl-")]
+p2b.append(calib("calibrate-runs-external", "{phase}", force=True))  # refit to score the external predictions
+# E2's post-hoc CBM comparator: frozen external concept scores from the fitted (v1) post-hoc CBMs
+for ph, r in (("phase2", "posthoc-cbm-swin-ham"), ("phase3", "posthoc-cbm-swin-isic19")):
+    p2b.append(script(f"infer-{r}", ["python", "-m", "scripts.posthoc_cbm_external", "--run-dir", f"{{run:{ph}/{r}}}",
+                                     "--phase", "{phase}"], 0.1))
+phases["phase2b"] = {"title": "SCOPE-v2 and CBM-v2: human concept supervision (Derm7pt) + recalibrated MONET",
+                     "budget_hours": 6, "jobs": p2b}
+
 for name, spec in phases.items():
     (out / f"{name}.yaml").write_text(f"# Generated job list for {name}; edit freely. GPU-hour estimates come from the plan.\n"
                                       + yaml.safe_dump(spec, sort_keys=False, width=140))
