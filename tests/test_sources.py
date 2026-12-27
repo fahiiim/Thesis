@@ -54,3 +54,22 @@ def test_bcn20000_isic_archive_taxonomy(tmp_path):
     for image_id, expected in zip(meta.isic_id, meta.expected):
         got = f.loc[image_id, "dx"]
         assert (pd.isna(got) and pd.isna(expected)) or got == expected, (image_id, got, expected)
+
+
+def test_ddi_skincon_colours(tmp_path):
+    """Only the unambiguous SkinCon colours map onto ours; images flagged 'Do not consider' get no concept labels."""
+    from src.data.sources import load_ddi
+    meta = pd.DataFrame({"DDI_file": ["000001.png", "000002.png", "000003.png"], "skin_tone": [12, 34, 56],
+                         "malignant": [False, True, False], "disease": ["melanocytic-nevi", "melanoma-in-situ", "scar"]})
+    meta.to_csv(tmp_path / "ddi_metadata.csv", index=False)
+    for f in meta.DDI_file:
+        (tmp_path / f).touch()
+    (tmp_path / "skincon").mkdir()
+    ann = pd.DataFrame({"ImageID": ["000001.png", "000002.png", "000003.png"], "Erythema": [1, 0, 1], "Black": [0, 1, 0],
+                        "White(Hypopigmentation)": [0, 0, 1], "Brown(Hyperpigmentation)": [1, 1, 0],
+                        "Do not consider this image": [0, 0, 1]})
+    ann.to_csv(tmp_path / "skincon" / "annotations_ddi.csv")
+    f = load_ddi(tmp_path).set_index("image_id")
+    assert f.loc["000001", "c_color_red"] == 1 and f.loc["000002", "c_color_black"] == 1
+    assert f.loc[["000003"], ["c_color_red", "c_color_black", "c_color_white"]].isna().all().all()  # flagged image
+    assert f.c_color_light_brown.isna().all() and f.c_color_dark_brown.isna().all()  # brown is ambiguous: unused
