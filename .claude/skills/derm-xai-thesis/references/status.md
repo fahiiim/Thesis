@@ -1,5 +1,5 @@
-# Status snapshot (2026-12-26, 15:50): Phases 0-4 done, ISIC 2019 re-runs done. WAITING for the external
-# datasets (user decision); no GPU work until they arrive.
+# Status snapshot (2026-12-27, 09:40): Phases 0-4 done. Assembling the external datasets (see "External data");
+# PAD-UFES-20 and DDI still need browser downloads by the user. No GPU work until every cohort is in.
 Check `scripts.phase status` and `runs/ledger.csv` for live state.
 
 ## Budget
@@ -52,6 +52,19 @@ Check `scripts.phase status` and `runs/ledger.csv` for live state.
 - A second Claude session (Desktop, same name) drove the pipeline 11:27–11:41; it froze XAI model weights in
   `load_run` (GradientSHAP peak 11 GB -> 5.4 GiB) and added `die_with_parent` for the telemetry sampler. Only one
   session may drive the GPU queue: check `ListAgents` and running `scripts.phase` processes before starting one.
+
+## External data (2026-12-27)
+- In data/raw: ph2 (200), derm7pt (1,011 cases), bcn20000 (18,946; ISIC Archive taxonomy, 16,843 labelled) — moved from
+  ~/Downloads with SHA-256 in each SOURCE.txt; isic2020 downloading via `download_open_data.sh --isic2020`.
+- Loader fixes: BCN20000 hierarchical taxonomy (`BCN_TAXONOMY_3/_2` in src/data/sources.py), PH2 '|' sub-cells
+  (`tests/test_sources.py`).
+- Still missing: PAD-UFES-20 (Mendeley blocks scripted downloads with a Cloudflare check: browser download needed)
+  and DDI (user's Stanford AIMI agreement). Expected PAD-UFES-20 SHA-256 (Mendeley API):
+  metadata.csv 316209 B 14d145235cedb022548257acb0d84dcd949e2c916f65d2baa7c38ed5339e9527
+  imgs_part_1.zip 1245184680 B 0ab44f60938bf57445e12f518a8878954cc734e6b0aec6d01194e2d26b4b2dca
+  imgs_part_2.zip 1126646990 B e2d9a3cbd58e823f5ae33163c48643e7d1b54ae3f9e145f01f8e9f16a363a60b
+  imgs_part_3.zip 1220565093 B ecc4ef10143a43e1d01cb736773148607a78b530417eb76f2c38ad24bf5d0d2c
+- Then: `python -m scripts.prepare_data` once with every cohort present (splits must not change), Phase 5, Phase 6.
 
 ## Next
 1. (done) ISIC 2019 re-runs + `make_paper_tables`.
