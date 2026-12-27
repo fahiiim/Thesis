@@ -235,7 +235,9 @@ def audit(rows: pd.DataFrame, group_stats: dict) -> dict:
 def save_manifest(rows: pd.DataFrame, registry_dir: Path) -> Path:
     registry_dir.mkdir(parents=True, exist_ok=True)
     path = registry_dir / "manifest.parquet"
-    rows.to_parquet(path, index=False)
+    tmp = registry_dir / "manifest.tmp.parquet"  # atomic replace: a job starting mid-write never reads a partial file
+    rows.to_parquet(tmp, index=False)
+    tmp.replace(path)
     return path
 
 
