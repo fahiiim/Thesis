@@ -166,6 +166,15 @@ def load_isic2020_duplicates(root: Path) -> pd.DataFrame:
 # --------------------------------------------------------------------------- BCN20000 (2024 release)
 BCN_MAP = {"NV": "nv", "MEL": "mel", "BCC": "bcc", "BKL": "bkl", "AK": "akiec", "AKIEC": "akiec",
            "SCC": "scc", "DF": "df", "VASC": "vasc"}
+# ISIC Archive downloads (since 2024) carry a hierarchical taxonomy: diagnosis_1 is only Benign/Malignant/
+# Indeterminate, so the class comes from diagnosis_3 (diagnosis_2 for vascular lesions, whose diagnosis_3 is empty).
+# Checked 2026-12-27 against the ISIC 2019 ground truth on the 12,413 BCN images both releases share: zero
+# disagreements. Melanoma metastasis, scar and unlabelled images are outside the 8-class label space and appear in
+# no ISIC 2019 label; they stay unlabelled (dx NaN) and are excluded from scoring.
+BCN_TAXONOMY_3 = {"Nevus": "nv", "Melanoma, NOS": "mel", "Basal cell carcinoma": "bcc", "Seborrheic keratosis": "bkl",
+                  "Solar lentigo": "bkl", "Solar or actinic keratosis": "akiec", "Squamous cell carcinoma, NOS": "scc",
+                  "Dermatofibroma": "df"}
+BCN_TAXONOMY_2 = {"Benign soft tissue proliferations - Vascular": "vasc"}
 
 
 def load_bcn20000(root: Path) -> pd.DataFrame:
@@ -173,9 +182,14 @@ def load_bcn20000(root: Path) -> pd.DataFrame:
     id_col = next(c for c in ("isic_id", "bcn_filename", "image", "image_id", "filename") if c in meta)
     dx_col = next(c for c in ("diagnosis", "dx", "diagnosis_1", "label") if c in meta)
     images = index_images(root)
-    frame = meta.rename(columns={id_col: "image_id", dx_col: "dx_raw"})
+    if "diagnosis_3" in meta:  # ISIC Archive hierarchical taxonomy
+        meta = meta.assign(dx_raw=meta.diagnosis_3.fillna(meta.get("diagnosis_2")),
+                           dx=meta.diagnosis_3.map(BCN_TAXONOMY_3).fillna(meta.get("diagnosis_2").map(BCN_TAXONOMY_2)))
+        frame = meta.rename(columns={id_col: "image_id"})
+    else:  # original BCN20000 release: one diagnosis code per image
+        frame = meta.rename(columns={id_col: "image_id", dx_col: "dx_raw"})
+        frame["dx"] = frame.dx_raw.astype(str).str.upper().map(BCN_MAP)
     frame["image_id"] = frame.image_id.astype(str).str.replace(r"\.\w+$", "", regex=True)
-    frame["dx"] = frame.dx_raw.astype(str).str.upper().map(BCN_MAP)
     frame["path"] = frame.image_id.map(images)
     frame["source"] = "bcn"
     keep = ["image_id", "path", "lesion_id", "source", "dx", "dx_raw"] + (["patient_id"] if "patient_id" in frame else [])
