@@ -198,8 +198,9 @@ def load_bcn20000(root: Path) -> pd.DataFrame:
 
 # --------------------------------------------------------------------------- PH2
 def load_ph2(root: Path) -> pd.DataFrame:
-    """PH2_dataset.txt rows are '||'-separated: name, histology, clinical dx, asymmetry,
-    pigment network, dots/globules, streaks, regression, blue-whitish veil, then colour flags."""
+    """PH2_dataset.txt rows: '||' separates name, histology, clinical dx, the dermoscopic criteria and the colours;
+    inside the criteria cell a single '|' separates asymmetry, pigment network, dots/globules, streaks, regression
+    and blue-whitish veil (official file layout, checked 2026-12-27). Cells are split on both."""
     text = _find(root, ["PH2_dataset.txt"]).read_text(errors="ignore").splitlines()
     rows = []
     for line in text:
