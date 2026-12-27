@@ -9,6 +9,7 @@ jobs:
   set:
     runtime.seed: 1
     data.protocol: ham
+    data.registry: data/registry_v1
 - name: scope-swin-ham-s1
   kind: train
   config: configs/models/scope_swin.yaml
@@ -16,6 +17,7 @@ jobs:
   set:
     runtime.seed: 1
     data.protocol: ham
+    data.registry: data/registry_v1
 - name: bb-swin-ham-s2
   kind: train
   config: configs/models/blackbox_swin.yaml
@@ -23,6 +25,7 @@ jobs:
   set:
     runtime.seed: 2
     data.protocol: ham
+    data.registry: data/registry_v1
 - name: scope-swin-ham-s2
   kind: train
   config: configs/models/scope_swin.yaml
@@ -30,6 +33,7 @@ jobs:
   set:
     runtime.seed: 2
     data.protocol: ham
+    data.registry: data/registry_v1
 - name: bb-swin-ham-s3
   kind: train
   config: configs/models/blackbox_swin.yaml
@@ -37,6 +41,7 @@ jobs:
   set:
     runtime.seed: 3
     data.protocol: ham
+    data.registry: data/registry_v1
 - name: scope-swin-ham-s3
   kind: train
   config: configs/models/scope_swin.yaml
@@ -44,6 +49,7 @@ jobs:
   set:
     runtime.seed: 3
     data.protocol: ham
+    data.registry: data/registry_v1
 - name: bb-convnext-ham-s1
   kind: train
   config: configs/models/blackbox_convnext.yaml
@@ -51,6 +57,7 @@ jobs:
   set:
     runtime.seed: 1
     data.protocol: ham
+    data.registry: data/registry_v1
 - name: scope-convnext-ham-s1
   kind: train
   config: configs/models/scope_convnext.yaml
@@ -60,6 +67,7 @@ jobs:
     data.protocol: ham
     optim.lr_backbone: 0.0001
     optim.lr_additive: 0.003
+    data.registry: data/registry_v1
 - name: scope-swin-ham-nopen-s1
   kind: train
   config: configs/models/scope_swin.yaml
@@ -68,6 +76,7 @@ jobs:
     runtime.seed: 1
     data.protocol: ham
     loss.residual_logit: 0.0
+    data.registry: data/registry_v1
 - name: cbm-swin-ham-s1
   kind: train
   config: configs/models/cbm_swin.yaml
@@ -75,6 +84,7 @@ jobs:
   set:
     runtime.seed: 1
     data.protocol: ham
+    data.registry: data/registry_v1
 - name: cbm-swin-ham-s2
   kind: train
   config: configs/models/cbm_swin.yaml
@@ -82,6 +92,7 @@ jobs:
   set:
     runtime.seed: 2
     data.protocol: ham
+    data.registry: data/registry_v1
 - name: cbm-swin-ham-s3
   kind: train
   config: configs/models/cbm_swin.yaml
@@ -89,6 +100,7 @@ jobs:
   set:
     runtime.seed: 3
     data.protocol: ham
+    data.registry: data/registry_v1
 - name: bcos-vit-ham-s1
   kind: train
   config: configs/models/bcos_vit.yaml
@@ -96,6 +108,7 @@ jobs:
   set:
     runtime.seed: 1
     data.protocol: ham
+    data.registry: data/registry_v1
 - name: pipnet-convnext-ham-s1
   kind: train
   config: configs/models/pipnet_convnext.yaml
@@ -103,6 +116,7 @@ jobs:
   set:
     runtime.seed: 1
     data.protocol: ham
+    data.registry: data/registry_v1
 - name: pipnet-convnext-ham-s2
   kind: train
   config: configs/models/pipnet_convnext.yaml
@@ -110,6 +124,7 @@ jobs:
   set:
     runtime.seed: 2
     data.protocol: ham
+    data.registry: data/registry_v1
 - name: pipnet-convnext-ham-s3
   kind: train
   config: configs/models/pipnet_convnext.yaml
@@ -117,6 +132,7 @@ jobs:
   set:
     runtime.seed: 3
     data.protocol: ham
+    data.registry: data/registry_v1
 - name: posthoc-cbm-swin-ham
   kind: script
   cmd:
@@ -148,6 +164,7 @@ jobs:
     data.protocol: ham
     optim.lr_backbone: 0.0002
     optim.lr_additive: 0.003
+    data.registry: data/registry_v1
 - name: hpo-scope-convnext-lr0.0002-hlr0.01
   kind: train
   config: configs/models/scope_convnext.yaml
@@ -157,6 +174,7 @@ jobs:
     data.protocol: ham
     optim.lr_backbone: 0.0002
     optim.lr_additive: 0.01
+    data.registry: data/registry_v1
 - name: hpo-scope-convnext-hlr0.01
   kind: train
   config: configs/models/scope_convnext.yaml
@@ -166,6 +184,7 @@ jobs:
     data.protocol: ham
     optim.lr_backbone: 0.0001
     optim.lr_additive: 0.01
+    data.registry: data/registry_v1
 - name: calibrate-runs-followup
   kind: script
   cmd:
