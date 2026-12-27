@@ -204,7 +204,7 @@ def load_ph2(root: Path) -> pd.DataFrame:
     text = _find(root, ["PH2_dataset.txt"]).read_text(errors="ignore").splitlines()
     rows = []
     for line in text:
-        cells = [c.strip() for c in line.split("||")]
+        cells = [sub.strip() for c in line.split("||") for sub in c.split("|")]
         if not any(c.startswith("IMD") for c in cells):
             continue
         name_i = next(i for i, c in enumerate(cells) if c.startswith("IMD"))
@@ -326,6 +326,11 @@ def _ddi_dx(value: str) -> str | None:
     return None
 
 
+# SkinCon concepts with an unambiguous counterpart in our vocabulary (2026-12-27). Brown (hyperpigmentation) is not
+# used: it does not separate light from dark brown. Blue and Gray have no positive image in DDI.
+SKINCON_TO_OURS = {"color_red": "Erythema", "color_black": "Black", "color_white": "White(Hypopigmentation)"}
+
+
 def load_ddi(root: Path) -> pd.DataFrame:
     meta = pd.read_csv(_find(root, ["ddi_metadata.csv"]))
     images = index_images(root)
@@ -335,6 +340,13 @@ def load_ddi(root: Path) -> pd.DataFrame:
     frame["path"] = frame.image_id.map(images)
     frame["source"] = "ddi"
     frame["canonical_id"] = None
+    skincon = list(root.rglob("annotations_ddi.csv"))
+    if skincon:  # SkinCon clinical concepts (Daneshjou et al. 2022) that map one-to-one onto ours
+        ann = pd.read_csv(skincon[0])
+        ann = ann.assign(image_id=ann.ImageID.str.replace(r"\.\w+$", "", regex=True)).set_index("image_id")
+        ok = ann["Do not consider this image"] == 0  # annotators flagged these as unusable
+        for ours, theirs in SKINCON_TO_OURS.items():
+            frame[f"c_{ours}"] = frame.image_id.map(ann[theirs].where(ok).astype(float))
     return _finish(frame, "ddi")
 
 
