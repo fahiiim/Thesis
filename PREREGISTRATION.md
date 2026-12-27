@@ -280,3 +280,12 @@ Record every deviation from this document here with its date and reason.
     from ISIC 2019, and excluded from scoring.
   - The PH2 parser assumed one `||` cell per dermoscopic criterion; the official file separates the criteria with
     single `|` inside one cell. Fixed before any PH2 image was scored (`tests/test_sources.py`).
+  - DDI (656 images, Stanford AIMI, downloaded by the user under its data-use agreement; SHA-256 prefix f9099a51fd451932).
+    Concept labels come from SkinCon (official file `annotations_ddi.csv`, prefix a2f59194d8df8cc3). Only SkinCon
+    concepts with an unambiguous counterpart are used: Erythema -> colour red (235 positive), Black -> colour black
+    (29), White (hypopigmentation) -> colour white (22), on the 636 images not flagged 'Do not consider'. Brown
+    (hyperpigmentation) is not used, as it does not separate light from dark brown; Blue and Gray have no positive.
+    E2's DDI part therefore covers three colour concepts.
+  - PAD-UFES-20 is dropped (user decision, 2026-12-27): Mendeley Data blocks scripted downloads and the user
+    cannot download it. The smartphone cohort and the PAD-UFES-20 part of the fairness analysis are not reported;
+    fairness by Fitzpatrick type uses DDI alone.
