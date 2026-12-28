@@ -14,6 +14,8 @@ Sections (each skipped with a note when its inputs do not exist yet):
   e2_concepts      concept AUROC on Derm7pt test, PH2, DDI (SkinCon colours): SCOPE minus joint CBM, bootstrap, Holm.
   e1               ROAD gap and blur SRG (16 px): SCOPE's intrinsic map minus the best post-hoc map, on the same
                    SCOPE model and on the black-box twin, per XAI set (seed 1); superiority; Holm over the family.
+  Phase 7 XAI sections (scripts/xai_tables.py): xai_leaderboard, egahf, e1_v2, e1_nonpert, e2_maps, e4, sanity,
+                   robustness, cd_ranks.
 
 Outputs: paper/tables/<section>.{md,csv} and paper/tables/numbers.json (every value, plus the SHA-256 of
 every input file).
@@ -39,6 +41,8 @@ sys.path.insert(0, str(ROOT))
 from src.evaluation.stats import (N_BOOT, balanced_accuracy, bootstrap_weights, holm, interval,  # noqa: E402
                                   noninferiority, superiority, weighted_mean)
 from src.utils.calibration import ece  # noqa: E402
+sys.path.insert(0, str(ROOT / "scripts"))
+import xai_tables  # noqa: E402
 
 RUNS = ROOT / "runs"
 PROTOCOLS = {"ham": "phase2", "isic19": "phase3"}
@@ -185,7 +189,7 @@ def classification(inputs: dict, numbers: dict, out_dir: Path) -> list[str]:
 
 
 def e3(inputs: dict, numbers: dict, out_dir: Path, n_boot: int, suffix: str = "", pairs=None, name: str = "e3",
-       title: str = "E3") -> list[str]:
+       title: str = "E3", rule: str = "bal") -> list[str]:
     """``suffix`` "_alt": the secondary checkpoint rule (best validation balanced accuracy; sensitivity only).
     ``pairs``/``name``: another comparison family (SCOPE-v2), with its own Holm correction."""
     rows, notes, pvals, results = [], [], {}, {}
@@ -204,7 +208,8 @@ def e3(inputs: dict, numbers: dict, out_dir: Path, n_boot: int, suffix: str = ""
             w = bootstrap_weights(first_scope.group, n_boot, seed=0)
             diffs_boot, diffs = [], []
             for s, (a, b) in loaded.items():
-                ca, cb = a.bal.argmax(1) == y, b.bal.argmax(1) == y
+                za, zb = (a.bal, b.bal) if rule == "bal" else (a.raw, b.raw)  # raw argmax: preregistered secondary
+                ca, cb = za.argmax(1) == y, zb.argmax(1) == y
                 point = balanced_accuracy(ca, y, k) - balanced_accuracy(cb, y, k)
                 boot = balanced_accuracy(ca, y, k, w) - balanced_accuracy(cb, y, k, w)
                 res = noninferiority(boot, point, MARGIN)
@@ -222,9 +227,10 @@ def e3(inputs: dict, numbers: dict, out_dir: Path, n_boot: int, suffix: str = ""
     for r in rows:
         r["p_holm"] = f"{adj[r['protocol'] + '/' + r['backbone']]:.4f}" if r.pop("primary", False) else ""
     numbers[name + suffix] = {"margin": MARGIN, "n_boot": n_boot, "results": results, "p_holm": adj}
-    rule = (" Secondary checkpoint rule (best validation balanced accuracy): sensitivity analysis only."
-            if suffix else "")
-    write(pd.DataFrame(rows), out_dir / f"{name}{suffix}", f"{title}{rule}: balanced accuracy, SCOPE minus black box (balanced-BCTS argmax, "
+    caption_rule = (" Secondary checkpoint rule (best validation balanced accuracy): sensitivity analysis only."
+                    if suffix else "")
+    decision = "balanced-BCTS argmax" if rule == "bal" else "raw argmax"
+    write(pd.DataFrame(rows), out_dir / f"{name}{suffix}", f"{title}{caption_rule}: balanced accuracy, SCOPE minus black box ({decision}, "
           "points; 95% grouped paired bootstrap interval; non-inferior if the lower bound > -1.5). Holm over the "
           "primary (pooled or single-seed) comparison of each protocol and backbone.")
     return notes
@@ -562,15 +568,104 @@ def e3_v2(inputs: dict, numbers: dict, out_dir: Path, n_boot: int) -> list[str]:
               title="E3 for SCOPE-v2 (secondary, declared 2026-12-27)")
 
 
+def e3_raw(inputs: dict, numbers: dict, out_dir: Path, n_boot: int) -> list[str]:
+    return e3(inputs, numbers, out_dir, n_boot, name="e3_raw", title="E3, raw argmax (preregistered secondary)", rule="raw")
+
+
+def e3_v2_raw(inputs: dict, numbers: dict, out_dir: Path, n_boot: int) -> list[str]:
+    return e3(inputs, numbers, out_dir, n_boot, pairs=[("swin", "scope-swin-v2", "bb-swin", (1, 2, 3))], name="e3_v2_raw",
+              title="E3 for SCOPE-v2, raw argmax (secondary)", rule="raw")
+
+
 def e2_concepts_v2(inputs: dict, numbers: dict, out_dir: Path, n_boot: int) -> list[str]:
     return e2_concepts(inputs, numbers, out_dir, n_boot, scope_fam="scope-swin-v2",
                        comparators=(("joint CBM-v2", "cbm-swin-v2"), ("SCOPE-v1", "scope-swin")),
                        name="e2_concepts_v2", title="E2 for SCOPE-v2 (secondary, declared 2026-12-27)")
 
 
-SECTIONS = {"classification": classification, "e3": e3, "e3_alt": e3_alt, "e3_v2": e3_v2, "loso": loso,
+SECTIONS = {"classification": classification, "e3": e3, "e3_raw": e3_raw, "e3_alt": e3_alt, "e3_v2": e3_v2,
+            "e3_v2_raw": e3_v2_raw, "loso": loso,
             "external": external, "e2_concepts": e2_concepts, "e2_concepts_v2": e2_concepts_v2, "e1": e1}
-NEEDS_BOOT = {"e3", "e3_alt", "e3_v2", "loso", "e2_concepts", "e2_concepts_v2", "e1"}
+NEEDS_BOOT = {"e3", "e3_raw", "e3_alt", "e3_v2", "e3_v2_raw", "loso", "e2_concepts", "e2_concepts_v2", "e1"}
+
+
+ABLATIONS = {  # (label, reference run template, ablation run template, seeds); {s} = seed
+    "v2": [("no residual channel", "phase2b/scope-swin-ham-v2-s{s}", "phase2b/abl-scope-swin-ham-v2-no-residual-s{s}"),
+           ("no pixel-level concept masks", "phase2b/scope-swin-ham-v2-s{s}", "phase2b/abl-scope-swin-ham-v2-no-pixel-s{s}")],
+    "v1": [("no prior alignment", "phase2/scope-swin-ham-s{s}", "phase4/abl-scope-swin-ham-no-align"),
+           ("no artifact counterfactuals", "phase2/scope-swin-ham-s{s}", "phase4/abl-scope-swin-ham-no-artifact"),
+           ("no pixel-level concept masks", "phase2/scope-swin-ham-s{s}", "phase4/abl-scope-swin-ham-no-pixel"),
+           ("no MONET pseudo-labels", "phase2/scope-swin-ham-s{s}", "phase4/abl-scope-swin-ham-no-pseudo"),
+           ("no residual channel", "phase2/scope-swin-ham-s{s}", "phase4/abl-scope-swin-ham-no-residual"),
+           ("signed head (W unconstrained)", "phase2/scope-swin-ham-s{s}", "phase4/abl-scope-swin-ham-signed-head"),
+           ("black box + artifact augmentation", "phase2/bb-swin-ham-s{s}", "phase4/abl-bb-swin-ham-artifact-aug")],
+}
+
+
+def ablations(inputs: dict, numbers: dict, out_dir: Path, n_boot: int) -> list[str]:
+    """SCOPE ablations on HAM10000 (balanced-BCTS argmax): SCOPE-v2 with three seeds (the ablation evidence, seeds
+    pooled within each bootstrap draw) and the one-seed v1 ablations (exploratory). Ablation minus its reference."""
+    rows, results, notes = [], {}, []
+    for version, items in ABLATIONS.items():
+        seeds = (1, 2, 3) if version == "v2" else (1,)
+        for label, ref_t, abl_t in items:
+            pairs = [(RUNS / ref_t.format(s=s), RUNS / abl_t.format(s=s)) for s in seeds]
+            if not all((a / "calibration.json").exists() and (b / "calibration.json").exists() for a, b in pairs):
+                notes.append(f"ablations: missing runs for {version}/{label}")
+                continue
+            loaded = [(Run(a, inputs), Run(b, inputs)) for a, b in pairs]
+            first = loaded[0][0]
+            for a, b in loaded:
+                assert (a.image_id == first.image_id).all() and (b.image_id == first.image_id).all()
+            y, k = first.y, len(first.classes)
+            w = bootstrap_weights(first.group, n_boot, seed=0)
+            boots, points = [], []
+            for a, b in loaded:
+                ca, cb = b.bal.argmax(1) == y, a.bal.argmax(1) == y  # ablation, reference
+                points.append(balanced_accuracy(ca, y, k) - balanced_accuracy(cb, y, k))
+                boots.append(balanced_accuracy(ca, y, k, w) - balanced_accuracy(cb, y, k, w))
+            boot, point = np.mean(boots, 0), float(np.mean(points))
+            lo, hi = np.nanpercentile(boot, [2.5, 97.5])
+            m_ref = [a.metrics() for a, _ in loaded]
+            m_abl = [b.metrics() for _, b in loaded]
+
+            def agg(ms, key, pct=True):
+                vals = [m[key] for m in ms if key in m]
+                if not vals:
+                    return ""
+                return fmt(float(np.mean(vals)), float(np.std(vals, ddof=1)) if len(vals) > 1 else None, pct=pct)
+            key = f"{version}/{label}"
+            results[key] = {"diff": point, "lo": float(lo), "hi": float(hi), "seeds": list(seeds),
+                            "reference": [m["bal_acc"] for m in m_ref], "ablation": [m["bal_acc"] for m in m_abl],
+                            "residual_share": [m.get("decision_residual_share") for m in m_abl]}
+            rows.append({"version": "SCOPE-v2 (3 seeds)" if version == "v2" else "SCOPE-v1 (seed 1, exploratory)",
+                         "ablation": label, "bal_acc_reference": agg(m_ref, "bal_acc"),
+                         "bal_acc_ablation": agg(m_abl, "bal_acc"), "difference": f"{point * 100:+.2f}",
+                         "ci95": f"[{lo * 100:+.2f}, {hi * 100:+.2f}]",
+                         "macro_auroc": agg(m_abl, "macro_auroc", pct=False), "mel_sens": agg(m_abl, "mel_sens"),
+                         "ece": agg(m_abl, "ece"),
+                         "residual_share": agg(m_abl, "decision_residual_share", pct=False)})
+    numbers["ablations"] = results
+    write(pd.DataFrame(rows), out_dir / "ablations", "SCOPE ablations, HAM10000 test (balanced-BCTS argmax, %): "
+          "ablation minus its reference model (full SCOPE, or the black box for the artifact-augmentation row); 95% "
+          "grouped paired bootstrap interval, seeds pooled within each draw. residual_share: mean share of the "
+          "decision carried by the residual channel.")
+    return notes
+
+
+SECTIONS["ablations"] = ablations
+NEEDS_BOOT.add("ablations")
+
+
+def _xai_section(fn, boot: bool):
+    """Phase 7 XAI sections live in scripts/xai_tables.py; they also need the input-hash helpers."""
+    if boot:
+        return lambda inputs, numbers, out, n_boot: fn(inputs, numbers, out, rel, sha256, n_boot)
+    return lambda inputs, numbers, out: fn(inputs, numbers, out, rel, sha256)
+
+
+SECTIONS.update({k: _xai_section(f, k in xai_tables.NEEDS_BOOT) for k, f in xai_tables.SECTIONS.items()})
+NEEDS_BOOT |= xai_tables.NEEDS_BOOT
 
 
 def main(argv=None) -> int:
