@@ -1,0 +1,487 @@
+model,model_key,fused,variant,neural,metric,set,n,neural_mean,fused_mean,difference,ci95,p,anchoring_exact,srg_noninferior_0.02,p_holm
+Black box (Swin V2-B),bb-swin,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,AM-IoU,HAM10000 test,600,0.4598,0.5256,0.0658,"[+0.0599, +0.0721]",0.001,1.0,,0.003
+Black box (Swin V2-B),bb-swin,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,AM-IoU,PH2,200,0.5092,0.5591,0.0499,"[+0.0431, +0.0568]",0.001,1.0,,0.003
+Black box (Swin V2-B),bb-swin,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,AM-IoU,MSK,202,0.3611,0.4191,0.058,"[+0.0441, +0.0726]",0.001,1.0,,0.003
+Black box (Swin V2-B),bb-swin,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,"SRG (blur, 16 px)",HAM10000 test,600,1.87,1.8869,0.0169,"[+0.0029, +0.0307]",0.015,1.0,yes,0.06
+Black box (Swin V2-B),bb-swin,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,"SRG (blur, 16 px)",PH2,200,1.1244,1.103,-0.0214,"[-0.0364, -0.0046]",0.015,1.0,no,0.06
+Black box (Swin V2-B),bb-swin,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,"SRG (blur, 16 px)",Derm7pt,300,1.5414,1.5091,-0.0323,"[-0.0525, -0.0136]",0.003,1.0,no,0.018
+Black box (Swin V2-B),bb-swin,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,"SRG (blur, 16 px)",MSK,300,1.7191,1.7239,0.0048,"[-0.0171, +0.0267]",0.6497,1.0,yes,0.6497
+Black box (Swin V2-B),bb-swin,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,"SRG (blur, 16 px)",BCN20000,300,2.2752,2.2984,0.0232,"[-0.0036, +0.0512]",0.091,1.0,yes,0.1819
+Black box (Swin V2-B),bb-swin,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,"SRG (blur, 16 px)",DDI,300,2.2393,2.2175,-0.0218,"[-0.0398, -0.0047]",0.011,1.0,no,0.055
+Black box (Swin V2-B),bb-swin,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,ROAD gap,HAM10000 test,600,0.3681,0.3779,0.0098,"[+0.0012, +0.0183]",0.02,1.0,,0.06
+Black box (Swin V2-B),bb-swin,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,ROAD gap,PH2,200,0.2344,0.2593,0.025,"[+0.0144, +0.0350]",0.001,1.0,,0.006
+Black box (Swin V2-B),bb-swin,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,ROAD gap,Derm7pt,300,0.2841,0.2917,0.0076,"[-0.0035, +0.0187]",0.1939,1.0,,0.3878
+Black box (Swin V2-B),bb-swin,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,ROAD gap,MSK,300,0.3679,0.3825,0.0147,"[+0.0048, +0.0248]",0.005,1.0,,0.02
+Black box (Swin V2-B),bb-swin,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,ROAD gap,BCN20000,300,0.3792,0.3968,0.0176,"[+0.0071, +0.0289]",0.003,1.0,,0.015
+Black box (Swin V2-B),bb-swin,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,ROAD gap,DDI,300,0.3466,0.3445,-0.0022,"[-0.0114, +0.0073]",0.6787,1.0,,0.6787
+Black box (Swin V2-B),bb-swin,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,AM-IoU,HAM10000 test,600,0.4598,0.5383,0.0785,"[+0.0703, +0.0872]",0.001,,,0.003
+Black box (Swin V2-B),bb-swin,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,AM-IoU,PH2,200,0.5092,0.5591,0.0499,"[+0.0413, +0.0590]",0.001,,,0.003
+Black box (Swin V2-B),bb-swin,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,AM-IoU,MSK,202,0.3611,0.4128,0.0517,"[+0.0398, +0.0647]",0.001,,,0.003
+Black box (Swin V2-B),bb-swin,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,"SRG (blur, 16 px)",HAM10000 test,600,1.87,1.9114,0.0414,"[+0.0213, +0.0622]",0.001,,yes,0.006
+Black box (Swin V2-B),bb-swin,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,"SRG (blur, 16 px)",PH2,200,1.1244,1.1167,-0.0077,"[-0.0239, +0.0086]",0.3388,,no,1.0
+Black box (Swin V2-B),bb-swin,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,"SRG (blur, 16 px)",Derm7pt,300,1.5414,1.507,-0.0344,"[-0.0505, -0.0188]",0.001,,no,0.006
+Black box (Swin V2-B),bb-swin,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,"SRG (blur, 16 px)",MSK,300,1.7191,1.7297,0.0105,"[-0.0092, +0.0300]",0.3108,,yes,1.0
+Black box (Swin V2-B),bb-swin,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,"SRG (blur, 16 px)",BCN20000,300,2.2752,2.2809,0.0057,"[-0.0076, +0.0190]",0.3998,,yes,1.0
+Black box (Swin V2-B),bb-swin,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,"SRG (blur, 16 px)",DDI,300,2.2393,2.2357,-0.0037,"[-0.0129, +0.0054]",0.4318,,yes,1.0
+Black box (Swin V2-B),bb-swin,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,ROAD gap,HAM10000 test,600,0.3681,0.4015,0.0334,"[+0.0250, +0.0425]",0.001,,,0.006
+Black box (Swin V2-B),bb-swin,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,ROAD gap,PH2,200,0.2344,0.2421,0.0078,"[+0.0013, +0.0139]",0.017,,,0.051
+Black box (Swin V2-B),bb-swin,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,ROAD gap,Derm7pt,300,0.2841,0.2892,0.0052,"[-0.0008, +0.0111]",0.085,,,0.1699
+Black box (Swin V2-B),bb-swin,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,ROAD gap,MSK,300,0.3679,0.3865,0.0186,"[+0.0116, +0.0261]",0.001,,,0.006
+Black box (Swin V2-B),bb-swin,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,ROAD gap,BCN20000,300,0.3792,0.3858,0.0066,"[+0.0016, +0.0117]",0.009,,,0.036
+Black box (Swin V2-B),bb-swin,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,ROAD gap,DDI,300,0.3466,0.3491,0.0024,"[-0.0026, +0.0078]",0.3428,,,0.3428
+Black box (Swin V2-B),bb-swin,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,AM-IoU,HAM10000 test,600,0.4598,0.5033,0.0435,"[+0.0395, +0.0475]",0.001,,,0.003
+Black box (Swin V2-B),bb-swin,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,AM-IoU,PH2,200,0.5092,0.5445,0.0353,"[+0.0301, +0.0410]",0.001,,,0.003
+Black box (Swin V2-B),bb-swin,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,AM-IoU,MSK,202,0.3611,0.397,0.0359,"[+0.0276, +0.0449]",0.001,,,0.003
+Black box (Swin V2-B),bb-swin,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,"SRG (blur, 16 px)",HAM10000 test,600,1.87,1.8895,0.0195,"[+0.0085, +0.0312]",0.002,,yes,0.012
+Black box (Swin V2-B),bb-swin,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,"SRG (blur, 16 px)",PH2,200,1.1244,1.1128,-0.0116,"[-0.0237, +0.0005]",0.065,,no,0.2599
+Black box (Swin V2-B),bb-swin,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,"SRG (blur, 16 px)",Derm7pt,300,1.5414,1.5237,-0.0177,"[-0.0294, -0.0055]",0.006,,no,0.03
+Black box (Swin V2-B),bb-swin,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,"SRG (blur, 16 px)",MSK,300,1.7191,1.7264,0.0073,"[-0.0070, +0.0215]",0.3048,,yes,0.6097
+Black box (Swin V2-B),bb-swin,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,"SRG (blur, 16 px)",BCN20000,300,2.2752,2.2797,0.0045,"[-0.0067, +0.0152]",0.4408,,yes,0.6097
+Black box (Swin V2-B),bb-swin,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,"SRG (blur, 16 px)",DDI,300,2.2393,2.2324,-0.0069,"[-0.0150, +0.0012]",0.097,,yes,0.2909
+Black box (Swin V2-B),bb-swin,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,ROAD gap,HAM10000 test,600,0.3681,0.3759,0.0078,"[+0.0019, +0.0139]",0.005,,,0.015
+Black box (Swin V2-B),bb-swin,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,ROAD gap,PH2,200,0.2344,0.2497,0.0153,"[+0.0093, +0.0214]",0.001,,,0.006
+Black box (Swin V2-B),bb-swin,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,ROAD gap,Derm7pt,300,0.2841,0.2888,0.0048,"[-0.0009, +0.0103]",0.1039,,,0.1359
+Black box (Swin V2-B),bb-swin,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,ROAD gap,MSK,300,0.3679,0.3844,0.0165,"[+0.0114, +0.0222]",0.001,,,0.006
+Black box (Swin V2-B),bb-swin,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,ROAD gap,BCN20000,300,0.3792,0.3865,0.0073,"[+0.0023, +0.0125]",0.003,,,0.012
+Black box (Swin V2-B),bb-swin,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,ROAD gap,DDI,300,0.3466,0.3511,0.0044,"[-0.0002, +0.0095]",0.068,,,0.1359
+Black box (Swin V2-B),bb-swin,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,AM-IoU,HAM10000 test,600,0.4985,0.565,0.0665,"[+0.0600, +0.0734]",0.001,1.0,,0.003
+Black box (Swin V2-B),bb-swin,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,AM-IoU,PH2,200,0.526,0.575,0.049,"[+0.0422, +0.0560]",0.001,1.0,,0.003
+Black box (Swin V2-B),bb-swin,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,AM-IoU,MSK,202,0.4046,0.4684,0.0638,"[+0.0471, +0.0811]",0.001,1.0,,0.003
+Black box (Swin V2-B),bb-swin,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,"SRG (blur, 16 px)",HAM10000 test,600,1.8194,1.8396,0.0202,"[+0.0075, +0.0328]",0.002,1.0,yes,0.012
+Black box (Swin V2-B),bb-swin,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,"SRG (blur, 16 px)",PH2,200,1.1173,1.0948,-0.0225,"[-0.0371, -0.0077]",0.005,1.0,no,0.025
+Black box (Swin V2-B),bb-swin,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,"SRG (blur, 16 px)",Derm7pt,300,1.5071,1.4764,-0.0307,"[-0.0521, -0.0104]",0.008,1.0,no,0.032
+Black box (Swin V2-B),bb-swin,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,"SRG (blur, 16 px)",MSK,300,1.7364,1.7377,0.0013,"[-0.0161, +0.0188]",0.9055,1.0,yes,1.0
+Black box (Swin V2-B),bb-swin,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,"SRG (blur, 16 px)",BCN20000,300,2.3092,2.313,0.0038,"[-0.0184, +0.0274]",0.7526,1.0,yes,1.0
+Black box (Swin V2-B),bb-swin,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,"SRG (blur, 16 px)",DDI,300,2.2147,2.2122,-0.0025,"[-0.0204, +0.0151]",0.7806,1.0,no,1.0
+Black box (Swin V2-B),bb-swin,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,ROAD gap,HAM10000 test,600,0.3855,0.4083,0.0229,"[+0.0143, +0.0311]",0.001,1.0,,0.006
+Black box (Swin V2-B),bb-swin,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,ROAD gap,PH2,200,0.2169,0.2556,0.0387,"[+0.0261, +0.0503]",0.001,1.0,,0.006
+Black box (Swin V2-B),bb-swin,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,ROAD gap,Derm7pt,300,0.283,0.2959,0.0129,"[+0.0006, +0.0249]",0.04,1.0,,0.08
+Black box (Swin V2-B),bb-swin,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,ROAD gap,MSK,300,0.3764,0.3945,0.0181,"[+0.0076, +0.0287]",0.001,1.0,,0.006
+Black box (Swin V2-B),bb-swin,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,ROAD gap,BCN20000,300,0.3882,0.4006,0.0123,"[+0.0007, +0.0251]",0.042,1.0,,0.08
+Black box (Swin V2-B),bb-swin,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,ROAD gap,DDI,300,0.3365,0.3497,0.0131,"[+0.0032, +0.0239]",0.015,1.0,,0.045
+Black box (Swin V2-B),bb-swin,EG-HAF (Grad-CAM),egahf,Grad-CAM,AM-IoU,HAM10000 test,600,0.4985,0.5935,0.095,"[+0.0842, +0.1068]",0.001,,,0.003
+Black box (Swin V2-B),bb-swin,EG-HAF (Grad-CAM),egahf,Grad-CAM,AM-IoU,PH2,200,0.526,0.5783,0.0523,"[+0.0424, +0.0635]",0.001,,,0.003
+Black box (Swin V2-B),bb-swin,EG-HAF (Grad-CAM),egahf,Grad-CAM,AM-IoU,MSK,202,0.4046,0.4804,0.0758,"[+0.0574, +0.0949]",0.001,,,0.003
+Black box (Swin V2-B),bb-swin,EG-HAF (Grad-CAM),egahf,Grad-CAM,"SRG (blur, 16 px)",HAM10000 test,600,1.8194,1.8516,0.0322,"[+0.0138, +0.0500]",0.001,,yes,0.006
+Black box (Swin V2-B),bb-swin,EG-HAF (Grad-CAM),egahf,Grad-CAM,"SRG (blur, 16 px)",PH2,200,1.1173,1.1064,-0.0109,"[-0.0248, +0.0028]",0.1139,,no,0.3418
+Black box (Swin V2-B),bb-swin,EG-HAF (Grad-CAM),egahf,Grad-CAM,"SRG (blur, 16 px)",Derm7pt,300,1.5071,1.4814,-0.0256,"[-0.0410, -0.0103]",0.003,,no,0.015
+Black box (Swin V2-B),bb-swin,EG-HAF (Grad-CAM),egahf,Grad-CAM,"SRG (blur, 16 px)",MSK,300,1.7364,1.736,-0.0004,"[-0.0163, +0.0160]",0.9245,,yes,0.9245
+Black box (Swin V2-B),bb-swin,EG-HAF (Grad-CAM),egahf,Grad-CAM,"SRG (blur, 16 px)",BCN20000,300,2.3092,2.3022,-0.007,"[-0.0189, +0.0047]",0.2619,,yes,0.5237
+Black box (Swin V2-B),bb-swin,EG-HAF (Grad-CAM),egahf,Grad-CAM,"SRG (blur, 16 px)",DDI,300,2.2147,2.2018,-0.0129,"[-0.0228, -0.0026]",0.017,,no,0.068
+Black box (Swin V2-B),bb-swin,EG-HAF (Grad-CAM),egahf,Grad-CAM,ROAD gap,HAM10000 test,600,0.3855,0.42,0.0345,"[+0.0270, +0.0426]",0.001,,,0.006
+Black box (Swin V2-B),bb-swin,EG-HAF (Grad-CAM),egahf,Grad-CAM,ROAD gap,PH2,200,0.2169,0.2332,0.0163,"[+0.0098, +0.0225]",0.001,,,0.006
+Black box (Swin V2-B),bb-swin,EG-HAF (Grad-CAM),egahf,Grad-CAM,ROAD gap,Derm7pt,300,0.283,0.2872,0.0042,"[-0.0028, +0.0110]",0.2269,,,0.4538
+Black box (Swin V2-B),bb-swin,EG-HAF (Grad-CAM),egahf,Grad-CAM,ROAD gap,MSK,300,0.3764,0.3936,0.0172,"[+0.0105, +0.0245]",0.001,,,0.006
+Black box (Swin V2-B),bb-swin,EG-HAF (Grad-CAM),egahf,Grad-CAM,ROAD gap,BCN20000,300,0.3882,0.3901,0.0018,"[-0.0028, +0.0068]",0.4728,,,0.4728
+Black box (Swin V2-B),bb-swin,EG-HAF (Grad-CAM),egahf,Grad-CAM,ROAD gap,DDI,300,0.3365,0.3438,0.0073,"[+0.0019, +0.0128]",0.009,,,0.027
+Black box (Swin V2-B),bb-swin,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,AM-IoU,HAM10000 test,600,0.4985,0.5443,0.0458,"[+0.0411, +0.0504]",0.001,,,0.003
+Black box (Swin V2-B),bb-swin,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,AM-IoU,PH2,200,0.526,0.562,0.036,"[+0.0306, +0.0415]",0.001,,,0.003
+Black box (Swin V2-B),bb-swin,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,AM-IoU,MSK,202,0.4046,0.4533,0.0487,"[+0.0378, +0.0608]",0.001,,,0.003
+Black box (Swin V2-B),bb-swin,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,"SRG (blur, 16 px)",HAM10000 test,600,1.8194,1.8374,0.018,"[+0.0085, +0.0280]",0.001,,yes,0.006
+Black box (Swin V2-B),bb-swin,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,"SRG (blur, 16 px)",PH2,200,1.1173,1.1083,-0.009,"[-0.0203, +0.0017]",0.1139,,no,0.3418
+Black box (Swin V2-B),bb-swin,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,"SRG (blur, 16 px)",Derm7pt,300,1.5071,1.4919,-0.0152,"[-0.0279, -0.0024]",0.022,,no,0.1099
+Black box (Swin V2-B),bb-swin,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,"SRG (blur, 16 px)",MSK,300,1.7364,1.7345,-0.0019,"[-0.0129, +0.0091]",0.7356,,yes,1.0
+Black box (Swin V2-B),bb-swin,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,"SRG (blur, 16 px)",BCN20000,300,2.3092,2.306,-0.0032,"[-0.0126, +0.0066]",0.5247,,yes,1.0
+Black box (Swin V2-B),bb-swin,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,"SRG (blur, 16 px)",DDI,300,2.2147,2.2071,-0.0076,"[-0.0154, +0.0004]",0.065,,yes,0.2599
+Black box (Swin V2-B),bb-swin,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,ROAD gap,HAM10000 test,600,0.3855,0.4009,0.0154,"[+0.0104, +0.0207]",0.001,,,0.006
+Black box (Swin V2-B),bb-swin,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,ROAD gap,PH2,200,0.2169,0.2372,0.0203,"[+0.0138, +0.0264]",0.001,,,0.006
+Black box (Swin V2-B),bb-swin,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,ROAD gap,Derm7pt,300,0.283,0.2914,0.0083,"[+0.0010, +0.0156]",0.024,,,0.048
+Black box (Swin V2-B),bb-swin,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,ROAD gap,MSK,300,0.3764,0.3915,0.015,"[+0.0092, +0.0209]",0.001,,,0.006
+Black box (Swin V2-B),bb-swin,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,ROAD gap,BCN20000,300,0.3882,0.3878,-0.0004,"[-0.0051, +0.0044]",0.8326,,,0.8326
+Black box (Swin V2-B),bb-swin,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,ROAD gap,DDI,300,0.3365,0.3445,0.008,"[+0.0026, +0.0135]",0.004,,,0.012
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,AM-IoU,HAM10000 test,600,0.2369,0.2769,0.04,"[+0.0366, +0.0432]",0.001,1.0,,0.003
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,AM-IoU,PH2,200,0.2212,0.2535,0.0323,"[+0.0274, +0.0373]",0.001,1.0,,0.003
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,AM-IoU,MSK,202,0.3288,0.4056,0.0768,"[+0.0572, +0.0962]",0.001,1.0,,0.003
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,"SRG (blur, 16 px)",HAM10000 test,600,0.9063,1.0318,0.1255,"[+0.1033, +0.1486]",0.001,1.0,yes,0.006
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,"SRG (blur, 16 px)",PH2,200,0.4785,0.5341,0.0556,"[+0.0210, +0.0900]",0.003,1.0,yes,0.009
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,"SRG (blur, 16 px)",Derm7pt,300,1.4691,1.566,0.097,"[+0.0634, +0.1324]",0.001,1.0,yes,0.006
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,"SRG (blur, 16 px)",MSK,300,1.4854,1.5149,0.0294,"[+0.0081, +0.0524]",0.006,1.0,yes,0.012
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,"SRG (blur, 16 px)",BCN20000,300,1.9461,2.0324,0.0863,"[+0.0517, +0.1207]",0.001,1.0,yes,0.006
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,"SRG (blur, 16 px)",DDI,300,1.1013,1.103,0.0017,"[-0.0173, +0.0218]",0.8556,1.0,yes,0.8556
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,ROAD gap,HAM10000 test,600,-0.0707,-0.0914,-0.0207,"[-0.0374, -0.0053]",0.011,1.0,,0.044
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,ROAD gap,PH2,200,-0.0404,-0.0877,-0.0473,"[-0.0709, -0.0242]",0.001,1.0,,0.006
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,ROAD gap,Derm7pt,300,0.1174,0.079,-0.0384,"[-0.0585, -0.0185]",0.002,1.0,,0.01
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,ROAD gap,MSK,300,0.2596,0.2479,-0.0117,"[-0.0244, +0.0009]",0.064,1.0,,0.1919
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,ROAD gap,BCN20000,300,0.1947,0.1907,-0.004,"[-0.0217, +0.0139]",0.6877,1.0,,0.6877
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,ROAD gap,DDI,300,0.1277,0.122,-0.0057,"[-0.0171, +0.0063]",0.3428,1.0,,0.6857
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,AM-IoU,HAM10000 test,600,0.2369,0.2793,0.0424,"[+0.0384, +0.0464]",0.001,,,0.003
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,AM-IoU,PH2,200,0.2212,0.2539,0.0327,"[+0.0268, +0.0389]",0.001,,,0.003
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,AM-IoU,MSK,202,0.3288,0.4085,0.0797,"[+0.0645, +0.0940]",0.001,,,0.003
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,"SRG (blur, 16 px)",HAM10000 test,600,0.9063,1.0711,0.1648,"[+0.1293, +0.2028]",0.001,,yes,0.006
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,"SRG (blur, 16 px)",PH2,200,0.4785,0.5781,0.0996,"[+0.0379, +0.1623]",0.002,,yes,0.006
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,"SRG (blur, 16 px)",Derm7pt,300,1.4691,1.6471,0.1781,"[+0.1258, +0.2331]",0.001,,yes,0.006
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,"SRG (blur, 16 px)",MSK,300,1.4854,1.5481,0.0626,"[+0.0316, +0.0949]",0.001,,yes,0.006
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,"SRG (blur, 16 px)",BCN20000,300,1.9461,2.0827,0.1366,"[+0.0864, +0.1917]",0.001,,yes,0.006
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,"SRG (blur, 16 px)",DDI,300,1.1013,1.0883,-0.013,"[-0.0333, +0.0066]",0.2009,,no,0.2009
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,ROAD gap,HAM10000 test,600,-0.0707,-0.0334,0.0373,"[+0.0274, +0.0468]",0.001,,,0.006
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,ROAD gap,PH2,200,-0.0404,-0.0311,0.0093,"[-0.0057, +0.0248]",0.2499,,,0.4478
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,ROAD gap,Derm7pt,300,0.1174,0.1426,0.0252,"[+0.0131, +0.0378]",0.002,,,0.01
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,ROAD gap,MSK,300,0.2596,0.2719,0.0123,"[+0.0027, +0.0217]",0.01,,,0.03
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,ROAD gap,BCN20000,300,0.1947,0.215,0.0203,"[+0.0076, +0.0345]",0.002,,,0.01
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,ROAD gap,DDI,300,0.1277,0.1327,0.005,"[-0.0029, +0.0125]",0.2239,,,0.4478
+SCOPE-v1 (Swin V2-B),scope-swin,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,AM-IoU,HAM10000 test,600,0.2369,0.2613,0.0244,"[+0.0222, +0.0266]",0.001,,,0.003
+SCOPE-v1 (Swin V2-B),scope-swin,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,AM-IoU,PH2,200,0.2212,0.2398,0.0186,"[+0.0153, +0.0222]",0.001,,,0.003
+SCOPE-v1 (Swin V2-B),scope-swin,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,AM-IoU,MSK,202,0.3288,0.3832,0.0544,"[+0.0436, +0.0651]",0.001,,,0.003
+SCOPE-v1 (Swin V2-B),scope-swin,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,"SRG (blur, 16 px)",HAM10000 test,600,0.9063,0.9989,0.0926,"[+0.0750, +0.1100]",0.001,,yes,0.006
+SCOPE-v1 (Swin V2-B),scope-swin,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,"SRG (blur, 16 px)",PH2,200,0.4785,0.5271,0.0486,"[+0.0178, +0.0795]",0.004,,yes,0.008
+SCOPE-v1 (Swin V2-B),scope-swin,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,"SRG (blur, 16 px)",Derm7pt,300,1.4691,1.5592,0.0901,"[+0.0627, +0.1189]",0.001,,yes,0.006
+SCOPE-v1 (Swin V2-B),scope-swin,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,"SRG (blur, 16 px)",MSK,300,1.4854,1.5181,0.0326,"[+0.0153, +0.0509]",0.001,,yes,0.006
+SCOPE-v1 (Swin V2-B),scope-swin,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,"SRG (blur, 16 px)",BCN20000,300,1.9461,2.0143,0.0682,"[+0.0420, +0.0970]",0.001,,yes,0.006
+SCOPE-v1 (Swin V2-B),scope-swin,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,"SRG (blur, 16 px)",DDI,300,1.1013,1.1035,0.0022,"[-0.0098, +0.0145]",0.7206,,yes,0.7206
+SCOPE-v1 (Swin V2-B),scope-swin,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,ROAD gap,HAM10000 test,600,-0.0707,-0.0585,0.0122,"[+0.0037, +0.0207]",0.006,,,0.036
+SCOPE-v1 (Swin V2-B),scope-swin,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,ROAD gap,PH2,200,-0.0404,-0.0482,-0.0077,"[-0.0212, +0.0051]",0.2549,,,0.7646
+SCOPE-v1 (Swin V2-B),scope-swin,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,ROAD gap,Derm7pt,300,0.1174,0.1151,-0.0023,"[-0.0126, +0.0081]",0.6567,,,0.7916
+SCOPE-v1 (Swin V2-B),scope-swin,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,ROAD gap,MSK,300,0.2596,0.2629,0.0033,"[-0.0039, +0.0107]",0.3958,,,0.7916
+SCOPE-v1 (Swin V2-B),scope-swin,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,ROAD gap,BCN20000,300,0.1947,0.2032,0.0086,"[-0.0022, +0.0199]",0.1499,,,0.7496
+SCOPE-v1 (Swin V2-B),scope-swin,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,ROAD gap,DDI,300,0.1277,0.1323,0.0046,"[-0.0017, +0.0108]",0.1509,,,0.7496
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,AM-IoU,HAM10000 test,600,0.1977,0.241,0.0433,"[+0.0395, +0.0472]",0.001,1.0,,0.003
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,AM-IoU,PH2,200,0.1915,0.224,0.0325,"[+0.0275, +0.0380]",0.001,1.0,,0.003
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,AM-IoU,MSK,202,0.3221,0.3844,0.0623,"[+0.0406, +0.0823]",0.001,1.0,,0.003
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,"SRG (blur, 16 px)",HAM10000 test,600,0.5004,0.6521,0.1517,"[+0.1274, +0.1760]",0.001,1.0,yes,0.006
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,"SRG (blur, 16 px)",PH2,200,0.3516,0.4464,0.0948,"[+0.0610, +0.1304]",0.001,1.0,yes,0.006
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,"SRG (blur, 16 px)",Derm7pt,300,1.1349,1.2513,0.1163,"[+0.0830, +0.1495]",0.001,1.0,yes,0.006
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,"SRG (blur, 16 px)",MSK,300,1.3459,1.3952,0.0493,"[+0.0268, +0.0722]",0.001,1.0,yes,0.006
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,"SRG (blur, 16 px)",BCN20000,300,1.5626,1.6804,0.1178,"[+0.0821, +0.1561]",0.001,1.0,yes,0.006
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,"SRG (blur, 16 px)",DDI,300,0.9241,0.9156,-0.0085,"[-0.0278, +0.0114]",0.4008,1.0,no,0.4008
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,ROAD gap,HAM10000 test,600,-0.129,-0.1741,-0.0451,"[-0.0618, -0.0302]",0.001,1.0,,0.006
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,ROAD gap,PH2,200,-0.1172,-0.135,-0.0178,"[-0.0412, +0.0056]",0.1469,1.0,,0.4438
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,ROAD gap,Derm7pt,300,0.0504,0.033,-0.0174,"[-0.0395, +0.0047]",0.1109,1.0,,0.4438
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,ROAD gap,MSK,300,0.2163,0.2105,-0.0058,"[-0.0196, +0.0089]",0.4328,1.0,,0.8656
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,ROAD gap,BCN20000,300,0.1383,0.1389,0.0006,"[-0.0193, +0.0203]",0.9575,1.0,,0.9575
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,ROAD gap,DDI,300,0.0968,0.0817,-0.015,"[-0.0256, -0.0041]",0.008,1.0,,0.04
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF (Grad-CAM),egahf,Grad-CAM,AM-IoU,HAM10000 test,600,0.1977,0.2362,0.0385,"[+0.0334, +0.0439]",0.001,,,0.003
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF (Grad-CAM),egahf,Grad-CAM,AM-IoU,PH2,200,0.1915,0.2176,0.0261,"[+0.0198, +0.0329]",0.001,,,0.003
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF (Grad-CAM),egahf,Grad-CAM,AM-IoU,MSK,202,0.3221,0.4192,0.0971,"[+0.0747, +0.1181]",0.001,,,0.003
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF (Grad-CAM),egahf,Grad-CAM,"SRG (blur, 16 px)",HAM10000 test,600,0.5004,0.7235,0.223,"[+0.1865, +0.2601]",0.001,,yes,0.006
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF (Grad-CAM),egahf,Grad-CAM,"SRG (blur, 16 px)",PH2,200,0.3516,0.4778,0.1262,"[+0.0666, +0.1897]",0.001,,yes,0.006
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF (Grad-CAM),egahf,Grad-CAM,"SRG (blur, 16 px)",Derm7pt,300,1.1349,1.3128,0.1778,"[+0.1296, +0.2235]",0.001,,yes,0.006
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF (Grad-CAM),egahf,Grad-CAM,"SRG (blur, 16 px)",MSK,300,1.3459,1.4411,0.0951,"[+0.0567, +0.1364]",0.001,,yes,0.006
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF (Grad-CAM),egahf,Grad-CAM,"SRG (blur, 16 px)",BCN20000,300,1.5626,1.6855,0.1229,"[+0.0761, +0.1723]",0.001,,yes,0.006
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF (Grad-CAM),egahf,Grad-CAM,"SRG (blur, 16 px)",DDI,300,0.9241,0.9087,-0.0154,"[-0.0359, +0.0039]",0.1309,,no,0.1309
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF (Grad-CAM),egahf,Grad-CAM,ROAD gap,HAM10000 test,600,-0.129,-0.1067,0.0222,"[+0.0124, +0.0322]",0.001,,,0.006
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF (Grad-CAM),egahf,Grad-CAM,ROAD gap,PH2,200,-0.1172,-0.0955,0.0217,"[+0.0048, +0.0385]",0.013,,,0.039
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF (Grad-CAM),egahf,Grad-CAM,ROAD gap,Derm7pt,300,0.0504,0.0676,0.0172,"[+0.0031, +0.0313]",0.02,,,0.04
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF (Grad-CAM),egahf,Grad-CAM,ROAD gap,MSK,300,0.2163,0.2332,0.0169,"[+0.0080, +0.0264]",0.001,,,0.006
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF (Grad-CAM),egahf,Grad-CAM,ROAD gap,BCN20000,300,0.1383,0.1554,0.0171,"[+0.0051, +0.0298]",0.004,,,0.016
+SCOPE-v1 (Swin V2-B),scope-swin,EG-HAF (Grad-CAM),egahf,Grad-CAM,ROAD gap,DDI,300,0.0968,0.0976,0.0008,"[-0.0065, +0.0083]",0.8046,,,0.8046
+SCOPE-v1 (Swin V2-B),scope-swin,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,AM-IoU,HAM10000 test,600,0.1977,0.2184,0.0207,"[+0.0180, +0.0236]",0.001,,,0.003
+SCOPE-v1 (Swin V2-B),scope-swin,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,AM-IoU,PH2,200,0.1915,0.2048,0.0133,"[+0.0102, +0.0167]",0.001,,,0.003
+SCOPE-v1 (Swin V2-B),scope-swin,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,AM-IoU,MSK,202,0.3221,0.3834,0.0613,"[+0.0444, +0.0780]",0.001,,,0.003
+SCOPE-v1 (Swin V2-B),scope-swin,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,"SRG (blur, 16 px)",HAM10000 test,600,0.5004,0.6209,0.1204,"[+0.0999, +0.1396]",0.001,,yes,0.006
+SCOPE-v1 (Swin V2-B),scope-swin,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,"SRG (blur, 16 px)",PH2,200,0.3516,0.4271,0.0755,"[+0.0443, +0.1069]",0.001,,yes,0.006
+SCOPE-v1 (Swin V2-B),scope-swin,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,"SRG (blur, 16 px)",Derm7pt,300,1.1349,1.2422,0.1073,"[+0.0823, +0.1342]",0.001,,yes,0.006
+SCOPE-v1 (Swin V2-B),scope-swin,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,"SRG (blur, 16 px)",MSK,300,1.3459,1.3969,0.0509,"[+0.0308, +0.0721]",0.001,,yes,0.006
+SCOPE-v1 (Swin V2-B),scope-swin,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,"SRG (blur, 16 px)",BCN20000,300,1.5626,1.6389,0.0763,"[+0.0509, +0.1037]",0.001,,yes,0.006
+SCOPE-v1 (Swin V2-B),scope-swin,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,"SRG (blur, 16 px)",DDI,300,0.9241,0.9152,-0.0089,"[-0.0222, +0.0038]",0.1789,,no,0.1789
+SCOPE-v1 (Swin V2-B),scope-swin,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,ROAD gap,HAM10000 test,600,-0.129,-0.1354,-0.0064,"[-0.0164, +0.0035]",0.1779,,,0.8896
+SCOPE-v1 (Swin V2-B),scope-swin,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,ROAD gap,PH2,200,-0.1172,-0.1133,0.0039,"[-0.0118, +0.0190]",0.6077,,,1.0
+SCOPE-v1 (Swin V2-B),scope-swin,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,ROAD gap,Derm7pt,300,0.0504,0.0446,-0.0058,"[-0.0194, +0.0068]",0.3928,,,1.0
+SCOPE-v1 (Swin V2-B),scope-swin,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,ROAD gap,MSK,300,0.2163,0.2184,0.0021,"[-0.0069, +0.0112]",0.6597,,,1.0
+SCOPE-v1 (Swin V2-B),scope-swin,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,ROAD gap,BCN20000,300,0.1383,0.1461,0.0077,"[-0.0026, +0.0173]",0.1479,,,0.8876
+SCOPE-v1 (Swin V2-B),scope-swin,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,ROAD gap,DDI,300,0.0968,0.0928,-0.004,"[-0.0116, +0.0033]",0.2999,,,1.0
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,AM-IoU,HAM10000 test,600,0.4941,0.5522,0.0582,"[+0.0530, +0.0638]",0.001,1.0,,0.003
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,AM-IoU,PH2,200,0.4589,0.5097,0.0509,"[+0.0442, +0.0574]",0.001,1.0,,0.003
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,AM-IoU,MSK,202,0.3582,0.4275,0.0694,"[+0.0539, +0.0857]",0.001,1.0,,0.003
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,"SRG (blur, 16 px)",HAM10000 test,600,1.304,1.3435,0.0395,"[+0.0269, +0.0524]",0.001,1.0,yes,0.006
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,"SRG (blur, 16 px)",PH2,200,0.6231,0.6109,-0.0122,"[-0.0232, -0.0019]",0.02,1.0,no,0.08
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,"SRG (blur, 16 px)",Derm7pt,300,0.7883,0.7844,-0.0039,"[-0.0131, +0.0045]",0.4078,1.0,yes,0.8156
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,"SRG (blur, 16 px)",MSK,300,1.1717,1.1824,0.0107,"[-0.0023, +0.0240]",0.1009,1.0,yes,0.3028
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,"SRG (blur, 16 px)",BCN20000,300,1.3844,1.4303,0.0459,"[+0.0264, +0.0666]",0.001,1.0,yes,0.006
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,"SRG (blur, 16 px)",DDI,300,0.6384,0.6404,0.002,"[-0.0061, +0.0098]",0.5887,1.0,yes,0.8156
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,ROAD gap,HAM10000 test,600,0.4546,0.4652,0.0106,"[+0.0041, +0.0173]",0.002,1.0,,0.01
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,ROAD gap,PH2,200,0.207,0.2195,0.0125,"[+0.0034, +0.0216]",0.007,1.0,,0.028
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,ROAD gap,Derm7pt,300,0.2275,0.2418,0.0142,"[+0.0079, +0.0205]",0.001,1.0,,0.006
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,ROAD gap,MSK,300,0.3013,0.3076,0.0063,"[-0.0015, +0.0141]",0.1279,1.0,,0.2559
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,ROAD gap,BCN20000,300,0.2692,0.2854,0.0162,"[+0.0049, +0.0291]",0.009,1.0,,0.028
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,ROAD gap,DDI,300,0.1675,0.1665,-0.001,"[-0.0081, +0.0063]",0.8046,1.0,,0.8046
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,AM-IoU,HAM10000 test,600,0.4941,0.5646,0.0705,"[+0.0640, +0.0771]",0.001,,,0.003
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,AM-IoU,PH2,200,0.4589,0.552,0.0931,"[+0.0793, +0.1057]",0.001,,,0.003
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,AM-IoU,MSK,202,0.3582,0.4186,0.0604,"[+0.0488, +0.0718]",0.001,,,0.003
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,"SRG (blur, 16 px)",HAM10000 test,600,1.304,1.359,0.055,"[+0.0277, +0.0807]",0.001,,yes,0.006
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,"SRG (blur, 16 px)",PH2,200,0.6231,0.5884,-0.0347,"[-0.0601, -0.0086]",0.007,,no,0.035
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,"SRG (blur, 16 px)",Derm7pt,300,0.7883,0.7848,-0.0035,"[-0.0186, +0.0099]",0.6347,,yes,0.6347
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,"SRG (blur, 16 px)",MSK,300,1.1717,1.1881,0.0165,"[-0.0020, +0.0346]",0.08,,yes,0.2399
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,"SRG (blur, 16 px)",BCN20000,300,1.3844,1.4246,0.0402,"[+0.0072, +0.0836]",0.009,,yes,0.036
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,"SRG (blur, 16 px)",DDI,300,0.6384,0.6342,-0.0042,"[-0.0106, +0.0024]",0.2029,,yes,0.4058
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,ROAD gap,HAM10000 test,600,0.4546,0.4737,0.0191,"[+0.0130, +0.0250]",0.001,,,0.006
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,ROAD gap,PH2,200,0.207,0.2328,0.0258,"[+0.0167, +0.0346]",0.001,,,0.006
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,ROAD gap,Derm7pt,300,0.2275,0.2367,0.0092,"[+0.0044, +0.0143]",0.001,,,0.006
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,ROAD gap,MSK,300,0.3013,0.3109,0.0096,"[+0.0041, +0.0157]",0.001,,,0.006
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,ROAD gap,BCN20000,300,0.2692,0.2884,0.0192,"[+0.0112, +0.0286]",0.001,,,0.006
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,ROAD gap,DDI,300,0.1675,0.1678,0.0003,"[-0.0025, +0.0034]",0.8116,,,0.8116
+SCOPE-v2 (Swin V2-B),scope-swin-v2,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,AM-IoU,HAM10000 test,600,0.4941,0.5408,0.0468,"[+0.0426, +0.0513]",0.001,,,0.003
+SCOPE-v2 (Swin V2-B),scope-swin-v2,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,AM-IoU,PH2,200,0.4589,0.5087,0.0498,"[+0.0433, +0.0561]",0.001,,,0.003
+SCOPE-v2 (Swin V2-B),scope-swin-v2,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,AM-IoU,MSK,202,0.3582,0.4045,0.0463,"[+0.0371, +0.0559]",0.001,,,0.003
+SCOPE-v2 (Swin V2-B),scope-swin-v2,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,"SRG (blur, 16 px)",HAM10000 test,600,1.304,1.345,0.041,"[+0.0285, +0.0533]",0.001,,yes,0.006
+SCOPE-v2 (Swin V2-B),scope-swin-v2,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,"SRG (blur, 16 px)",PH2,200,0.6231,0.6137,-0.0094,"[-0.0188, +0.0001]",0.053,,yes,0.1589
+SCOPE-v2 (Swin V2-B),scope-swin-v2,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,"SRG (blur, 16 px)",Derm7pt,300,0.7883,0.7877,-0.0006,"[-0.0078, +0.0062]",0.8646,,yes,1.0
+SCOPE-v2 (Swin V2-B),scope-swin-v2,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,"SRG (blur, 16 px)",MSK,300,1.1717,1.1884,0.0167,"[+0.0064, +0.0273]",0.002,,yes,0.01
+SCOPE-v2 (Swin V2-B),scope-swin-v2,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,"SRG (blur, 16 px)",BCN20000,300,1.3844,1.4052,0.0208,"[+0.0074, +0.0357]",0.004,,yes,0.016
+SCOPE-v2 (Swin V2-B),scope-swin-v2,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,"SRG (blur, 16 px)",DDI,300,0.6384,0.6375,-0.0009,"[-0.0054, +0.0032]",0.6897,,yes,1.0
+SCOPE-v2 (Swin V2-B),scope-swin-v2,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,ROAD gap,HAM10000 test,600,0.4546,0.4663,0.0117,"[+0.0070, +0.0163]",0.001,,,0.006
+SCOPE-v2 (Swin V2-B),scope-swin-v2,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,ROAD gap,PH2,200,0.207,0.2233,0.0163,"[+0.0090, +0.0230]",0.001,,,0.006
+SCOPE-v2 (Swin V2-B),scope-swin-v2,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,ROAD gap,Derm7pt,300,0.2275,0.2369,0.0094,"[+0.0057, +0.0132]",0.001,,,0.006
+SCOPE-v2 (Swin V2-B),scope-swin-v2,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,ROAD gap,MSK,300,0.3013,0.3078,0.0065,"[+0.0022, +0.0109]",0.004,,,0.008
+SCOPE-v2 (Swin V2-B),scope-swin-v2,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,ROAD gap,BCN20000,300,0.2692,0.2791,0.0099,"[+0.0039, +0.0160]",0.002,,,0.006
+SCOPE-v2 (Swin V2-B),scope-swin-v2,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,ROAD gap,DDI,300,0.1675,0.1678,0.0003,"[-0.0022, +0.0028]",0.8726,,,0.8726
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,AM-IoU,HAM10000 test,600,0.5276,0.5813,0.0537,"[+0.0466, +0.0616]",0.001,1.0,,0.003
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,AM-IoU,PH2,200,0.4321,0.4804,0.0483,"[+0.0407, +0.0561]",0.001,1.0,,0.003
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,AM-IoU,MSK,202,0.3692,0.4205,0.0513,"[+0.0358, +0.0670]",0.001,1.0,,0.003
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,"SRG (blur, 16 px)",HAM10000 test,600,1.2555,1.3068,0.0513,"[+0.0381, +0.0639]",0.001,1.0,yes,0.006
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,"SRG (blur, 16 px)",PH2,200,0.591,0.5815,-0.0095,"[-0.0203, +0.0010]",0.073,1.0,no,0.1459
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,"SRG (blur, 16 px)",Derm7pt,300,0.7203,0.7299,0.0096,"[+0.0011, +0.0177]",0.028,1.0,yes,0.084
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,"SRG (blur, 16 px)",MSK,300,1.1085,1.1253,0.0168,"[+0.0041, +0.0298]",0.007,1.0,yes,0.028
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,"SRG (blur, 16 px)",BCN20000,300,1.2669,1.3382,0.0713,"[+0.0501, +0.0956]",0.001,1.0,yes,0.006
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,"SRG (blur, 16 px)",DDI,300,0.5872,0.5902,0.003,"[-0.0052, +0.0128]",0.4858,1.0,yes,0.4858
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,ROAD gap,HAM10000 test,600,0.4624,0.4656,0.0032,"[-0.0055, +0.0113]",0.4458,1.0,,1.0
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,ROAD gap,PH2,200,0.1912,0.1892,-0.002,"[-0.0123, +0.0072]",0.6817,1.0,,1.0
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,ROAD gap,Derm7pt,300,0.2232,0.235,0.0118,"[+0.0057, +0.0177]",0.003,1.0,,0.018
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,ROAD gap,MSK,300,0.2766,0.2783,0.0017,"[-0.0064, +0.0100]",0.7036,1.0,,1.0
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,ROAD gap,BCN20000,300,0.247,0.2621,0.0152,"[+0.0012, +0.0298]",0.029,1.0,,0.1449
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,ROAD gap,DDI,300,0.1614,0.1624,0.001,"[-0.0061, +0.0083]",0.7976,1.0,,1.0
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF (Grad-CAM),egahf,Grad-CAM,AM-IoU,HAM10000 test,600,0.5276,0.6033,0.0757,"[+0.0669, +0.0846]",0.001,,,0.003
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF (Grad-CAM),egahf,Grad-CAM,AM-IoU,PH2,200,0.4321,0.5417,0.1096,"[+0.0927, +0.1258]",0.001,,,0.003
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF (Grad-CAM),egahf,Grad-CAM,AM-IoU,MSK,202,0.3692,0.4345,0.0654,"[+0.0500, +0.0810]",0.001,,,0.003
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF (Grad-CAM),egahf,Grad-CAM,"SRG (blur, 16 px)",HAM10000 test,600,1.2555,1.3203,0.0648,"[+0.0366, +0.0922]",0.001,,yes,0.006
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF (Grad-CAM),egahf,Grad-CAM,"SRG (blur, 16 px)",PH2,200,0.591,0.5725,-0.0185,"[-0.0465, +0.0113]",0.2069,,no,0.4138
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF (Grad-CAM),egahf,Grad-CAM,"SRG (blur, 16 px)",Derm7pt,300,0.7203,0.7319,0.0116,"[-0.0034, +0.0264]",0.1349,,yes,0.4048
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF (Grad-CAM),egahf,Grad-CAM,"SRG (blur, 16 px)",MSK,300,1.1085,1.1294,0.021,"[+0.0020, +0.0421]",0.033,,yes,0.1319
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF (Grad-CAM),egahf,Grad-CAM,"SRG (blur, 16 px)",BCN20000,300,1.2669,1.33,0.0631,"[+0.0335, +0.0948]",0.001,,yes,0.006
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF (Grad-CAM),egahf,Grad-CAM,"SRG (blur, 16 px)",DDI,300,0.5872,0.5843,-0.0029,"[-0.0099, +0.0043]",0.4408,,yes,0.4408
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF (Grad-CAM),egahf,Grad-CAM,ROAD gap,HAM10000 test,600,0.4624,0.4786,0.0162,"[+0.0098, +0.0225]",0.001,,,0.006
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF (Grad-CAM),egahf,Grad-CAM,ROAD gap,PH2,200,0.1912,0.2208,0.0295,"[+0.0189, +0.0404]",0.001,,,0.006
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF (Grad-CAM),egahf,Grad-CAM,ROAD gap,Derm7pt,300,0.2232,0.2333,0.0101,"[+0.0054, +0.0152]",0.001,,,0.006
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF (Grad-CAM),egahf,Grad-CAM,ROAD gap,MSK,300,0.2766,0.2868,0.0102,"[+0.0042, +0.0167]",0.001,,,0.006
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF (Grad-CAM),egahf,Grad-CAM,ROAD gap,BCN20000,300,0.247,0.2623,0.0154,"[+0.0068, +0.0257]",0.001,,,0.006
+SCOPE-v2 (Swin V2-B),scope-swin-v2,EG-HAF (Grad-CAM),egahf,Grad-CAM,ROAD gap,DDI,300,0.1614,0.1624,0.001,"[-0.0022, +0.0043]",0.5817,,,0.5817
+SCOPE-v2 (Swin V2-B),scope-swin-v2,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,AM-IoU,HAM10000 test,600,0.5276,0.5738,0.0462,"[+0.0404, +0.0528]",0.001,,,0.003
+SCOPE-v2 (Swin V2-B),scope-swin-v2,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,AM-IoU,PH2,200,0.4321,0.4786,0.0466,"[+0.0402, +0.0531]",0.001,,,0.003
+SCOPE-v2 (Swin V2-B),scope-swin-v2,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,AM-IoU,MSK,202,0.3692,0.4143,0.0451,"[+0.0334, +0.0574]",0.001,,,0.003
+SCOPE-v2 (Swin V2-B),scope-swin-v2,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,"SRG (blur, 16 px)",HAM10000 test,600,1.2555,1.2976,0.0421,"[+0.0290, +0.0542]",0.001,,yes,0.006
+SCOPE-v2 (Swin V2-B),scope-swin-v2,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,"SRG (blur, 16 px)",PH2,200,0.591,0.5867,-0.0044,"[-0.0162, +0.0069]",0.4398,,yes,0.8796
+SCOPE-v2 (Swin V2-B),scope-swin-v2,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,"SRG (blur, 16 px)",Derm7pt,300,0.7203,0.732,0.0117,"[+0.0042, +0.0195]",0.001,,yes,0.006
+SCOPE-v2 (Swin V2-B),scope-swin-v2,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,"SRG (blur, 16 px)",MSK,300,1.1085,1.125,0.0165,"[+0.0054, +0.0282]",0.003,,yes,0.009
+SCOPE-v2 (Swin V2-B),scope-swin-v2,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,"SRG (blur, 16 px)",BCN20000,300,1.2669,1.312,0.0451,"[+0.0283, +0.0637]",0.001,,yes,0.006
+SCOPE-v2 (Swin V2-B),scope-swin-v2,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,"SRG (blur, 16 px)",DDI,300,0.5872,0.5866,-0.0006,"[-0.0046, +0.0038]",0.8006,,yes,0.8796
+SCOPE-v2 (Swin V2-B),scope-swin-v2,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,ROAD gap,HAM10000 test,600,0.4624,0.4732,0.0108,"[+0.0060, +0.0157]",0.001,,,0.006
+SCOPE-v2 (Swin V2-B),scope-swin-v2,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,ROAD gap,PH2,200,0.1912,0.1997,0.0084,"[+0.0011, +0.0160]",0.031,,,0.062
+SCOPE-v2 (Swin V2-B),scope-swin-v2,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,ROAD gap,Derm7pt,300,0.2232,0.2326,0.0094,"[+0.0056, +0.0134]",0.001,,,0.006
+SCOPE-v2 (Swin V2-B),scope-swin-v2,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,ROAD gap,MSK,300,0.2766,0.2829,0.0063,"[+0.0013, +0.0112]",0.01,,,0.04
+SCOPE-v2 (Swin V2-B),scope-swin-v2,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,ROAD gap,BCN20000,300,0.247,0.2539,0.0069,"[+0.0014, +0.0128]",0.016,,,0.048
+SCOPE-v2 (Swin V2-B),scope-swin-v2,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,ROAD gap,DDI,300,0.1614,0.162,0.0005,"[-0.0027, +0.0035]",0.7486,,,0.7486
+Black box (ConvNeXt-B),bb-convnext,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,AM-IoU,HAM10000 test,600,0.2765,0.3408,0.0643,"[+0.0589, +0.0706]",0.001,1.0,,0.003
+Black box (ConvNeXt-B),bb-convnext,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,AM-IoU,PH2,200,0.3147,0.3621,0.0474,"[+0.0415, +0.0534]",0.001,1.0,,0.003
+Black box (ConvNeXt-B),bb-convnext,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,AM-IoU,MSK,202,0.2301,0.2942,0.0641,"[+0.0506, +0.0770]",0.001,1.0,,0.003
+Black box (ConvNeXt-B),bb-convnext,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,"SRG (blur, 16 px)",HAM10000 test,600,1.1999,1.3117,0.1118,"[+0.0909, +0.1316]",0.001,1.0,yes,0.006
+Black box (ConvNeXt-B),bb-convnext,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,"SRG (blur, 16 px)",PH2,200,0.9149,0.8927,-0.0222,"[-0.0492, +0.0073]",0.1439,1.0,no,0.2879
+Black box (ConvNeXt-B),bb-convnext,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,"SRG (blur, 16 px)",Derm7pt,300,1.5961,1.5931,-0.003,"[-0.0305, +0.0216]",0.8326,1.0,no,0.8326
+Black box (ConvNeXt-B),bb-convnext,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,"SRG (blur, 16 px)",MSK,300,1.4094,1.4608,0.0514,"[+0.0285, +0.0750]",0.001,1.0,yes,0.006
+Black box (ConvNeXt-B),bb-convnext,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,"SRG (blur, 16 px)",BCN20000,300,1.6091,1.6621,0.053,"[+0.0279, +0.0799]",0.001,1.0,yes,0.006
+Black box (ConvNeXt-B),bb-convnext,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,"SRG (blur, 16 px)",DDI,300,1.1071,1.0817,-0.0254,"[-0.0398, -0.0111]",0.002,1.0,no,0.006
+Black box (ConvNeXt-B),bb-convnext,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,ROAD gap,HAM10000 test,600,0.2601,0.2838,0.0237,"[+0.0151, +0.0324]",0.001,1.0,,0.006
+Black box (ConvNeXt-B),bb-convnext,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,ROAD gap,PH2,200,0.2032,0.2063,0.0031,"[-0.0077, +0.0153]",0.6047,1.0,,0.6047
+Black box (ConvNeXt-B),bb-convnext,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,ROAD gap,Derm7pt,300,0.2205,0.2292,0.0088,"[-0.0014, +0.0184]",0.088,1.0,,0.3518
+Black box (ConvNeXt-B),bb-convnext,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,ROAD gap,MSK,300,0.2672,0.277,0.0098,"[-0.0015, +0.0208]",0.092,1.0,,0.3518
+Black box (ConvNeXt-B),bb-convnext,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,ROAD gap,BCN20000,300,0.2276,0.2537,0.0261,"[+0.0156, +0.0372]",0.001,1.0,,0.006
+Black box (ConvNeXt-B),bb-convnext,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,ROAD gap,DDI,300,0.1874,0.1808,-0.0066,"[-0.0149, +0.0017]",0.1089,1.0,,0.3518
+Black box (ConvNeXt-B),bb-convnext,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,AM-IoU,HAM10000 test,600,0.2765,0.3666,0.0901,"[+0.0824, +0.0983]",0.001,,,0.003
+Black box (ConvNeXt-B),bb-convnext,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,AM-IoU,PH2,200,0.3147,0.3716,0.0568,"[+0.0485, +0.0657]",0.001,,,0.003
+Black box (ConvNeXt-B),bb-convnext,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,AM-IoU,MSK,202,0.2301,0.3011,0.071,"[+0.0556, +0.0864]",0.001,,,0.003
+Black box (ConvNeXt-B),bb-convnext,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,"SRG (blur, 16 px)",HAM10000 test,600,1.1999,1.3853,0.1854,"[+0.1503, +0.2204]",0.001,,yes,0.006
+Black box (ConvNeXt-B),bb-convnext,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,"SRG (blur, 16 px)",PH2,200,0.9149,0.9211,0.0062,"[-0.0305, +0.0464]",0.7196,,no,1.0
+Black box (ConvNeXt-B),bb-convnext,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,"SRG (blur, 16 px)",Derm7pt,300,1.5961,1.5899,-0.0063,"[-0.0403, +0.0273]",0.7366,,no,1.0
+Black box (ConvNeXt-B),bb-convnext,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,"SRG (blur, 16 px)",MSK,300,1.4094,1.4947,0.0853,"[+0.0547, +0.1193]",0.001,,yes,0.006
+Black box (ConvNeXt-B),bb-convnext,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,"SRG (blur, 16 px)",BCN20000,300,1.6091,1.6604,0.0514,"[+0.0262, +0.0773]",0.001,,yes,0.006
+Black box (ConvNeXt-B),bb-convnext,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,"SRG (blur, 16 px)",DDI,300,1.1071,1.0592,-0.0479,"[-0.0644, -0.0326]",0.001,,no,0.006
+Black box (ConvNeXt-B),bb-convnext,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,ROAD gap,HAM10000 test,600,0.2601,0.3265,0.0664,"[+0.0579, +0.0751]",0.001,,,0.006
+Black box (ConvNeXt-B),bb-convnext,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,ROAD gap,PH2,200,0.2032,0.2244,0.0212,"[+0.0123, +0.0309]",0.001,,,0.006
+Black box (ConvNeXt-B),bb-convnext,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,ROAD gap,Derm7pt,300,0.2205,0.2428,0.0223,"[+0.0154, +0.0294]",0.001,,,0.006
+Black box (ConvNeXt-B),bb-convnext,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,ROAD gap,MSK,300,0.2672,0.2945,0.0273,"[+0.0194, +0.0357]",0.001,,,0.006
+Black box (ConvNeXt-B),bb-convnext,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,ROAD gap,BCN20000,300,0.2276,0.2418,0.0142,"[+0.0090, +0.0199]",0.001,,,0.006
+Black box (ConvNeXt-B),bb-convnext,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,ROAD gap,DDI,300,0.1874,0.1881,0.0006,"[-0.0030, +0.0044]",0.7206,,,0.7206
+Black box (ConvNeXt-B),bb-convnext,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,AM-IoU,HAM10000 test,600,0.2765,0.323,0.0465,"[+0.0427, +0.0507]",0.001,,,0.003
+Black box (ConvNeXt-B),bb-convnext,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,AM-IoU,PH2,200,0.3147,0.3485,0.0338,"[+0.0290, +0.0385]",0.001,,,0.003
+Black box (ConvNeXt-B),bb-convnext,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,AM-IoU,MSK,202,0.2301,0.2727,0.0426,"[+0.0335, +0.0520]",0.001,,,0.003
+Black box (ConvNeXt-B),bb-convnext,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,"SRG (blur, 16 px)",HAM10000 test,600,1.1999,1.2946,0.0947,"[+0.0773, +0.1117]",0.001,,yes,0.006
+Black box (ConvNeXt-B),bb-convnext,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,"SRG (blur, 16 px)",PH2,200,0.9149,0.9111,-0.0038,"[-0.0269, +0.0197]",0.7556,,no,1.0
+Black box (ConvNeXt-B),bb-convnext,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,"SRG (blur, 16 px)",Derm7pt,300,1.5961,1.599,0.0028,"[-0.0180, +0.0236]",0.7876,,yes,1.0
+Black box (ConvNeXt-B),bb-convnext,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,"SRG (blur, 16 px)",MSK,300,1.4094,1.4553,0.0459,"[+0.0278, +0.0653]",0.001,,yes,0.006
+Black box (ConvNeXt-B),bb-convnext,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,"SRG (blur, 16 px)",BCN20000,300,1.6091,1.6412,0.0321,"[+0.0170, +0.0471]",0.001,,yes,0.006
+Black box (ConvNeXt-B),bb-convnext,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,"SRG (blur, 16 px)",DDI,300,1.1071,1.0824,-0.0247,"[-0.0342, -0.0155]",0.001,,no,0.006
+Black box (ConvNeXt-B),bb-convnext,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,ROAD gap,HAM10000 test,600,0.2601,0.2907,0.0306,"[+0.0255, +0.0359]",0.001,,,0.006
+Black box (ConvNeXt-B),bb-convnext,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,ROAD gap,PH2,200,0.2032,0.2192,0.016,"[+0.0092, +0.0231]",0.001,,,0.006
+Black box (ConvNeXt-B),bb-convnext,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,ROAD gap,Derm7pt,300,0.2205,0.2327,0.0123,"[+0.0073, +0.0173]",0.001,,,0.006
+Black box (ConvNeXt-B),bb-convnext,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,ROAD gap,MSK,300,0.2672,0.2795,0.0122,"[+0.0070, +0.0174]",0.001,,,0.006
+Black box (ConvNeXt-B),bb-convnext,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,ROAD gap,BCN20000,300,0.2276,0.238,0.0104,"[+0.0064, +0.0149]",0.001,,,0.006
+Black box (ConvNeXt-B),bb-convnext,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,ROAD gap,DDI,300,0.1874,0.1884,0.001,"[-0.0022, +0.0044]",0.5477,,,0.5477
+Black box (ConvNeXt-B),bb-convnext,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,AM-IoU,HAM10000 test,600,0.3168,0.3772,0.0604,"[+0.0547, +0.0667]",0.001,1.0,,0.003
+Black box (ConvNeXt-B),bb-convnext,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,AM-IoU,PH2,200,0.342,0.389,0.047,"[+0.0405, +0.0535]",0.001,1.0,,0.003
+Black box (ConvNeXt-B),bb-convnext,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,AM-IoU,MSK,202,0.2387,0.3143,0.0756,"[+0.0558, +0.0947]",0.001,1.0,,0.003
+Black box (ConvNeXt-B),bb-convnext,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,"SRG (blur, 16 px)",HAM10000 test,600,1.5054,1.5863,0.081,"[+0.0603, +0.0997]",0.001,1.0,yes,0.006
+Black box (ConvNeXt-B),bb-convnext,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,"SRG (blur, 16 px)",PH2,200,1.1878,1.1881,0.0002,"[-0.0254, +0.0284]",0.9905,1.0,no,0.9905
+Black box (ConvNeXt-B),bb-convnext,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,"SRG (blur, 16 px)",Derm7pt,300,1.8381,1.8553,0.0172,"[-0.0084, +0.0435]",0.1999,1.0,yes,0.3998
+Black box (ConvNeXt-B),bb-convnext,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,"SRG (blur, 16 px)",MSK,300,1.5986,1.6436,0.045,"[+0.0216, +0.0694]",0.001,1.0,yes,0.006
+Black box (ConvNeXt-B),bb-convnext,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,"SRG (blur, 16 px)",BCN20000,300,1.7721,1.845,0.0729,"[+0.0442, +0.1028]",0.001,1.0,yes,0.006
+Black box (ConvNeXt-B),bb-convnext,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,"SRG (blur, 16 px)",DDI,300,1.2929,1.2806,-0.0123,"[-0.0277, +0.0019]",0.094,1.0,no,0.2819
+Black box (ConvNeXt-B),bb-convnext,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,ROAD gap,HAM10000 test,600,0.3134,0.343,0.0296,"[+0.0187, +0.0397]",0.001,1.0,,0.006
+Black box (ConvNeXt-B),bb-convnext,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,ROAD gap,PH2,200,0.2568,0.2528,-0.0039,"[-0.0159, +0.0078]",0.5087,1.0,,1.0
+Black box (ConvNeXt-B),bb-convnext,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,ROAD gap,Derm7pt,300,0.2757,0.2791,0.0035,"[-0.0087, +0.0151]",0.5647,1.0,,1.0
+Black box (ConvNeXt-B),bb-convnext,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,ROAD gap,MSK,300,0.3114,0.3154,0.0039,"[-0.0081, +0.0159]",0.5627,1.0,,1.0
+Black box (ConvNeXt-B),bb-convnext,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,ROAD gap,BCN20000,300,0.2686,0.3035,0.0349,"[+0.0228, +0.0476]",0.001,1.0,,0.006
+Black box (ConvNeXt-B),bb-convnext,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,ROAD gap,DDI,300,0.2515,0.2306,-0.0209,"[-0.0319, -0.0103]",0.001,1.0,,0.006
+Black box (ConvNeXt-B),bb-convnext,EG-HAF (Grad-CAM),egahf,Grad-CAM,AM-IoU,HAM10000 test,600,0.3168,0.4141,0.0974,"[+0.0873, +0.1084]",0.001,,,0.003
+Black box (ConvNeXt-B),bb-convnext,EG-HAF (Grad-CAM),egahf,Grad-CAM,AM-IoU,PH2,200,0.342,0.3922,0.0502,"[+0.0418, +0.0589]",0.001,,,0.003
+Black box (ConvNeXt-B),bb-convnext,EG-HAF (Grad-CAM),egahf,Grad-CAM,AM-IoU,MSK,202,0.2387,0.3246,0.0859,"[+0.0656, +0.1086]",0.001,,,0.003
+Black box (ConvNeXt-B),bb-convnext,EG-HAF (Grad-CAM),egahf,Grad-CAM,"SRG (blur, 16 px)",HAM10000 test,600,1.5054,1.5864,0.081,"[+0.0520, +0.1090]",0.001,,yes,0.006
+Black box (ConvNeXt-B),bb-convnext,EG-HAF (Grad-CAM),egahf,Grad-CAM,"SRG (blur, 16 px)",PH2,200,1.1878,1.1857,-0.0022,"[-0.0388, +0.0374]",0.9205,,no,0.9205
+Black box (ConvNeXt-B),bb-convnext,EG-HAF (Grad-CAM),egahf,Grad-CAM,"SRG (blur, 16 px)",Derm7pt,300,1.8381,1.8532,0.0151,"[-0.0165, +0.0474]",0.3708,,yes,0.7416
+Black box (ConvNeXt-B),bb-convnext,EG-HAF (Grad-CAM),egahf,Grad-CAM,"SRG (blur, 16 px)",MSK,300,1.5986,1.6714,0.0728,"[+0.0451, +0.1030]",0.001,,yes,0.006
+Black box (ConvNeXt-B),bb-convnext,EG-HAF (Grad-CAM),egahf,Grad-CAM,"SRG (blur, 16 px)",BCN20000,300,1.7721,1.8248,0.0527,"[+0.0278, +0.0799]",0.001,,yes,0.006
+Black box (ConvNeXt-B),bb-convnext,EG-HAF (Grad-CAM),egahf,Grad-CAM,"SRG (blur, 16 px)",DDI,300,1.2929,1.2717,-0.0212,"[-0.0310, -0.0116]",0.001,,no,0.006
+Black box (ConvNeXt-B),bb-convnext,EG-HAF (Grad-CAM),egahf,Grad-CAM,ROAD gap,HAM10000 test,600,0.3134,0.3602,0.0468,"[+0.0385, +0.0551]",0.001,,,0.006
+Black box (ConvNeXt-B),bb-convnext,EG-HAF (Grad-CAM),egahf,Grad-CAM,ROAD gap,PH2,200,0.2568,0.2653,0.0086,"[-0.0000, +0.0180]",0.054,,,0.054
+Black box (ConvNeXt-B),bb-convnext,EG-HAF (Grad-CAM),egahf,Grad-CAM,ROAD gap,Derm7pt,300,0.2757,0.2891,0.0135,"[+0.0056, +0.0215]",0.002,,,0.006
+Black box (ConvNeXt-B),bb-convnext,EG-HAF (Grad-CAM),egahf,Grad-CAM,ROAD gap,MSK,300,0.3114,0.3277,0.0162,"[+0.0087, +0.0240]",0.001,,,0.006
+Black box (ConvNeXt-B),bb-convnext,EG-HAF (Grad-CAM),egahf,Grad-CAM,ROAD gap,BCN20000,300,0.2686,0.2813,0.0127,"[+0.0067, +0.0189]",0.001,,,0.006
+Black box (ConvNeXt-B),bb-convnext,EG-HAF (Grad-CAM),egahf,Grad-CAM,ROAD gap,DDI,300,0.2515,0.2419,-0.0097,"[-0.0139, -0.0052]",0.001,,,0.006
+Black box (ConvNeXt-B),bb-convnext,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,AM-IoU,HAM10000 test,600,0.3168,0.364,0.0473,"[+0.0427, +0.0523]",0.001,,,0.003
+Black box (ConvNeXt-B),bb-convnext,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,AM-IoU,PH2,200,0.342,0.3718,0.0298,"[+0.0255, +0.0342]",0.001,,,0.003
+Black box (ConvNeXt-B),bb-convnext,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,AM-IoU,MSK,202,0.2387,0.2948,0.0561,"[+0.0397, +0.0731]",0.001,,,0.003
+Black box (ConvNeXt-B),bb-convnext,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,"SRG (blur, 16 px)",HAM10000 test,600,1.5054,1.5713,0.066,"[+0.0508, +0.0803]",0.001,,yes,0.006
+Black box (ConvNeXt-B),bb-convnext,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,"SRG (blur, 16 px)",PH2,200,1.1878,1.1947,0.0068,"[-0.0131, +0.0276]",0.4988,,yes,0.4988
+Black box (ConvNeXt-B),bb-convnext,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,"SRG (blur, 16 px)",Derm7pt,300,1.8381,1.8548,0.0167,"[-0.0030, +0.0370]",0.1109,,yes,0.2219
+Black box (ConvNeXt-B),bb-convnext,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,"SRG (blur, 16 px)",MSK,300,1.5986,1.6426,0.044,"[+0.0261, +0.0624]",0.001,,yes,0.006
+Black box (ConvNeXt-B),bb-convnext,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,"SRG (blur, 16 px)",BCN20000,300,1.7721,1.8058,0.0337,"[+0.0175, +0.0510]",0.001,,yes,0.006
+Black box (ConvNeXt-B),bb-convnext,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,"SRG (blur, 16 px)",DDI,300,1.2929,1.2819,-0.0109,"[-0.0175, -0.0042]",0.003,,yes,0.009
+Black box (ConvNeXt-B),bb-convnext,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,ROAD gap,HAM10000 test,600,0.3134,0.3394,0.026,"[+0.0192, +0.0327]",0.001,,,0.006
+Black box (ConvNeXt-B),bb-convnext,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,ROAD gap,PH2,200,0.2568,0.2615,0.0047,"[-0.0033, +0.0127]",0.2129,,,0.4258
+Black box (ConvNeXt-B),bb-convnext,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,ROAD gap,Derm7pt,300,0.2757,0.2808,0.0051,"[-0.0017, +0.0115]",0.1359,,,0.4078
+Black box (ConvNeXt-B),bb-convnext,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,ROAD gap,MSK,300,0.3114,0.3148,0.0034,"[-0.0030, +0.0094]",0.2899,,,0.4258
+Black box (ConvNeXt-B),bb-convnext,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,ROAD gap,BCN20000,300,0.2686,0.2784,0.0098,"[+0.0047, +0.0148]",0.002,,,0.008
+Black box (ConvNeXt-B),bb-convnext,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,ROAD gap,DDI,300,0.2515,0.2421,-0.0094,"[-0.0139, -0.0053]",0.001,,,0.006
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,AM-IoU,HAM10000 test,600,0.4526,0.5077,0.055,"[+0.0503, +0.0600]",0.001,1.0,,0.003
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,AM-IoU,PH2,200,0.3235,0.3691,0.0456,"[+0.0396, +0.0516]",0.001,1.0,,0.003
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,AM-IoU,MSK,202,0.2477,0.2905,0.0429,"[+0.0321, +0.0541]",0.001,1.0,,0.003
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,"SRG (blur, 16 px)",HAM10000 test,600,1.0324,1.0917,0.0593,"[+0.0471, +0.0712]",0.001,1.0,yes,0.006
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,"SRG (blur, 16 px)",PH2,200,0.8509,0.8721,0.0212,"[+0.0049, +0.0376]",0.01,1.0,yes,0.03
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,"SRG (blur, 16 px)",Derm7pt,300,0.9538,0.9936,0.0398,"[+0.0203, +0.0590]",0.001,1.0,yes,0.006
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,"SRG (blur, 16 px)",MSK,300,0.9638,0.9546,-0.0092,"[-0.0275, +0.0084]",0.3268,1.0,no,0.4738
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,"SRG (blur, 16 px)",BCN20000,300,0.97,1.0269,0.057,"[+0.0369, +0.0794]",0.001,1.0,yes,0.006
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,"SRG (blur, 16 px)",DDI,300,0.4981,0.5043,0.0062,"[-0.0039, +0.0161]",0.2369,1.0,yes,0.4738
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,ROAD gap,HAM10000 test,600,0.3168,0.3366,0.0198,"[+0.0124, +0.0272]",0.001,1.0,,0.006
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,ROAD gap,PH2,200,0.1441,0.1552,0.0111,"[+0.0025, +0.0200]",0.012,1.0,,0.048
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,ROAD gap,Derm7pt,300,0.1723,0.1836,0.0113,"[+0.0023, +0.0200]",0.012,1.0,,0.048
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,ROAD gap,MSK,300,0.1665,0.1681,0.0016,"[-0.0072, +0.0107]",0.6947,1.0,,1.0
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,ROAD gap,BCN20000,300,0.1742,0.2014,0.0272,"[+0.0168, +0.0377]",0.001,1.0,,0.006
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,ROAD gap,DDI,300,0.1132,0.1143,0.0011,"[-0.0076, +0.0096]",0.7846,1.0,,1.0
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,AM-IoU,HAM10000 test,600,0.4526,0.5173,0.0647,"[+0.0591, +0.0706]",0.001,,,0.003
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,AM-IoU,PH2,200,0.3235,0.3983,0.0747,"[+0.0650, +0.0841]",0.001,,,0.003
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,AM-IoU,MSK,202,0.2477,0.2836,0.0359,"[+0.0277, +0.0436]",0.001,,,0.003
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,"SRG (blur, 16 px)",HAM10000 test,600,1.0324,1.0993,0.0669,"[+0.0493, +0.0849]",0.001,,yes,0.006
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,"SRG (blur, 16 px)",PH2,200,0.8509,0.8794,0.0285,"[-0.0120, +0.0682]",0.1649,,yes,0.1649
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,"SRG (blur, 16 px)",Derm7pt,300,0.9538,1.0011,0.0473,"[+0.0125, +0.0815]",0.012,,yes,0.036
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,"SRG (blur, 16 px)",MSK,300,0.9638,0.9905,0.0267,"[+0.0110, +0.0437]",0.001,,yes,0.006
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,"SRG (blur, 16 px)",BCN20000,300,0.97,1.0106,0.0406,"[+0.0217, +0.0609]",0.001,,yes,0.006
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,"SRG (blur, 16 px)",DDI,300,0.4981,0.4892,-0.0089,"[-0.0167, -0.0018]",0.018,,yes,0.036
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,ROAD gap,HAM10000 test,600,0.3168,0.3352,0.0184,"[+0.0145, +0.0224]",0.001,,,0.006
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,ROAD gap,PH2,200,0.1441,0.1623,0.0182,"[+0.0109, +0.0261]",0.001,,,0.006
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,ROAD gap,Derm7pt,300,0.1723,0.1909,0.0185,"[+0.0115, +0.0256]",0.001,,,0.006
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,ROAD gap,MSK,300,0.1665,0.176,0.0096,"[+0.0054, +0.0139]",0.001,,,0.006
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,ROAD gap,BCN20000,300,0.1742,0.1892,0.015,"[+0.0093, +0.0210]",0.001,,,0.006
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,ROAD gap,DDI,300,0.1132,0.116,0.0028,"[+0.0002, +0.0056]",0.038,,,0.038
+SCOPE-v1 (ConvNeXt-B),scope-convnext,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,AM-IoU,HAM10000 test,600,0.4526,0.4953,0.0427,"[+0.0390, +0.0464]",0.001,,,0.003
+SCOPE-v1 (ConvNeXt-B),scope-convnext,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,AM-IoU,PH2,200,0.3235,0.362,0.0385,"[+0.0341, +0.0430]",0.001,,,0.003
+SCOPE-v1 (ConvNeXt-B),scope-convnext,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,AM-IoU,MSK,202,0.2477,0.2701,0.0224,"[+0.0171, +0.0276]",0.001,,,0.003
+SCOPE-v1 (ConvNeXt-B),scope-convnext,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,"SRG (blur, 16 px)",HAM10000 test,600,1.0324,1.0808,0.0484,"[+0.0380, +0.0586]",0.001,,yes,0.006
+SCOPE-v1 (ConvNeXt-B),scope-convnext,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,"SRG (blur, 16 px)",PH2,200,0.8509,0.8805,0.0296,"[+0.0104, +0.0487]",0.003,,yes,0.012
+SCOPE-v1 (ConvNeXt-B),scope-convnext,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,"SRG (blur, 16 px)",Derm7pt,300,0.9538,0.9812,0.0274,"[+0.0085, +0.0451]",0.007,,yes,0.014
+SCOPE-v1 (ConvNeXt-B),scope-convnext,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,"SRG (blur, 16 px)",MSK,300,0.9638,0.9794,0.0155,"[+0.0049, +0.0260]",0.004,,yes,0.012
+SCOPE-v1 (ConvNeXt-B),scope-convnext,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,"SRG (blur, 16 px)",BCN20000,300,0.97,0.9959,0.0259,"[+0.0150, +0.0371]",0.001,,yes,0.006
+SCOPE-v1 (ConvNeXt-B),scope-convnext,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,"SRG (blur, 16 px)",DDI,300,0.4981,0.4955,-0.0026,"[-0.0067, +0.0016]",0.2229,,yes,0.2229
+SCOPE-v1 (ConvNeXt-B),scope-convnext,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,ROAD gap,HAM10000 test,600,0.3168,0.3298,0.013,"[+0.0097, +0.0162]",0.001,,,0.006
+SCOPE-v1 (ConvNeXt-B),scope-convnext,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,ROAD gap,PH2,200,0.1441,0.1552,0.0111,"[+0.0054, +0.0169]",0.001,,,0.006
+SCOPE-v1 (ConvNeXt-B),scope-convnext,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,ROAD gap,Derm7pt,300,0.1723,0.1856,0.0132,"[+0.0077, +0.0187]",0.001,,,0.006
+SCOPE-v1 (ConvNeXt-B),scope-convnext,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,ROAD gap,MSK,300,0.1665,0.1692,0.0027,"[-0.0011, +0.0066]",0.1609,,,0.1609
+SCOPE-v1 (ConvNeXt-B),scope-convnext,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,ROAD gap,BCN20000,300,0.1742,0.1853,0.0111,"[+0.0063, +0.0162]",0.001,,,0.006
+SCOPE-v1 (ConvNeXt-B),scope-convnext,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,ROAD gap,DDI,300,0.1132,0.1154,0.0023,"[+0.0001, +0.0045]",0.048,,,0.096
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,AM-IoU,HAM10000 test,600,0.4671,0.5136,0.0465,"[+0.0414, +0.0518]",0.001,1.0,,0.003
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,AM-IoU,PH2,200,0.2955,0.3568,0.0612,"[+0.0513, +0.0716]",0.001,1.0,,0.003
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,AM-IoU,MSK,202,0.2119,0.2443,0.0324,"[+0.0221, +0.0428]",0.001,1.0,,0.003
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,"SRG (blur, 16 px)",HAM10000 test,600,1.0427,1.1179,0.0752,"[+0.0617, +0.0878]",0.001,1.0,yes,0.006
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,"SRG (blur, 16 px)",PH2,200,1.0293,1.0717,0.0423,"[+0.0232, +0.0630]",0.001,1.0,yes,0.006
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,"SRG (blur, 16 px)",Derm7pt,300,1.0396,1.0992,0.0596,"[+0.0409, +0.0789]",0.001,1.0,yes,0.006
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,"SRG (blur, 16 px)",MSK,300,1.1698,1.2017,0.0319,"[+0.0186, +0.0461]",0.001,1.0,yes,0.006
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,"SRG (blur, 16 px)",BCN20000,300,0.8104,0.8927,0.0823,"[+0.0639, +0.1015]",0.001,1.0,yes,0.006
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,"SRG (blur, 16 px)",DDI,300,0.1326,0.1485,0.0159,"[+0.0053, +0.0267]",0.005,1.0,yes,0.006
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,ROAD gap,HAM10000 test,600,0.317,0.3411,0.0241,"[+0.0133, +0.0342]",0.001,1.0,,0.006
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,ROAD gap,PH2,200,0.2007,0.177,-0.0237,"[-0.0396, -0.0079]",0.006,1.0,,0.024
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,ROAD gap,Derm7pt,300,0.192,0.1904,-0.0017,"[-0.0160, +0.0130]",0.8096,1.0,,1.0
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,ROAD gap,MSK,300,0.1811,0.1861,0.005,"[-0.0063, +0.0164]",0.3918,1.0,,1.0
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,ROAD gap,BCN20000,300,0.1296,0.1936,0.064,"[+0.0455, +0.0836]",0.001,1.0,,0.006
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,ROAD gap,DDI,300,0.0675,0.069,0.0015,"[-0.0081, +0.0112]",0.7586,1.0,,1.0
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF (Grad-CAM),egahf,Grad-CAM,AM-IoU,HAM10000 test,600,0.4671,0.5399,0.0728,"[+0.0644, +0.0820]",0.001,,,0.003
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF (Grad-CAM),egahf,Grad-CAM,AM-IoU,PH2,200,0.2955,0.4113,0.1158,"[+0.0997, +0.1336]",0.001,,,0.003
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF (Grad-CAM),egahf,Grad-CAM,AM-IoU,MSK,202,0.2119,0.2657,0.0538,"[+0.0410, +0.0667]",0.001,,,0.003
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF (Grad-CAM),egahf,Grad-CAM,"SRG (blur, 16 px)",HAM10000 test,600,1.0427,1.1251,0.0824,"[+0.0590, +0.1081]",0.001,,yes,0.006
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF (Grad-CAM),egahf,Grad-CAM,"SRG (blur, 16 px)",PH2,200,1.0293,1.1272,0.0979,"[+0.0551, +0.1443]",0.001,,yes,0.006
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF (Grad-CAM),egahf,Grad-CAM,"SRG (blur, 16 px)",Derm7pt,300,1.0396,1.1092,0.0696,"[+0.0342, +0.1059]",0.001,,yes,0.006
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF (Grad-CAM),egahf,Grad-CAM,"SRG (blur, 16 px)",MSK,300,1.1698,1.2265,0.0567,"[+0.0368, +0.0790]",0.001,,yes,0.006
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF (Grad-CAM),egahf,Grad-CAM,"SRG (blur, 16 px)",BCN20000,300,0.8104,0.9018,0.0914,"[+0.0612, +0.1264]",0.001,,yes,0.006
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF (Grad-CAM),egahf,Grad-CAM,"SRG (blur, 16 px)",DDI,300,0.1326,0.123,-0.0097,"[-0.0198, +0.0011]",0.069,,yes,0.069
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF (Grad-CAM),egahf,Grad-CAM,ROAD gap,HAM10000 test,600,0.317,0.3343,0.0173,"[+0.0117, +0.0230]",0.001,,,0.006
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF (Grad-CAM),egahf,Grad-CAM,ROAD gap,PH2,200,0.2007,0.2021,0.0014,"[-0.0117, +0.0136]",0.8206,,,1.0
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF (Grad-CAM),egahf,Grad-CAM,ROAD gap,Derm7pt,300,0.192,0.1969,0.0049,"[-0.0054, +0.0149]",0.3538,,,1.0
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF (Grad-CAM),egahf,Grad-CAM,ROAD gap,MSK,300,0.1811,0.1906,0.0095,"[+0.0040, +0.0151]",0.002,,,0.008
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF (Grad-CAM),egahf,Grad-CAM,ROAD gap,BCN20000,300,0.1296,0.1603,0.0307,"[+0.0202, +0.0411]",0.001,,,0.006
+SCOPE-v1 (ConvNeXt-B),scope-convnext,EG-HAF (Grad-CAM),egahf,Grad-CAM,ROAD gap,DDI,300,0.0675,0.0688,0.0013,"[-0.0024, +0.0056]",0.5537,,,1.0
+SCOPE-v1 (ConvNeXt-B),scope-convnext,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,AM-IoU,HAM10000 test,600,0.4671,0.508,0.0408,"[+0.0365, +0.0454]",0.001,,,0.003
+SCOPE-v1 (ConvNeXt-B),scope-convnext,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,AM-IoU,PH2,200,0.2955,0.3391,0.0435,"[+0.0384, +0.0486]",0.001,,,0.003
+SCOPE-v1 (ConvNeXt-B),scope-convnext,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,AM-IoU,MSK,202,0.2119,0.2394,0.0275,"[+0.0203, +0.0353]",0.001,,,0.003
+SCOPE-v1 (ConvNeXt-B),scope-convnext,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,"SRG (blur, 16 px)",HAM10000 test,600,1.0427,1.1008,0.0581,"[+0.0459, +0.0701]",0.001,,yes,0.006
+SCOPE-v1 (ConvNeXt-B),scope-convnext,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,"SRG (blur, 16 px)",PH2,200,1.0293,1.069,0.0397,"[+0.0227, +0.0587]",0.001,,yes,0.006
+SCOPE-v1 (ConvNeXt-B),scope-convnext,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,"SRG (blur, 16 px)",Derm7pt,300,1.0396,1.0831,0.0435,"[+0.0268, +0.0611]",0.001,,yes,0.006
+SCOPE-v1 (ConvNeXt-B),scope-convnext,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,"SRG (blur, 16 px)",MSK,300,1.1698,1.1991,0.0293,"[+0.0187, +0.0410]",0.001,,yes,0.006
+SCOPE-v1 (ConvNeXt-B),scope-convnext,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,"SRG (blur, 16 px)",BCN20000,300,0.8104,0.8553,0.0448,"[+0.0313, +0.0581]",0.001,,yes,0.006
+SCOPE-v1 (ConvNeXt-B),scope-convnext,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,"SRG (blur, 16 px)",DDI,300,0.1326,0.1293,-0.0033,"[-0.0076, +0.0012]",0.1419,,yes,0.1419
+SCOPE-v1 (ConvNeXt-B),scope-convnext,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,ROAD gap,HAM10000 test,600,0.317,0.3292,0.0122,"[+0.0069, +0.0172]",0.001,,,0.006
+SCOPE-v1 (ConvNeXt-B),scope-convnext,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,ROAD gap,PH2,200,0.2007,0.1889,-0.0118,"[-0.0231, -0.0008]",0.037,,,0.1239
+SCOPE-v1 (ConvNeXt-B),scope-convnext,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,ROAD gap,Derm7pt,300,0.192,0.1827,-0.0093,"[-0.0177, -0.0007]",0.031,,,0.1239
+SCOPE-v1 (ConvNeXt-B),scope-convnext,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,ROAD gap,MSK,300,0.1811,0.18,-0.0011,"[-0.0063, +0.0040]",0.7146,,,1.0
+SCOPE-v1 (ConvNeXt-B),scope-convnext,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,ROAD gap,BCN20000,300,0.1296,0.152,0.0224,"[+0.0133, +0.0313]",0.001,,,0.006
+SCOPE-v1 (ConvNeXt-B),scope-convnext,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,ROAD gap,DDI,300,0.0675,0.0682,0.0007,"[-0.0024, +0.0040]",0.6897,,,1.0
+"Black box (Swin V2-B), ISIC 2019",bb-swin-isic19,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,AM-IoU,ISIC 2019 test,370,0.4161,0.4497,0.0336,"[+0.0292, +0.0379]",0.001,1.0,,0.001
+"Black box (Swin V2-B), ISIC 2019",bb-swin-isic19,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,"SRG (blur, 16 px)",ISIC 2019 test,600,2.2412,2.2953,0.0541,"[+0.0441, +0.0648]",0.001,1.0,yes,0.001
+"Black box (Swin V2-B), ISIC 2019",bb-swin-isic19,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,ROAD gap,ISIC 2019 test,600,0.3629,0.3683,0.0054,"[+0.0016, +0.0090]",0.007,1.0,,0.007
+"Black box (Swin V2-B), ISIC 2019",bb-swin-isic19,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,AM-IoU,ISIC 2019 test,370,0.4161,0.4691,0.053,"[+0.0460, +0.0603]",0.001,,,0.001
+"Black box (Swin V2-B), ISIC 2019",bb-swin-isic19,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,"SRG (blur, 16 px)",ISIC 2019 test,600,2.2412,2.3579,0.1166,"[+0.0960, +0.1388]",0.001,,yes,0.001
+"Black box (Swin V2-B), ISIC 2019",bb-swin-isic19,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,ROAD gap,ISIC 2019 test,600,0.3629,0.3768,0.0139,"[+0.0096, +0.0183]",0.001,,,0.001
+"Black box (Swin V2-B), ISIC 2019",bb-swin-isic19,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,AM-IoU,ISIC 2019 test,370,0.4161,0.4502,0.0341,"[+0.0297, +0.0384]",0.001,,,0.001
+"Black box (Swin V2-B), ISIC 2019",bb-swin-isic19,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,"SRG (blur, 16 px)",ISIC 2019 test,600,2.2412,2.3077,0.0664,"[+0.0545, +0.0781]",0.001,,yes,0.001
+"Black box (Swin V2-B), ISIC 2019",bb-swin-isic19,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,ROAD gap,ISIC 2019 test,600,0.3629,0.3681,0.0051,"[+0.0016, +0.0085]",0.004,,,0.004
+"Black box (Swin V2-B), ISIC 2019",bb-swin-isic19,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,AM-IoU,ISIC 2019 test,370,0.4626,0.5009,0.0382,"[+0.0326, +0.0439]",0.001,1.0,,0.001
+"Black box (Swin V2-B), ISIC 2019",bb-swin-isic19,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,"SRG (blur, 16 px)",ISIC 2019 test,600,2.3043,2.3454,0.0411,"[+0.0332, +0.0492]",0.001,1.0,yes,0.001
+"Black box (Swin V2-B), ISIC 2019",bb-swin-isic19,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,ROAD gap,ISIC 2019 test,600,0.3883,0.3928,0.0045,"[+0.0007, +0.0083]",0.023,1.0,,0.023
+"Black box (Swin V2-B), ISIC 2019",bb-swin-isic19,EG-HAF (Grad-CAM),egahf,Grad-CAM,AM-IoU,ISIC 2019 test,370,0.4626,0.526,0.0634,"[+0.0536, +0.0728]",0.001,,,0.001
+"Black box (Swin V2-B), ISIC 2019",bb-swin-isic19,EG-HAF (Grad-CAM),egahf,Grad-CAM,"SRG (blur, 16 px)",ISIC 2019 test,600,2.3043,2.3985,0.0942,"[+0.0781, +0.1106]",0.001,,yes,0.001
+"Black box (Swin V2-B), ISIC 2019",bb-swin-isic19,EG-HAF (Grad-CAM),egahf,Grad-CAM,ROAD gap,ISIC 2019 test,600,0.3883,0.3941,0.0058,"[+0.0016, +0.0099]",0.009,,,0.009
+"Black box (Swin V2-B), ISIC 2019",bb-swin-isic19,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,AM-IoU,ISIC 2019 test,370,0.4626,0.501,0.0383,"[+0.0325, +0.0438]",0.001,,,0.001
+"Black box (Swin V2-B), ISIC 2019",bb-swin-isic19,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,"SRG (blur, 16 px)",ISIC 2019 test,600,2.3043,2.3551,0.0508,"[+0.0416, +0.0598]",0.001,,yes,0.001
+"Black box (Swin V2-B), ISIC 2019",bb-swin-isic19,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,ROAD gap,ISIC 2019 test,600,0.3883,0.3908,0.0025,"[-0.0011, +0.0061]",0.1569,,,0.1569
+"SCOPE-v1 (Swin V2-B), ISIC 2019",scope-swin-isic19,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,AM-IoU,ISIC 2019 test,370,0.3603,0.4036,0.0433,"[+0.0379, +0.0486]",0.001,1.0,,0.001
+"SCOPE-v1 (Swin V2-B), ISIC 2019",scope-swin-isic19,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,"SRG (blur, 16 px)",ISIC 2019 test,600,1.1347,1.1945,0.0598,"[+0.0495, +0.0710]",0.001,1.0,yes,0.001
+"SCOPE-v1 (Swin V2-B), ISIC 2019",scope-swin-isic19,EG-HAF v3 (Swin-TCAM),egahf_v3,Swin-TCAM,ROAD gap,ISIC 2019 test,600,0.3151,0.3253,0.0102,"[+0.0068, +0.0135]",0.001,1.0,,0.001
+"SCOPE-v1 (Swin V2-B), ISIC 2019",scope-swin-isic19,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,AM-IoU,ISIC 2019 test,370,0.3603,0.4272,0.0669,"[+0.0589, +0.0753]",0.001,,,0.001
+"SCOPE-v1 (Swin V2-B), ISIC 2019",scope-swin-isic19,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,"SRG (blur, 16 px)",ISIC 2019 test,600,1.1347,1.2401,0.1054,"[+0.0856, +0.1253]",0.001,,yes,0.001
+"SCOPE-v1 (Swin V2-B), ISIC 2019",scope-swin-isic19,EG-HAF (Swin-TCAM),egahf,Swin-TCAM,ROAD gap,ISIC 2019 test,600,0.3151,0.3344,0.0193,"[+0.0148, +0.0238]",0.001,,,0.001
+"SCOPE-v1 (Swin V2-B), ISIC 2019",scope-swin-isic19,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,AM-IoU,ISIC 2019 test,370,0.3603,0.4042,0.0439,"[+0.0386, +0.0495]",0.001,,,0.001
+"SCOPE-v1 (Swin V2-B), ISIC 2019",scope-swin-isic19,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,"SRG (blur, 16 px)",ISIC 2019 test,600,1.1347,1.2028,0.0681,"[+0.0560, +0.0799]",0.001,,yes,0.001
+"SCOPE-v1 (Swin V2-B), ISIC 2019",scope-swin-isic19,RA-EG-HAF (Swin-TCAM),ra_egahf,Swin-TCAM,ROAD gap,ISIC 2019 test,600,0.3151,0.3256,0.0105,"[+0.0071, +0.0138]",0.001,,,0.001
+"SCOPE-v1 (Swin V2-B), ISIC 2019",scope-swin-isic19,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,AM-IoU,ISIC 2019 test,370,0.3616,0.4075,0.0459,"[+0.0389, +0.0530]",0.001,1.0,,0.001
+"SCOPE-v1 (Swin V2-B), ISIC 2019",scope-swin-isic19,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,"SRG (blur, 16 px)",ISIC 2019 test,600,0.9904,1.04,0.0496,"[+0.0405, +0.0589]",0.001,1.0,yes,0.001
+"SCOPE-v1 (Swin V2-B), ISIC 2019",scope-swin-isic19,EG-HAF v3 (Grad-CAM),egahf_v3,Grad-CAM,ROAD gap,ISIC 2019 test,600,0.2919,0.3019,0.01,"[+0.0060, +0.0140]",0.001,1.0,,0.001
+"SCOPE-v1 (Swin V2-B), ISIC 2019",scope-swin-isic19,EG-HAF (Grad-CAM),egahf,Grad-CAM,AM-IoU,ISIC 2019 test,370,0.3616,0.4399,0.0783,"[+0.0672, +0.0893]",0.001,,,0.001
+"SCOPE-v1 (Swin V2-B), ISIC 2019",scope-swin-isic19,EG-HAF (Grad-CAM),egahf,Grad-CAM,"SRG (blur, 16 px)",ISIC 2019 test,600,0.9904,1.0737,0.0833,"[+0.0664, +0.1006]",0.001,,yes,0.001
+"SCOPE-v1 (Swin V2-B), ISIC 2019",scope-swin-isic19,EG-HAF (Grad-CAM),egahf,Grad-CAM,ROAD gap,ISIC 2019 test,600,0.2919,0.3087,0.0168,"[+0.0123, +0.0213]",0.001,,,0.001
+"SCOPE-v1 (Swin V2-B), ISIC 2019",scope-swin-isic19,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,AM-IoU,ISIC 2019 test,370,0.3616,0.4068,0.0452,"[+0.0388, +0.0515]",0.001,,,0.001
+"SCOPE-v1 (Swin V2-B), ISIC 2019",scope-swin-isic19,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,"SRG (blur, 16 px)",ISIC 2019 test,600,0.9904,1.0445,0.054,"[+0.0440, +0.0646]",0.001,,yes,0.001
+"SCOPE-v1 (Swin V2-B), ISIC 2019",scope-swin-isic19,RA-EG-HAF (Grad-CAM),ra_egahf,Grad-CAM,ROAD gap,ISIC 2019 test,600,0.2919,0.3036,0.0117,"[+0.0080, +0.0155]",0.001,,,0.001
