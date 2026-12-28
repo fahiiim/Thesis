@@ -1,0 +1,56 @@
+# Generated job list for phase4b; edit freely. GPU-hour estimates come from the plan.
+title: 'E4 for SCOPE-v2: planted shortcuts (ink, ruler) on the v2 data'
+budget_hours: 1
+jobs:
+- name: shortcut-ink-scope-swin-ham-v2
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.3
+  set:
+    runtime.seed: 1
+    data.protocol: ham
+    shortcut:
+      kind: ink
+      class: mel
+      prob: 1.0
+    aug.artifact_prob: 0.0
+    loss.artifact: 0.0
+- name: shortcut-ruler-scope-swin-ham-v2
+  kind: train
+  config: configs/models/scope_swin.yaml
+  est_hours: 0.3
+  set:
+    runtime.seed: 1
+    data.protocol: ham
+    shortcut:
+      kind: ruler
+      class: mel
+      prob: 1.0
+    aug.artifact_prob: 0.0
+    loss.artifact: 0.0
+- name: xai-shortcut-ink-scope-swin-ham-v2
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.run_xai_suite
+  - --run-dir
+  - '{run:phase4b/shortcut-ink-scope-swin-ham-v2}'
+  - --mode
+  - shortcut
+  - --artifact
+  - ink
+  est_hours: 0.1
+- name: xai-shortcut-ruler-scope-swin-ham-v2
+  kind: script
+  cmd:
+  - python
+  - -m
+  - scripts.run_xai_suite
+  - --run-dir
+  - '{run:phase4b/shortcut-ruler-scope-swin-ham-v2}'
+  - --mode
+  - shortcut
+  - --artifact
+  - ruler
+  est_hours: 0.1
