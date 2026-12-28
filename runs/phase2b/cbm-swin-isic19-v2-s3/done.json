@@ -1,0 +1,75 @@
+{
+  "gpu_hours_this_attempt": 0.40482898312305526,
+  "telemetry": {
+    "samples": 1456,
+    "util_mean": 97.55494505494505,
+    "util_median": 100.0,
+    "util_ge90_frac": 0.9711538461538461,
+    "mem_peak_mib": 11380.0
+  },
+  "best_sha256": "201ee568ee009d439b5164065ebbe32135272874aaac58c59a998839c193ee45",
+  "env": {
+    "torch": "2.11.0+cu128",
+    "cuda": "12.8",
+    "python": "3.12.3",
+    "device": "NVIDIA GeForce RTX 5070",
+    "capability": "12.0",
+    "git_commit": "5c451cfa7853c1981ee5e92153879171cb305629",
+    "git_dirty": true
+  },
+  "test": {
+    "n": 3802,
+    "accuracy": 0.749079431877959,
+    "balanced_accuracy": 0.6557794468718625,
+    "macro_f1": 0.5888197320298905,
+    "per_class_recall": {
+      "akiec": 0.5923076923076923,
+      "bcc": 0.7615230460921844,
+      "bkl": 0.5532994923857868,
+      "df": 0.5555555555555556,
+      "mel": 0.6676514032496307,
+      "nv": 0.8422141748577341,
+      "vasc": 0.8421052631578947,
+      "scc": 0.43157894736842106
+    },
+    "per_class_n": {
+      "akiec": 130,
+      "bcc": 499,
+      "bkl": 394,
+      "df": 36,
+      "mel": 677,
+      "nv": 1933,
+      "vasc": 38,
+      "scc": 95
+    },
+    "per_class_auroc": {
+      "akiec": 0.9315757499581029,
+      "bcc": 0.9690413221235082,
+      "bkl": 0.8784838898024357,
+      "df": 0.9360801321767863,
+      "mel": 0.8816420679468242,
+      "nv": 0.9520919779991956,
+      "vasc": 0.9939943509144807,
+      "scc": 0.9405335567134724
+    },
+    "balanced_nll": 0.9868562848370994,
+    "macro_auroc_ovr": 0.9354303809543507,
+    "mel_sensitivity": 0.6676514032496307,
+    "mel_specificity": 0.9312,
+    "ece15": 0.025055007623205228,
+    "concept_auroc_human": {
+      "pigment_network": 0.8062382864792503,
+      "negative_network": 0.7418478260869565,
+      "streaks": 0.9003574620196604,
+      "dots_globules": 0.7172241445597848,
+      "milia_like_cysts": 0.5680756013745705,
+      "mean": 0.7467486641040445
+    }
+  },
+  "val_best": 0.6752975989817225,
+  "selection": {
+    "metric": "balanced_nll",
+    "score": -0.9708517290170842
+  },
+  "smoke": false
+}
