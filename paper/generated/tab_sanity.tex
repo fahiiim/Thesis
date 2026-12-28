@@ -1,0 +1,28 @@
+\begin{tabular}{llcccc}
+\toprule
+Model & Method & Head randomised & All randomised & Label permutation & Max-sensitivity \\
+\midrule
+Black box & AttnLRP & \textminus{}0.21 & 0.00 & 0.13 & 1.15 \\
+Black box & Grad-CAM & \textminus{}0.01 & 0.12 & 0.09 & 0.38 \\
+Black box & Grad-CAM (pre-LN) & \textminus{}0.14 & \textminus{}0.06 & 0.03 & 0.57 \\
+Black box & Grad-CAM++ & 0.60 & 0.25 & 0.13 & 0.36 \\
+Black box & GradientSHAP & 0.32 & 0.03 & 0.19 & 0.91 \\
+Black box & HiResCAM & \textminus{}0.01 & 0.12 & 0.09 & 0.38 \\
+Black box & Integrated Gradients & 0.40 & 0.06 & 0.18 & 0.98 \\
+Black box & LayerCAM & 0.34 & 0.00 & 0.09 & 0.91 \\
+Black box & SmoothGrad & 0.88 & 0.22 & 0.38 & 0.22 \\
+Black box & Swin-TCAM & 0.28 & 0.02 & 0.12 & 0.40 \\
+\addlinespace[2pt]
+SCOPE-v1 & AttnLRP & 0.38 & 0.00 & 0.53 & 1.26 \\
+SCOPE-v1 & Grad-CAM & 0.09 & \textminus{}0.12 & 0.04 & 0.41 \\
+SCOPE-v1 & Grad-CAM (pre-LN) & 0.07 & 0.04 & 0.21 & 0.45 \\
+SCOPE-v1 & Grad-CAM++ & 0.23 & 0.08 & 0.17 & 0.43 \\
+SCOPE-v1 & GradientSHAP & 0.34 & 0.02 & 0.66 & 0.70 \\
+SCOPE-v1 & HiResCAM & 0.12 & \textminus{}0.06 & \textminus{}0.02 & 0.39 \\
+SCOPE-v1 & Integrated Gradients & 0.39 & 0.06 & 0.62 & 0.97 \\
+SCOPE-v1 & LayerCAM & 0.23 & 0.07 & 0.17 & 0.87 \\
+SCOPE-v1 & SCOPE (intrinsic) & \textminus{}0.40 & 0.06 & 0.82 & 0.24 \\
+SCOPE-v1 & SmoothGrad & 0.90 & 0.25 & 0.83 & 0.13 \\
+SCOPE-v1 & Swin-TCAM & 0.07 & \textminus{}0.02 & 0.10 & 0.42 \\
+\bottomrule
+\end{tabular}

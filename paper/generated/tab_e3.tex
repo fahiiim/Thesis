@@ -1,0 +1,45 @@
+\begin{tabular}{lllllrlcc}
+\toprule
+Model & Decision rule & Protocol & Backbone & Comparison & Difference & 95\% CI & Non-inferior & Holm $p$ \\
+\midrule
+SCOPE-v1 & balanced BCTS & HAM10000 & Swin V2-B & seed 1 & \textminus{}3.79 & \textminus{}8.22 to 0.53 & no &  \\
+SCOPE-v1 & balanced BCTS & HAM10000 & Swin V2-B & seed 2 & \textminus{}3.47 & \textminus{}9.25 to 2.11 & no &  \\
+SCOPE-v1 & balanced BCTS & HAM10000 & Swin V2-B & seed 3 & \textminus{}4.33 & \textminus{}8.90 to \textminus{}0.09 & no &  \\
+SCOPE-v1 & balanced BCTS & HAM10000 & Swin V2-B & pooled, 3 seeds & \textminus{}3.86 & \textminus{}7.07 to \textminus{}0.41 & no & 1.000 \\
+SCOPE-v1 & balanced BCTS & HAM10000 & ConvNeXt-B & seed 1 & \textminus{}12.29 & \textminus{}18.12 to \textminus{}6.89 & no & 1.000 \\
+SCOPE-v1 & balanced BCTS & ISIC 2019 & Swin V2-B & seed 1 & \textminus{}7.07 & \textminus{}10.58 to \textminus{}3.68 & no &  \\
+SCOPE-v1 & balanced BCTS & ISIC 2019 & Swin V2-B & seed 2 & \textminus{}2.46 & \textminus{}5.65 to 0.53 & no &  \\
+SCOPE-v1 & balanced BCTS & ISIC 2019 & Swin V2-B & seed 3 & \textminus{}3.96 & \textminus{}6.65 to \textminus{}1.40 & no &  \\
+SCOPE-v1 & balanced BCTS & ISIC 2019 & Swin V2-B & pooled, 3 seeds & \textminus{}4.50 & \textminus{}6.75 to \textminus{}2.29 & no & 1.000 \\
+SCOPE-v1 & balanced BCTS & ISIC 2019 & ConvNeXt-B & seed 1 & +0.94 & \textminus{}2.10 to 3.78 & no & 0.242 \\
+\addlinespace[2pt]
+SCOPE-v1 & raw argmax & HAM10000 & Swin V2-B & seed 1 & \textminus{}1.13 & \textminus{}4.74 to 2.57 & no &  \\
+SCOPE-v1 & raw argmax & HAM10000 & Swin V2-B & seed 2 & \textminus{}3.48 & \textminus{}8.68 to 1.77 & no &  \\
+SCOPE-v1 & raw argmax & HAM10000 & Swin V2-B & seed 3 & \textminus{}2.10 & \textminus{}6.71 to 3.09 & no &  \\
+SCOPE-v1 & raw argmax & HAM10000 & Swin V2-B & pooled, 3 seeds & \textminus{}2.24 & \textminus{}4.91 to 0.84 & no & 1.000 \\
+SCOPE-v1 & raw argmax & HAM10000 & ConvNeXt-B & seed 1 & \textminus{}12.28 & \textminus{}17.88 to \textminus{}6.44 & no & 1.000 \\
+SCOPE-v1 & raw argmax & ISIC 2019 & Swin V2-B & seed 1 & \textminus{}6.75 & \textminus{}10.20 to \textminus{}3.39 & no &  \\
+SCOPE-v1 & raw argmax & ISIC 2019 & Swin V2-B & seed 2 & \textminus{}1.34 & \textminus{}5.07 to 1.95 & no &  \\
+SCOPE-v1 & raw argmax & ISIC 2019 & Swin V2-B & seed 3 & \textminus{}1.05 & \textminus{}4.42 to 2.16 & no &  \\
+SCOPE-v1 & raw argmax & ISIC 2019 & Swin V2-B & pooled, 3 seeds & \textminus{}3.04 & \textminus{}5.58 to \textminus{}0.63 & no & 1.000 \\
+SCOPE-v1 & raw argmax & ISIC 2019 & ConvNeXt-B & seed 1 & +0.55 & \textminus{}2.06 to 3.21 & no & 0.258 \\
+\addlinespace[2pt]
+SCOPE-v2 & balanced BCTS & HAM10000 & Swin V2-B & seed 1 & \textminus{}4.82 & \textminus{}10.62 to 0.87 & no &  \\
+SCOPE-v2 & balanced BCTS & HAM10000 & Swin V2-B & seed 2 & \textminus{}1.99 & \textminus{}7.11 to 4.28 & no &  \\
+SCOPE-v2 & balanced BCTS & HAM10000 & Swin V2-B & seed 3 & \textminus{}2.36 & \textminus{}7.31 to 2.68 & no &  \\
+SCOPE-v2 & balanced BCTS & HAM10000 & Swin V2-B & pooled, 3 seeds & \textminus{}3.06 & \textminus{}6.70 to 0.92 & no & 1.000 \\
+SCOPE-v2 & balanced BCTS & ISIC 2019 & Swin V2-B & seed 1 & \textminus{}4.43 & \textminus{}8.24 to \textminus{}0.86 & no &  \\
+SCOPE-v2 & balanced BCTS & ISIC 2019 & Swin V2-B & seed 2 & \textminus{}2.22 & \textminus{}5.16 to 0.42 & no &  \\
+SCOPE-v2 & balanced BCTS & ISIC 2019 & Swin V2-B & seed 3 & \textminus{}3.29 & \textminus{}6.78 to 0.03 & no &  \\
+SCOPE-v2 & balanced BCTS & ISIC 2019 & Swin V2-B & pooled, 3 seeds & \textminus{}3.31 & \textminus{}5.67 to \textminus{}1.13 & no & 1.000 \\
+\addlinespace[2pt]
+SCOPE-v2 & raw argmax & HAM10000 & Swin V2-B & seed 1 & \textminus{}1.92 & \textminus{}7.24 to 3.59 & no &  \\
+SCOPE-v2 & raw argmax & HAM10000 & Swin V2-B & seed 2 & +0.59 & \textminus{}5.57 to 6.98 & no &  \\
+SCOPE-v2 & raw argmax & HAM10000 & Swin V2-B & seed 3 & +1.18 & \textminus{}4.76 to 7.09 & no &  \\
+SCOPE-v2 & raw argmax & HAM10000 & Swin V2-B & pooled, 3 seeds & \textminus{}0.05 & \textminus{}4.60 to 4.41 & no & 0.511 \\
+SCOPE-v2 & raw argmax & ISIC 2019 & Swin V2-B & seed 1 & \textminus{}3.94 & \textminus{}7.84 to \textminus{}0.32 & no &  \\
+SCOPE-v2 & raw argmax & ISIC 2019 & Swin V2-B & seed 2 & \textminus{}0.13 & \textminus{}2.74 to 2.14 & no &  \\
+SCOPE-v2 & raw argmax & ISIC 2019 & Swin V2-B & seed 3 & +0.09 & \textminus{}3.22 to 3.55 & no &  \\
+SCOPE-v2 & raw argmax & ISIC 2019 & Swin V2-B & pooled, 3 seeds & \textminus{}1.33 & \textminus{}3.61 to 0.77 & no & 0.511 \\
+\bottomrule
+\end{tabular}

@@ -1,0 +1,26 @@
+\begin{tabular}{lllclcc}
+\toprule
+Model & Input map & $\Delta$AM-IoU (range) & Better (Holm) & $\Delta$SRG (range) & SRG non-inf. & ROAD better / worse \\
+\midrule
+Black box (Swin) & Grad-CAM & +0.049 to +0.067 & 3/3 & \textminus{}0.031 to +0.020 & 3/6 & 4 / 0 of 6 \\
+Black box (Swin) & TCAM & +0.050 to +0.066 & 3/3 & \textminus{}0.032 to +0.023 & 3/6 & 3 / 0 of 6 \\
+\addlinespace[2pt]
+SCOPE-v1 (Swin) & Grad-CAM & +0.033 to +0.062 & 3/3 & \textminus{}0.009 to +0.152 & 5/6 & 0 / 2 of 6 \\
+SCOPE-v1 (Swin) & TCAM & +0.032 to +0.077 & 3/3 & +0.002 to +0.126 & 6/6 & 0 / 3 of 6 \\
+\addlinespace[2pt]
+SCOPE-v2 (Swin) & Grad-CAM & +0.048 to +0.054 & 3/3 & \textminus{}0.009 to +0.071 & 5/6 & 1 / 0 of 6 \\
+SCOPE-v2 (Swin) & TCAM & +0.051 to +0.069 & 3/3 & \textminus{}0.012 to +0.046 & 5/6 & 4 / 0 of 6 \\
+\addlinespace[2pt]
+Black box (ConvNeXt) & Grad-CAM & +0.047 to +0.076 & 3/3 & \textminus{}0.012 to +0.081 & 4/6 & 2 / 1 of 6 \\
+Black box (ConvNeXt) & TCAM & +0.047 to +0.064 & 3/3 & \textminus{}0.025 to +0.112 & 3/6 & 2 / 0 of 6 \\
+\addlinespace[2pt]
+SCOPE-v1 (ConvNeXt) & Grad-CAM & +0.032 to +0.061 & 3/3 & +0.016 to +0.082 & 6/6 & 2 / 1 of 6 \\
+SCOPE-v1 (ConvNeXt) & TCAM & +0.043 to +0.055 & 3/3 & \textminus{}0.009 to +0.059 & 5/6 & 4 / 0 of 6 \\
+\addlinespace[2pt]
+Black box (Swin), ISIC 2019$^\ast$ & Grad-CAM & +0.038 & 1/1 & +0.041 & 1/1 & 1 / 0 of 1 \\
+Black box (Swin), ISIC 2019$^\ast$ & TCAM & +0.034 & 1/1 & +0.054 & 1/1 & 1 / 0 of 1 \\
+\addlinespace[2pt]
+SCOPE-v1 (Swin), ISIC 2019$^\ast$ & Grad-CAM & +0.046 & 1/1 & +0.050 & 1/1 & 1 / 0 of 1 \\
+SCOPE-v1 (Swin), ISIC 2019$^\ast$ & TCAM & +0.043 & 1/1 & +0.060 & 1/1 & 1 / 0 of 1 \\
+\bottomrule
+\end{tabular}
