@@ -1,0 +1,54 @@
+% Study design (a) and the SCOPE head (b). Colours follow the figure palette: black box = blue, SCOPE = orange.
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize, >=Latex,
+  box/.style={draw=black!35, rounded corners=2pt, fill=white, align=center, inner sep=3pt, minimum height=9mm},
+  hl/.style={box, draw=scopeorange, line width=0.7pt},
+  bb/.style={box, draw=bbblue, line width=0.7pt},
+  lab/.style={font=\sffamily\bfseries\small, anchor=north west},
+  arr/.style={->, draw=black!55, line width=0.5pt},
+  ln/.style={draw=black!55, line width=0.5pt}]
+% ---------------- (a) study design
+\node[lab] at (-0.25, 4.2) {a};
+\node[box, text width=30mm] (reg) at (1.7, 3.0) {Global registry\\[1pt]{\tiny lesion, patient and ISIC ids,\\ SHA-256, pHash distance $\le 2$}};
+\node[box, text width=30mm] (prot) at (1.7, 1.35) {Two training protocols\\[1pt]{\tiny HAM10000 (7 classes)\\ ISIC 2019 (8 classes)}};
+\node[box, text width=30mm] (split) at (1.7, -0.3) {Group-level splits\\[1pt]{\tiny train / val / cal / test\\ 65 / 10 / 10 / 15\,\%}};
+\node[bb, text width=30mm] (bbm) at (5.95, 3.0) {Black boxes\\[1pt]{\tiny Swin V2-B, ConvNeXt-B}};
+\node[hl, text width=30mm] (scm) at (5.95, 1.35) {SCOPE (v1 and v2)\\[1pt]{\tiny same backbones,\\ additive concept head}};
+\node[box, text width=30mm] (cmp) at (5.95, -0.3) {Interpretable baselines\\[1pt]{\tiny joint and post-hoc CBM,\\ B-cos ViT, PIP-Net}};
+\node[box, text width=33mm] (int) at (10.4, 3.0) {Internal test split\\[1pt]{\tiny scored once per model;\\ BCTS fitted on the cal split}};
+\node[box, text width=33mm] (ext) at (10.4, 1.35) {Six external cohorts\\[1pt]{\tiny BCN20000, MSK, ISIC 2020,\\ PH2, Derm7pt, DDI}};
+\node[box, text width=33mm] (xai) at (10.4, -0.3) {Explanation suite\\[1pt]{\tiny 2{,}000 images, 17 methods,\\ 2 controls, planted shortcuts}};
+\node[box, text width=22mm, fill=black!4] (end) at (14.45, 1.35) {Preregistered\\ endpoints\\[2pt]{\tiny E1 faithfulness\\ E2 concepts\\ E3 accuracy (NI)\\ E4 shortcuts}};
+\draw[arr] (reg) -- (prot);
+\draw[arr] (prot) -- (split);
+% the splits feed every model
+\draw[ln] (split.east) -- (3.75, -0.3);
+\draw[ln] (3.75, -0.3) -- (3.75, 3.0);
+\foreach \n in {bbm, scm, cmp} \draw[arr] (3.75, 0 |- \n.west) -- (\n.west);
+% every model is scored on every evaluation set
+\foreach \n in {bbm, scm, cmp} \draw[ln] (\n.east) -- (8.1, 0 |- \n.east);
+\draw[ln] (8.1, -0.3) -- (8.1, 3.0);
+\foreach \n in {int, ext, xai} \draw[arr] (8.1, 0 |- \n.west) -- (\n.west);
+% the evaluation sets feed the endpoints
+\foreach \n in {int, ext, xai} \draw[ln] (\n.east) -- (12.75, 0 |- \n.east);
+\draw[ln] (12.75, -0.3) -- (12.75, 3.0);
+\draw[arr] (12.75, 1.35) -- (end.west);
+% ---------------- (b) SCOPE head
+\begin{scope}[yshift=-3.9cm]
+\node[lab] at (-0.25, 1.9) {b};
+\node[box, text width=14mm] (img) at (0.85, 0) {Image\\ $224\times224$};
+\node[box, text width=18mm] (bbk) at (3.1, 0) {Backbone\\[1pt]{\tiny feature grid $z_p$,\\ $7\times7$ positions}};
+\node[hl, text width=42mm] (cpt) at (7.25, 0.95) {Concept maps\\ $A_k(p)=\mathrm{softplus}(w_k^{\top} z_p + c_k)$\\[1pt]{\tiny $K=20$ named dermoscopic concepts}};
+\node[box, text width=42mm] (res) at (7.25, -0.95) {Residual maps\\ $U_j(p)=\mathrm{softplus}(v_j^{\top} z_p + d_j)$\\[1pt]{\tiny $J=32$ unnamed channels}};
+\node[hl, text width=36mm] (head) at (12.15, 0) {Additive head\\ $\mathrm{logit}_y=\sum_k W_{yk}\,\overline{A_k}$\\ $+\sum_j V_{yj}\,\overline{U_j}+b_y$\\[1pt]{\tiny $W\ge 0$; bar = mean over positions}};
+\node[box, text width=21mm, fill=black!4] (expl) at (15.5, 0) {Explanation\\ $E_y(p)$\\[1pt]{\tiny $\overline{E_y}+b_y=\mathrm{logit}_y$}};
+\draw[arr] (img) -- (bbk);
+\draw[ln] (bbk.east) -- (4.55, 0);
+\draw[arr] (4.55, 0) |- (cpt.west);
+\draw[arr] (4.55, 0) |- (res.west);
+\draw[ln] (cpt.east) -| (9.95, 0);
+\draw[ln] (res.east) -| (9.95, 0);
+\draw[arr] (9.95, 0) -- (head.west);
+\draw[arr] (head) -- (expl);
+\end{scope}
+\end{tikzpicture}
