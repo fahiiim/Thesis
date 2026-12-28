@@ -1,5 +1,5 @@
-# Status snapshot (2026-12-27, 09:40): Phases 0-4 done. Assembling the external datasets (see "External data");
-# PAD-UFES-20 and DDI still need browser downloads by the user. No GPU work until every cohort is in.
+# Status snapshot (2026-12-28, 15:00): Phases 0-6 + phase2b done (Phase 6 gate PASS, 23/23, 49.4 of 60 GPU-h).
+# Waiting for the user's review of E1/E4 before Phase 7 (CPU: statistics + paper).
 Check `scripts.phase status` and `runs/ledger.csv` for live state.
 
 ## Budget
@@ -66,11 +66,32 @@ Check `scripts.phase status` and `runs/ledger.csv` for live state.
   imgs_part_3.zip 1220565093 B ecc4ef10143a43e1d01cb736773148607a78b530417eb76f2c38ad24bf5d0d2c
 - Then: `python -m scripts.prepare_data` once with every cohort present (splits must not change), Phase 5, Phase 6.
 
+- **Phase 6 (XAI, trimmed): PASS 23/23** (17.3 GPU-h incl. leak/RAM restarts). No missing image x method cells
+  (AM-IoU NaN only where a cohort has no masks; ROAD/SRG NaN only for per-concept maps). Sanity: every method
+  decorrelates under cascading randomisation; SCOPE's own map drops to -0.40 after the head alone.
+  **E1 fails**: SCOPE's intrinsic map is superior in 0/52 comparisons (best post-hoc is LIME almost everywhere;
+  perturbation methods share the metrics' mechanism, say so). Exploratory vs best non-perturbation map: better on the
+  HAM test set SRG (+0.21..+0.47), worse or level externally. **SCOPE-v2's map is less faithful than v1** (SRG -0.3..-1.2
+  on every cohort, AM-IoU -0.05..-0.12, ROAD level): human concept supervision buys concept AUROC (E2) at a faithfulness
+  cost. E4 (Phase 4): all 4 shortcut models flip 100%; SCOPE's map puts ~chance energy on the artifact
+  (ink 5.4% vs 4.8% area, ruler 7.9% vs 6.2%); best detectors GradientSHAP/AttnLRP (ruler 20-30%). Scratch v2 E1:
+  scratchpad e1_v2.csv (not yet a paper table).
+
+## Phase 4b and Phase 7 (2026-12-28)
+- Phase 4b PASS: SCOPE-v2 ink/ruler shortcut models flip 100%; GPU total 49.96 / 60 h. No GPU work is pending.
+- Phase 7 pipeline (CPU, deterministic): `python -m scripts.make_paper_tables` (all sections; `xai_tables.py` holds the
+  XAI ones) -> `python -m scripts.make_paper_figures` (9 figures) -> `python -m scripts.make_paper_tex`
+  (`paper/generated/values.tex` + 15 `tab_*.tex`) -> `cd paper && ~/.local/bin/tectonic -X compile main.tex`.
+  Every number in `paper/main.tex` is `\val{key}`; a missing key prints bold `??key`. Old pilot paper: `paper/legacy/`.
+- Manuscript draft written (30 pp.): E3 fails all 4 primary comparisons; E1 0/52 (v1), 0/24 (v2), LIME best in 63/76;
+  E2 v1 superior 2/12, v2 > CBM-v2 on Derm7pt/PH2 both protocols; EG-HAF v3 AM-IoU up 34/34, SRG NI 49/64; E4 GradientSHAP
+  1.9-5.4x area share on all 6 shortcut models, SCOPE map 1.0-1.3x; SCOPE map fails label randomisation (0.82; only class
+  labels were permuted, concept/align supervision intact) and is empty on ~half of DDI images.
+- Author placeholders left in the paper: CRediT, AI-assistance disclosure, funding/competing interests.
+
 ## Next
-1. (done) ISIC 2019 re-runs + `make_paper_tables`.
-2. Wait for the external datasets, then `prepare_data` (splits must not change), Phase 5, Phase 6. Before Phase 6,
-   measure the main-mode input-gradient memory (FastModel pads to chunk=64).
-3. Add E2/E4/external/fairness sections to `make_paper_tables.py` (E4 inputs: runs/phase4/shortcut-*/xai/).
+1. User review of `paper/main.tex`; authors revise the text in their own voice and fill the placeholders.
+2. Optional: reader study; DINOv2/384-px extensions only if the user asks (about 10 GPU-h left).
 
 ## Open items
 - Commit only when asked; never a co-author line. The 2026-12-24 round was 100 commits at the user's request.
