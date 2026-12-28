@@ -13,6 +13,7 @@ re-running skips (image, set) pairs already scored. Maps are cached at 56x56 flo
 from __future__ import annotations
 
 import argparse
+import os
 import copy
 import multiprocessing as mp
 from concurrent.futures import ProcessPoolExecutor
@@ -65,7 +66,12 @@ def parse_args(argv=None):
     p.add_argument("--phase", default="phase6")
     p.add_argument("--no-faithfulness", action="store_true")
     p.add_argument("--no-compile", action="store_true", help="eager FastModel (debugging)")
-    p.add_argument("--cpu-workers", type=int, default=6, help="processes for CSM-v2, fusion and localization")
+    p.add_argument("--fast-chunk", type=int, default=32,
+                   help="images per compiled call; 64 peaked at ~8.5 GiB in GradientSHAP and ran out of memory beside "
+                        "the eager model on the 12 GB card (2026-12-27)")
+    p.add_argument("--cpu-workers", type=int, default=2,
+                   help="processes for CSM-v2, fusion and localization (each holds ~370 MB of private RAM; 6 left "
+                        "only ~1.2 GB free on the 15 GB host beside desktop apps, 2026-12-28)")
     return p.parse_args(argv)
 
 
@@ -195,7 +201,7 @@ def main_mode(args, cfg, model, data, spec, loader, out_dir):
     if todo.empty:
         return
     # Compiled fixed-shape copy for perturbation metrics and input-gradient methods; eager model for hooks.
-    fast = FastModel(model, chunk=64, compile=not args.no_compile)
+    fast = FastModel(model, chunk=args.fast_chunk, compile=not args.no_compile)
     gen = torch.Generator(DEVICE).manual_seed(0)
     pool = ProcessPoolExecutor(args.cpu_workers, mp_context=mp.get_context("forkserver"),
                                initializer=_init_worker, initargs=(kappa,))
@@ -209,11 +215,13 @@ def main_mode(args, cfg, model, data, spec, loader, out_dir):
         target = out.logits.float().argmax(1)
         maps: dict[str, np.ndarray] = {}
         for m in methods:
+            torch.cuda.empty_cache()  # return cached blocks between methods: RISE/LIME/Score-CAM fragment the pool
             maps[m] = as_numpy(METHODS[m](fast if m in INPUT_GRADIENT else model, x, target))
         exp_mask = chunk.expensive.to_numpy()
         if exp_mask.any():
             sel = torch.as_tensor(exp_mask, device=DEVICE)
             for m in args.expensive:
+                torch.cuda.empty_cache()
                 sub = as_numpy(METHODS[m](fast, x[sel], target[sel]))
                 full = np.full((len(chunk),) + sub.shape[1:], np.nan, np.float32)
                 full[exp_mask] = sub
@@ -264,7 +272,10 @@ def main_mode(args, cfg, model, data, spec, loader, out_dir):
                 if pending is not None:  # its CPU half ran while this batch was on the GPU
                     finish(pending)
                 pending = ctx
-                print(f"{set_name}: {min(start + args.batch, len(chunk_df))}/{len(chunk_df)}", flush=True)
+                print(f"{set_name}: {min(start + args.batch, len(chunk_df))}/{len(chunk_df)}"
+                      + (f" | GPU allocated {torch.cuda.memory_allocated() / 2**30:.2f} GiB, peak "
+                         f"{torch.cuda.max_memory_allocated() / 2**30:.2f} GiB" if os.environ.get("XAI_MEM_DEBUG") else ""),
+                      flush=True)
         if pending is not None:
             finish(pending)
     finally:
