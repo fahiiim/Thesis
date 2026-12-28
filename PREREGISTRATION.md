@@ -320,3 +320,23 @@ Record every deviation from this document here with its date and reason.
   Phase 6 needed ~35 GPU-h of the 33.8 left. Test sets keep 600 images; external cohorts are capped at 300 (within
   "up to 600"); ISIC 2019-BCN is dropped for HAM10000 models (the same BCN images as BCN20000); patch flipping uses
   the blur baseline only (E1 is defined on blur; the mean baseline was no endpoint). The 28-px blur SRG stays.
+- **2026-12-28 — Phase 6 results and E4 for SCOPE-v2 (declared before the runs).** Phase 6 passed (23/23). E1
+  failed for SCOPE-v1 (intrinsic map superior in 0/52 comparisons); SCOPE-v2's intrinsic map was less faithful than
+  v1's (descriptive, as declared). E4 so far covers SCOPE-v1 only, while the paper leads with SCOPE-v2's concept
+  results. Added (secondary, exploratory): the two planted-shortcut models (ink, ruler on melanoma, probability 1.0,
+  artifact augmentation off) retrained as SCOPE-v2 (same v2 data and config, seed 1, HAM10000) and audited with the
+  Phase 4 shortcut protocol (`runs/phase4b/`). Success criterion and analysis are unchanged from E4: flip rate >= 0.9
+  confirms the shortcut was learned; energy on the artifact is compared with its area. The v1 black-box shortcut
+  models stay the reference. Estimated 0.8 GPU-h of the 10.6 left.
+- **2026-12-28 — Phase 7 reporting additions (descriptive unless stated).** EG-HAF v3 vs its neural input (paired
+  AM-IoU and SRG per cohort, Holm over cohorts; the method's own claim), an XAI leaderboard per model, Friedman /
+  Nemenyi critical-difference ranks across cohorts (preregistered), the sanity and robustness summaries, and E1 for
+  SCOPE-v2. Faithfulness with the LIME/RISE winners removed (best non-perturbation map) is reported as exploratory
+  because perturbation methods share the metrics' mechanism; the preregistered E1 stays primary.
+- **2026-12-28 — E2 spatial part, empty maps and ablation table (reporting; no analysis changed).** E2 names
+  concept-map AM-IoU for SCOPE vs the joint and post-hoc CBMs, but neither CBM produces concept maps, so the
+  spatial part is reported for SCOPE alone (SCOPE-v2 vs SCOPE-v1, paired, on the MSK images that have ISIC 2018
+  attribute masks; descriptive). The concept-AUROC part of E2 is unchanged. Two descriptive summaries are added:
+  the share of each interpretable model's own maps that are constant over the image (found while drawing the
+  figures: SCOPE's rectified map is empty on 48-54% of DDI images), and one ablation table with paired bootstrap
+  intervals (v2 ablations with 3 seeds as declared on 2026-12-27; v1 ablations at one seed, exploratory).
