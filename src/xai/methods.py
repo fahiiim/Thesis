@@ -11,6 +11,7 @@ whose intrinsic map explains the logit exactly, AttnLRP, which explains the logi
 from __future__ import annotations
 
 import math
+import weakref
 from typing import Callable
 
 import numpy as np
@@ -55,7 +56,11 @@ class _Tap:
         out = out[0] if isinstance(out, tuple) else out
         self.act = out
         if out.requires_grad:
-            out.register_hook(lambda g: setattr(self, "grad", g))
+            # A weak reference: the hook lives on out's autograd node (C++), invisible to Python's cycle collector, so a
+            # strong reference to self (which holds out) leaked the graph and the input gradient on every call
+            # (~10 MB per Grad-CAM call at batch 8; found 2026-12-27 when Phase 6 ran out of GPU memory).
+            ref = weakref.ref(self)
+            out.register_hook(lambda g: setattr(ref(), "grad", g) if ref() is not None else None)
 
     def remove(self):
         self.h.remove()
@@ -77,7 +82,9 @@ def _with_tap(model, x, target, module):
             s.sum().backward()
     finally:
         tap.remove()
-    return _to_bchw(tap.act.detach().float()), _to_bchw(tap.grad.detach().float())
+    act, grad = _to_bchw(tap.act.detach().float()), _to_bchw(tap.grad.detach().float())
+    tap.act = tap.grad = None  # release the activation (and with it the autograd graph) right away
+    return act, grad
 
 
 def gradcam_post(model, x, target):
