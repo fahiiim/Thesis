@@ -240,6 +240,19 @@ for ph, r in (("phase2", "posthoc-cbm-swin-ham"), ("phase3", "posthoc-cbm-swin-i
 phases["phase2b"] = {"title": "SCOPE-v2 and CBM-v2: human concept supervision (Derm7pt) + recalibrated MONET",
                      "budget_hours": 6, "jobs": p2b}
 
+# E4 for SCOPE-v2 (2026-12-28, PREREGISTRATION): the Phase 4 planted shortcuts retrained on the v2 data/config.
+p4b = []
+for art in ("ink", "ruler"):
+    r = f"shortcut-{art}-scope-swin-ham-v2"
+    p4b.append(train(r, "scope_swin.yaml", 0.3, {"runtime.seed": 1, "data.protocol": "ham",
+                                                  "shortcut": {"kind": art, "class": "mel", "prob": 1.0},
+                                                  "aug.artifact_prob": 0.0, "loss.artifact": 0.0}))
+for art in ("ink", "ruler"):
+    r = f"shortcut-{art}-scope-swin-ham-v2"
+    p4b.append(script(f"xai-{r}", ["python", "-m", "scripts.run_xai_suite", "--run-dir", f"{{run:phase4b/{r}}}",
+                                   "--mode", "shortcut", "--artifact", art], 0.1))
+phases["phase4b"] = {"title": "E4 for SCOPE-v2: planted shortcuts (ink, ruler) on the v2 data", "budget_hours": 1, "jobs": p4b}
+
 # v1 runs were trained on the registry before the external cohorts and the MONET recalibration (kept in data/registry_v1;
 # the image cache only grew, so its indices still match). Pin them so they regenerate as they ran.
 for ph in ("phase1", "phase2", "phase3", "phase4"):
