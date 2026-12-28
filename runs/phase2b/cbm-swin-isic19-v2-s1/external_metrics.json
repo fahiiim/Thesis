@@ -1,0 +1,542 @@
+{
+  "calibration_fit_on": {
+    "set": "cal",
+    "n": 2538
+  },
+  "val": {
+    "n_total": 2538,
+    "n_excluded_labels": 0,
+    "excluded_raw_labels": {},
+    "frozen": {
+      "n": 2538,
+      "accuracy": 0.7490149724192278,
+      "balanced_accuracy": 0.678323304054864,
+      "macro_f1": 0.6024659577271209,
+      "per_class_recall": {
+        "akiec": 0.4588235294117647,
+        "bcc": 0.7927927927927928,
+        "bkl": 0.6007604562737643,
+        "df": 0.6,
+        "mel": 0.6843267108167771,
+        "nv": 0.8206521739130435,
+        "vasc": 0.9615384615384616,
+        "scc": 0.5076923076923077
+      },
+      "per_class_n": {
+        "akiec": 85,
+        "bcc": 333,
+        "bkl": 263,
+        "df": 25,
+        "mel": 453,
+        "nv": 1288,
+        "vasc": 26,
+        "scc": 65
+      },
+      "per_class_auroc": {
+        "akiec": 0.9386777295508502,
+        "bcc": 0.9817831436879056,
+        "bkl": 0.8987456649814064,
+        "df": 0.7049900517309987,
+        "mel": 0.9016130142243821,
+        "nv": 0.9540217391304348,
+        "vasc": 0.9994641107300344,
+        "scc": 0.9303119848206788
+      },
+      "balanced_nll": 1.0376281379918773,
+      "macro_auroc_ovr": 0.9137009298570864,
+      "mel_sensitivity": 0.6843267108167771,
+      "mel_specificity": 0.9175059952038369,
+      "ece15": 0.050429186372821524
+    },
+    "calibrated_temperature": {
+      "accuracy": 0.7490149724192278,
+      "balanced_accuracy": 0.678323304054864,
+      "ece_15": 0.050170690373138135,
+      "adaptive_ece_15": 0.04857527119987493,
+      "classwise_ece_15": 0.04653466756126169,
+      "nll": 0.8273189067840576,
+      "brier": 0.36413261669696934
+    },
+    "calibrated_bcts": {
+      "accuracy": 0.7844759653270291,
+      "balanced_accuracy": 0.5701266892859473,
+      "ece_15": 0.026216151572945934,
+      "adaptive_ece_15": 0.027949894456247168,
+      "classwise_ece_15": 0.012695037928362905,
+      "nll": 0.6278932094573975,
+      "brier": 0.3037646479683821
+    }
+  },
+  "cal": {
+    "n_total": 2538,
+    "n_excluded_labels": 0,
+    "excluded_raw_labels": {},
+    "frozen": {
+      "n": 2538,
+      "accuracy": 0.7206461780929866,
+      "balanced_accuracy": 0.6050650329071333,
+      "macro_f1": 0.5417359061000004,
+      "per_class_recall": {
+        "akiec": 0.40860215053763443,
+        "bcc": 0.7687687687687688,
+        "bkl": 0.6007604562737643,
+        "df": 0.56,
+        "mel": 0.6512141280353201,
+        "nv": 0.8012422360248447,
+        "vasc": 0.7692307692307693,
+        "scc": 0.2807017543859649
+      },
+      "per_class_n": {
+        "akiec": 93,
+        "bcc": 333,
+        "bkl": 263,
+        "df": 25,
+        "mel": 453,
+        "nv": 1288,
+        "vasc": 26,
+        "scc": 57
+      },
+      "per_class_auroc": {
+        "akiec": 0.9515843173472304,
+        "bcc": 0.9747162128114508,
+        "bkl": 0.8994660092758953,
+        "df": 0.9411221647433347,
+        "mel": 0.8757783177431565,
+        "nv": 0.9382298136645962,
+        "vasc": 0.9956822635962764,
+        "scc": 0.9105977357743411
+      },
+      "balanced_nll": 1.0197433333595947,
+      "macro_auroc_ovr": 0.9358971043695352,
+      "mel_sensitivity": 0.6512141280353201,
+      "mel_specificity": 0.9127098321342926,
+      "ece15": 0.03265634097230115
+    },
+    "calibrated_temperature": {
+      "accuracy": 0.7206461780929866,
+      "balanced_accuracy": 0.6050650329071333,
+      "ece_15": 0.03410666869840252,
+      "adaptive_ece_15": 0.03774219009235584,
+      "classwise_ece_15": 0.04834142627837239,
+      "nll": 0.8937423825263977,
+      "brier": 0.40276463646829846
+    },
+    "calibrated_bcts": {
+      "accuracy": 0.7730496453900709,
+      "balanced_accuracy": 0.5619885681689014,
+      "ece_15": 0.024754261887148684,
+      "adaptive_ece_15": 0.025865228510541734,
+      "classwise_ece_15": 0.014996793691009348,
+      "nll": 0.6713627576828003,
+      "brier": 0.33309915212877195
+    }
+  },
+  "test": {
+    "n_total": 3802,
+    "n_excluded_labels": 0,
+    "excluded_raw_labels": {},
+    "frozen": {
+      "n": 3802,
+      "accuracy": 0.7459231983166754,
+      "balanced_accuracy": 0.6690275407622799,
+      "macro_f1": 0.5843829819363302,
+      "per_class_recall": {
+        "akiec": 0.5,
+        "bcc": 0.7715430861723447,
+        "bkl": 0.5609137055837563,
+        "df": 0.6111111111111112,
+        "mel": 0.689807976366322,
+        "nv": 0.8241076047594413,
+        "vasc": 0.868421052631579,
+        "scc": 0.5263157894736842
+      },
+      "per_class_n": {
+        "akiec": 130,
+        "bcc": 499,
+        "bkl": 394,
+        "df": 36,
+        "mel": 677,
+        "nv": 1933,
+        "vasc": 38,
+        "scc": 95
+      },
+      "per_class_auroc": {
+        "akiec": 0.935702614379085,
+        "bcc": 0.9723097421000039,
+        "bkl": 0.8894747503634326,
+        "df": 0.9006977636159792,
+        "mel": 0.8891277991137372,
+        "nv": 0.9532387412785234,
+        "vasc": 0.9955674254712231,
+        "scc": 0.9433362202376727
+      },
+      "balanced_nll": 0.989130119631253,
+      "macro_auroc_ovr": 0.934931882069957,
+      "mel_sensitivity": 0.689807976366322,
+      "mel_specificity": 0.92032,
+      "ece15": 0.048076085584599866
+    },
+    "calibrated_temperature": {
+      "accuracy": 0.7459231983166754,
+      "balanced_accuracy": 0.6690275407622799,
+      "ece_15": 0.046990958469156095,
+      "adaptive_ece_15": 0.04943053846858413,
+      "classwise_ece_15": 0.045460045283327394,
+      "nll": 0.8483731150627136,
+      "brier": 0.36947073171543193
+    },
+    "calibrated_bcts": {
+      "accuracy": 0.7780115728563913,
+      "balanced_accuracy": 0.5546735370444963,
+      "ece_15": 0.0251487173151807,
+      "adaptive_ece_15": 0.02580963643458816,
+      "classwise_ece_15": 0.010748858787040086,
+      "nll": 0.6383960247039795,
+      "brier": 0.30890944714478896
+    }
+  },
+  "ext_bcn20000": {
+    "n_total": 8389,
+    "n_excluded_labels": 2103,
+    "excluded_raw_labels": {
+      "Melanoma metastasis": 633,
+      "Scar": 314
+    },
+    "frozen": {
+      "n": 6286,
+      "accuracy": 0.6547884187082406,
+      "balanced_accuracy": 0.6022266358308934,
+      "macro_f1": 0.5169922161814915,
+      "per_class_recall": {
+        "akiec": 0.5454545454545454,
+        "bcc": 0.7339022498060512,
+        "bkl": 0.35384615384615387,
+        "df": 0.7301587301587301,
+        "mel": 0.6926020408163265,
+        "nv": 0.6998550024166263,
+        "vasc": 0.543859649122807,
+        "scc": 0.5181347150259067
+      },
+      "per_class_n": {
+        "akiec": 462,
+        "bcc": 1289,
+        "bkl": 585,
+        "df": 63,
+        "mel": 1568,
+        "nv": 2069,
+        "vasc": 57,
+        "scc": 193
+      },
+      "per_class_auroc": {
+        "akiec": 0.8977562615955474,
+        "bcc": 0.9440863897702471,
+        "bkl": 0.8041855005194771,
+        "df": 0.9314116347701434,
+        "mel": 0.8822180684482357,
+        "nv": 0.929978809103478,
+        "vasc": 0.9226087372871092,
+        "scc": 0.9378978169971657
+      },
+      "balanced_nll": 1.2314034429620127,
+      "macro_auroc_ovr": 0.9062679023114255,
+      "mel_sensitivity": 0.6926020408163265,
+      "mel_specificity": 0.9116150911403137,
+      "ece15": 0.020581633192357257
+    },
+    "calibrated_temperature": {
+      "accuracy": 0.6547884187082406,
+      "balanced_accuracy": 0.6022266358308934,
+      "ece_15": 0.020501997901439056,
+      "adaptive_ece_15": 0.02145916369550744,
+      "classwise_ece_15": 0.054623185836736254,
+      "nll": 1.140255093574524,
+      "brier": 0.49059167344968785
+    },
+    "calibrated_bcts": {
+      "accuracy": 0.6972637607381482,
+      "balanced_accuracy": 0.48312676707487123,
+      "ece_15": 0.02899540103130421,
+      "adaptive_ece_15": 0.029254268739885705,
+      "classwise_ece_15": 0.014710561306557474,
+      "nll": 0.8683273196220398,
+      "brier": 0.41757477777170016
+    }
+  },
+  "ext_isic2020": {
+    "n_total": 33126,
+    "n_excluded_labels": 27126,
+    "excluded_raw_labels": {
+      "unknown": 27124,
+      "cafe-au-lait macule": 1,
+      "atypical melanocytic proliferation": 1
+    },
+    "frozen": {
+      "n": 6000,
+      "accuracy": 0.8568333333333333,
+      "balanced_accuracy": 0.6385971103030769,
+      "macro_f1": 0.6154649607289017,
+      "per_class_recall": {
+        "bkl": 0.6322869955156951,
+        "mel": 0.3613013698630137,
+        "nv": 0.9222029655305218
+      },
+      "per_class_n": {
+        "bkl": 223,
+        "mel": 584,
+        "nv": 5193
+      },
+      "per_class_auroc": {
+        "bkl": 0.9041327484667434,
+        "mel": 0.8438268271584954,
+        "nv": 0.9234134884177084
+      },
+      "balanced_nll": 1.1492789852805347,
+      "macro_auroc_ovr": 0.8904576880143158,
+      "mel_sensitivity": 0.3613013698630137,
+      "mel_specificity": 0.9780280649926145,
+      "ece15": 0.07163394520657625
+    },
+    "calibrated_temperature": {
+      "accuracy": 0.8568333333333333,
+      "balanced_accuracy": 0.6385971103030769,
+      "ece_15": 0.07099658280611036,
+      "adaptive_ece_15": 0.06760318088531496,
+      "classwise_ece_15": 0.04281595160781096,
+      "nll": 0.5411691665649414,
+      "brier": 0.21734414436984145
+    },
+    "calibrated_bcts": {
+      "accuracy": 0.8868333333333334,
+      "balanced_accuracy": 0.6190994438003269,
+      "ece_15": 0.03224919931590559,
+      "adaptive_ece_15": 0.03028965950012208,
+      "classwise_ece_15": 0.015010591397091048,
+      "nll": 0.32488006353378296,
+      "brier": 0.16288919470854127
+    }
+  },
+  "ext_ph2": {
+    "n_total": 200,
+    "n_excluded_labels": 0,
+    "excluded_raw_labels": {},
+    "frozen": {
+      "n": 200,
+      "accuracy": 0.9,
+      "balanced_accuracy": 0.8625,
+      "macro_f1": 0.8713375796178344,
+      "per_class_recall": {
+        "mel": 0.8,
+        "nv": 0.925
+      },
+      "per_class_n": {
+        "mel": 40,
+        "nv": 160
+      },
+      "per_class_auroc": {
+        "mel": 0.895,
+        "nv": 0.920625
+      },
+      "balanced_nll": 0.5428988478551712,
+      "macro_auroc_ovr": 0.9078125,
+      "mel_sensitivity": 0.8,
+      "mel_specificity": 0.95,
+      "ece15": 0.17960986631848322
+    },
+    "calibrated_temperature": {
+      "accuracy": 0.9,
+      "balanced_accuracy": 0.8625,
+      "ece_15": 0.17795147433876987,
+      "adaptive_ece_15": 0.18634593039751052,
+      "classwise_ece_15": 0.060455771046399605,
+      "nll": 0.4918125569820404,
+      "brier": 0.21928626412948124
+    },
+    "calibrated_bcts": {
+      "accuracy": 0.925,
+      "balanced_accuracy": 0.859375,
+      "ece_15": 0.0857613390684128,
+      "adaptive_ece_15": 0.08478528559207915,
+      "classwise_ece_15": 0.022392877365055026,
+      "nll": 0.2839875817298889,
+      "brier": 0.13089143507230105
+    }
+  },
+  "ext_derm7pt": {
+    "n_total": 395,
+    "n_excluded_labels": 8,
+    "excluded_raw_labels": {
+      "melanosis": 6,
+      "miscellaneous": 2
+    },
+    "frozen": {
+      "n": 387,
+      "accuracy": 0.3488372093023256,
+      "balanced_accuracy": 0.3527345684186742,
+      "macro_f1": 0.3602280923991458,
+      "per_class_recall": {
+        "bcc": 0.1875,
+        "bkl": 0.22580645161290322,
+        "df": 0.5714285714285714,
+        "mel": 0.9405940594059405,
+        "nv": 0.1141552511415525,
+        "vasc": 0.07692307692307693
+      },
+      "per_class_n": {
+        "bcc": 16,
+        "bkl": 31,
+        "df": 7,
+        "mel": 101,
+        "nv": 219,
+        "vasc": 13
+      },
+      "per_class_auroc": {
+        "bcc": 0.9619272237196765,
+        "bkl": 0.750271837622327,
+        "df": 0.9601503759398496,
+        "mel": 0.4028941355674029,
+        "nv": 0.6777560339204175,
+        "vasc": 0.760386672151378
+      },
+      "balanced_nll": 1.7947217215863889,
+      "macro_auroc_ovr": 0.7522310464868419,
+      "mel_sensitivity": 0.9405940594059405,
+      "mel_specificity": 0.15734265734265734,
+      "ece15": 0.28106177426312234
+    },
+    "calibrated_temperature": {
+      "accuracy": 0.3488372093023256,
+      "balanced_accuracy": 0.3527345684186742,
+      "ece_15": 0.28374986970455457,
+      "adaptive_ece_15": 0.29631394763941604,
+      "classwise_ece_15": 0.10563821073570975,
+      "nll": 1.474553108215332,
+      "brier": 0.7989348710714433
+    },
+    "calibrated_bcts": {
+      "accuracy": 0.43410852713178294,
+      "balanced_accuracy": 0.22718268174840872,
+      "ece_15": 0.12673492587197968,
+      "adaptive_ece_15": 0.12297066083558156,
+      "classwise_ece_15": 0.04709410393512531,
+      "nll": 1.1462122201919556,
+      "brier": 0.6135754437314803
+    }
+  },
+  "ext_ddi": {
+    "n_total": 656,
+    "n_excluded_labels": 289,
+    "excluded_raw_labels": {
+      "verruca-vulgaris": 50,
+      "epidermal-cyst": 35,
+      "mycosis-fungoides": 32,
+      "acrochordon": 19,
+      "pyogenic-granuloma": 14,
+      "neurofibroma": 12,
+      "angioma": 11,
+      "eccrine-poroma": 10,
+      "lipoma": 6,
+      "kaposi-sarcoma": 6,
+      "molluscum-contagiosum": 6,
+      "inverted-follicular-keratosis": 5,
+      "prurigo-nodularis": 5,
+      "metastatic-carcinoma": 5,
+      "eczema-spongiotic-dermatitis": 4,
+      "actinic-keratosis": 4,
+      "solar-lentigo": 4,
+      "hyperpigmentation": 3,
+      "abrasions-ulcerations-and-physical-injuries": 3,
+      "trichilemmoma": 3,
+      "benign-keratosis": 3,
+      "arteriovenous-hemangioma": 3,
+      "foreign-body-granuloma": 2,
+      "acquired-digital-fibrokeratoma": 2,
+      "syringocystadenoma-papilliferum": 2,
+      "onychomycosis": 2,
+      "trichofolliculoma": 2,
+      "scar": 2,
+      "xanthogranuloma": 2,
+      "condyloma-accuminatum": 2,
+      "fibrous-papule": 2,
+      "graft-vs-host-disease": 2,
+      "subcutaneous-t-cell-lymphoma": 1,
+      "focal-acral-hyperkeratosis": 1,
+      "wart": 1,
+      "lymphocytic-infiltrations": 1,
+      "angioleiomyoma": 1,
+      "keloid": 1,
+      "hematoma": 1,
+      "folliculitis": 1,
+      "acne-cystic": 1,
+      "verruciform-xanthoma": 1,
+      "morphea": 1,
+      "neuroma": 1,
+      "dermatomyositis": 1,
+      "glomangioma": 1,
+      "cellular-neurothekeoma": 1,
+      "lichenoid-keratosis": 1,
+      "reactive-lymphoid-hyperplasia": 1,
+      "coccidioidomycosis": 1,
+      "leukemia-cutis": 1,
+      "sebaceous-carcinoma": 1,
+      "chondroid-syringoma": 1,
+      "tinea-pedis": 1,
+      "clear-cell-acanthoma": 1,
+      "abscess": 1,
+      "blastic-plasmacytoid-dendritic-cell-neoplasm": 1,
+      "acral-melanotic-macule": 1
+    },
+    "frozen": {
+      "n": 367,
+      "accuracy": 0.3079019073569482,
+      "balanced_accuracy": 0.18612828969971829,
+      "macro_f1": 0.18293749739264933,
+      "per_class_recall": {
+        "bcc": 0.08163265306122448,
+        "bkl": 0.3611111111111111,
+        "df": 0.045454545454545456,
+        "mel": 0.09523809523809523,
+        "nv": 0.5333333333333333,
+        "scc": 0.0
+      },
+      "per_class_n": {
+        "bcc": 49,
+        "bkl": 72,
+        "df": 22,
+        "mel": 21,
+        "nv": 150,
+        "scc": 53
+      },
+      "per_class_auroc": {
+        "bcc": 0.5915158516236683,
+        "bkl": 0.5750470809792844,
+        "df": 0.5447957839262187,
+        "mel": 0.45623451692815853,
+        "nv": 0.7028878648233486,
+        "scc": 0.6314745823819252
+      },
+      "balanced_nll": 2.6965393936409274,
+      "macro_auroc_ovr": 0.583659280110434,
+      "mel_sensitivity": 0.09523809523809523,
+      "mel_specificity": 0.9017341040462428,
+      "ece15": 0.2529953441436566
+    },
+    "calibrated_temperature": {
+      "accuracy": 0.3079019073569482,
+      "balanced_accuracy": 0.18612828969971829,
+      "ece_15": 0.2533470481958961,
+      "adaptive_ece_15": 0.24535642316620748,
+      "classwise_ece_15": 0.11118709317367897,
+      "nll": 2.2674014568328857,
+      "brier": 0.9210536956935593
+    },
+    "calibrated_bcts": {
+      "accuracy": 0.4250681198910082,
+      "balanced_accuracy": 0.2116761148904006,
+      "ece_15": 0.24839830414800618,
+      "adaptive_ece_15": 0.24931401290425817,
+      "classwise_ece_15": 0.09367945155177052,
+      "nll": 2.1796748638153076,
+      "brier": 0.8381722709478219
+    }
+  }
+}

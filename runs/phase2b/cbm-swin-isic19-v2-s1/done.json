@@ -1,0 +1,75 @@
+{
+  "gpu_hours_this_attempt": 0.4056953892519434,
+  "telemetry": {
+    "samples": 1460,
+    "util_mean": 97.61232876712329,
+    "util_median": 100.0,
+    "util_ge90_frac": 0.9719178082191781,
+    "mem_peak_mib": 11513.0
+  },
+  "best_sha256": "b1239009e597fe564f9e0541bfb2c759560ae9c79101f478c113f19418bb1b91",
+  "env": {
+    "torch": "2.11.0+cu128",
+    "cuda": "12.8",
+    "python": "3.12.3",
+    "device": "NVIDIA GeForce RTX 5070",
+    "capability": "12.0",
+    "git_commit": "5c451cfa7853c1981ee5e92153879171cb305629",
+    "git_dirty": true
+  },
+  "test": {
+    "n": 3802,
+    "accuracy": 0.7453971593897949,
+    "balanced_accuracy": 0.6677138428480607,
+    "macro_f1": 0.5833102879055052,
+    "per_class_recall": {
+      "akiec": 0.5,
+      "bcc": 0.7695390781563126,
+      "bkl": 0.5634517766497462,
+      "df": 0.6111111111111112,
+      "mel": 0.689807976366322,
+      "nv": 0.8235902741852044,
+      "vasc": 0.868421052631579,
+      "scc": 0.5157894736842106
+    },
+    "per_class_n": {
+      "akiec": 130,
+      "bcc": 499,
+      "bkl": 394,
+      "df": 36,
+      "mel": 677,
+      "nv": 1933,
+      "vasc": 38,
+      "scc": 95
+    },
+    "per_class_auroc": {
+      "akiec": 0.9357214680744093,
+      "bcc": 0.9723194496774353,
+      "bkl": 0.8894903898858463,
+      "df": 0.9007420192364431,
+      "mel": 0.8890767503692764,
+      "nv": 0.9532467683446834,
+      "vasc": 0.9955534425862744,
+      "scc": 0.9433021453012083
+    },
+    "balanced_nll": 0.9894423375035583,
+    "macro_auroc_ovr": 0.934931554184447,
+    "mel_sensitivity": 0.689807976366322,
+    "mel_specificity": 0.92032,
+    "ece15": 0.048823189969943816,
+    "concept_auroc_human": {
+      "pigment_network": 0.7711646586345382,
+      "negative_network": 0.719281663516068,
+      "streaks": 0.8465892165624069,
+      "dots_globules": 0.72879661668589,
+      "milia_like_cysts": 0.4497250859106529,
+      "mean": 0.7031114482619112
+    }
+  },
+  "val_best": 0.6779479286794886,
+  "selection": {
+    "metric": "balanced_nll",
+    "score": -1.037801313957761
+  },
+  "smoke": false
+}
