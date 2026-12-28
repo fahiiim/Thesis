@@ -102,6 +102,23 @@
   calibrate it with `calibrate_runs --suffix _alt` and read `paper/tables/e3_alt.md`.
 - **Post-hoc CBM on ISIC 2019:** `concept_train` is empty (the ISIC 2018 attribute images are inside the
   protocol's splits); empty parts must be skipped before embedding.
+- **Host RAM (15 GB) is the binding constraint, not only the GPU.** torch.compile spawns one compile worker per CPU
+  core (~370 MB each, 12 cores); after a resume this exhausted RAM and Claude Code reaped the runner (2026-12-27).
+  Start every runner with `TORCHINDUCTOR_COMPILE_THREADS=2`. A trainer killed this way writes no ledger row: charge it
+  by hand from `gpu_telemetry.csv`.
+- **XAI main mode memory:** the compiled FastModel pads every call to `--fast-chunk` images. 64 peaked at ~8.5 GiB in
+  GradientSHAP and ran out of memory beside the eager model; 32 peaks at ~4.9 GiB and is faster (default now 32).
+  Even at 32 the pool fragmented after RISE/LIME/Score-CAM and GradientSHAP ran out of memory again; the suite now
+  empties the cache before each method, and Phase 6 runs with `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`
+  (safe here: modules use `compile(dynamic=False)`, no CUDA graphs). GPU use then stays at 4-6 GiB.
+  The real cause was a leak: `_Tap` registered a gradient hook (stored on the activation's C++ autograd node) whose
+  lambda held the tap strongly, and the tap held the activation, an uncollectable cycle that kept the graph and the
+  input gradient alive (~10 MB per Grad-CAM-family call, ~64 MB per batch). Fixed with a weak reference + clearing the
+  tap; allocated memory now stays flat. Check with `XAI_MEM_DEBUG=1` (prints allocated/peak after each batch).
+- **XAI host RAM**: the CPU pool (`--cpu-workers`, forkserver) costs ~370 MB private RAM per worker. 6 workers + the
+  inductor compile worker + desktop apps left ~1.1 GB free (swap full) on 2026-12-28; default is now 2, and the last
+  Phase 6 job ran with `TORCHINDUCTOR_COMPILE_THREADS=1` (no compile-worker process, ~356 MB saved; kernels come from
+  the on-disk inductor cache), still at 100% GPU. Results do not depend on the pool size (pure per-image jobs).
 - **AttnLRP check.** With every bias zeroed, CP-LRP input relevance sums exactly to the logit
   (`tests/test_attnlrp.py`); keep that test green after touching `src/xai/attnlrp.py`.
 
@@ -119,3 +136,12 @@
   resumes from `last.pth`. You lose at most `checkpoint_minutes` (10) of work.
 - Never edit a config under a run that already has `config.yaml`: the trainer refuses the mismatch. Use a
   new run directory, or delete the failed partial run.
+
+## Paper build (Phase 7)
+- E1 v1 results store the winner under `best_posthoc`, v2 under `best`; read both when counting winners.
+- `\val` values may contain `$...$` (p-values such as `$10^{-30}$`): never put `\val{}` inside math mode.
+- tectonic fetches missing TeX files over the network; on a DNS hiccup it silently drops them (e.g. size11.clo). Re-run
+  when the log shows `failure fetching`.
+- Inherited bib entries can be wrong: BCN20000 is Hernandez-Perez et al., Sci Data 11:641 (2024), not a 2022 article.
+- Wide generated tables: wrap in `\fitwidth{}` (shrinks only); `\resizebox{\textwidth}` also enlarges small tables.
+- Concept-map rows in the XAI shards use `concept_am_iou`, not `am_iou`.
